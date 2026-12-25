@@ -151,6 +151,18 @@ main{padding:12px 10px 0}
 .nota1 svg{flex:none;width:18px;height:18px;color:var(--fg2)}
 .notaed{display:block;width:100%;margin-top:8px;padding:10px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--fg);border:1px solid var(--accent);border-radius:10px;resize:none}
 .tb[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.prox{display:none;width:100%;margin-top:12px;scroll-margin-bottom:170px}
+.card.full .prox{display:block}
+.lnota{display:flex;align-items:center;gap:8px;margin-top:4px}
+.lnota>:first-child{flex:1;min-width:0;margin-top:0}
+.bcomo{flex:none;display:grid;place-items:center;width:var(--tap);height:var(--tap);padding:0;background:transparent;border:0;border-radius:10px;color:var(--fg2);cursor:pointer}
+.bcomo svg{width:22px;height:22px}
+.bcomo[aria-expanded="true"]{background:var(--card2);color:var(--fg)}
+.como{display:block;margin-top:8px;text-align:left;font-size:15px;line-height:1.45;color:var(--fg)}
+.como[hidden]{display:none}
+.como .cl{display:block;margin-bottom:8px}
+.como .cl b{display:block;font-size:14px;color:var(--fg2)}
+.bibd .como{margin:4px 4px 12px}
 .lugar{margin-top:6px;font-size:14px;color:var(--fg2)}
 /* trocar o exercício */
 .troca{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
@@ -1422,6 +1434,239 @@ var DESCANSO = {
     "Abdominal máquina","Abdominal na polia","Ab wheel","Prancha","Abdominal supra no solo","Elevação de pernas no solo"]
 };
 
+/* Como fazer cada exercício: [ajuste, execução, o que evitar]. A chave é o
+   desenho (ILLU), então nomes do mesmo aparelho dividem o texto. */
+var COMO = {
+  "ex-hack-squat": ["Costas e quadril colados no encosto, ombros sob os apoios, pés no meio da plataforma na largura dos ombros.",
+    "Desça devagar até a coxa ficar perto de paralela à plataforma e suba empurrando com o pé inteiro.",
+    "Deixar o joelho cair para dentro ou o quadril desgrudar do encosto no fundo."],
+  "ex-agacho-smith": ["Barra apoiada nos músculos do alto das costas, não no pescoço. Pés um pouco à frente da barra e travas de segurança ajustadas.",
+    "Destrave, desça sentando para trás até a coxa ficar perto de paralela ao chão e suba.",
+    "Tirar o calcanhar do chão ou arredondar a lombar."],
+  "ex-leg-press": ["Banco ajustado para a lombar ficar apoiada. Pés na largura dos ombros, no meio da plataforma.",
+    "Destrave, desça até perto de 90 graus no joelho e empurre com o pé inteiro.",
+    "Descer tanto que o quadril enrola, ou travar o joelho com força em cima."],
+  "ex-extensora": ["Joelho alinhado com o eixo da máquina e rolo logo acima do pé, na frente da canela.",
+    "Estique as pernas, segure 1 segundo em cima e desça em 2 ou 3 segundos.",
+    "Dar tranco para subir ou tirar o quadril do banco."],
+  "ex-stiff-halteres": ["Em pé, pés na largura do quadril, halteres na frente das coxas e joelhos levemente dobrados.",
+    "Leve o quadril para trás com os halteres perto das pernas, até sentir alongar atrás da coxa. Volte levando o quadril à frente.",
+    "Arredondar as costas ou transformar o movimento em agachamento."],
+  "ex-stiff-barra": ["Barra na altura da coxa para começar em pé. Mãos um pouco mais abertas que as pernas, joelhos levemente dobrados.",
+    "Leve o quadril para trás com a barra rente às pernas, até alongar atrás da coxa. Suba contraindo o glúteo.",
+    "Afastar a barra do corpo ou arredondar a lombar."],
+  "ex-mesa-flexora": ["Deitado, joelho logo fora da borda do banco e alinhado com o eixo. Rolo acima do calcanhar.",
+    "Puxe o rolo em direção ao glúteo, segure 1 segundo e volte devagar.",
+    "Levantar o quadril do banco para ajudar."],
+  "ex-flexora-sentada": ["Joelho alinhado com o eixo, rolo atrás do tornozelo e trava firme sobre a coxa.",
+    "Dobre os joelhos levando o rolo para baixo e para trás. Volte devagar até quase esticar.",
+    "Escorregar no banco ou deixar o peso voltar solto."],
+  "ex-panturrilha-pe": ["Ombros sob os apoios e só a ponta dos pés no degrau, com o calcanhar livre.",
+    "Desça o calcanhar até alongar, suba o máximo que der e segure 1 segundo.",
+    "Fazer rápido e curto, ou dobrar os joelhos para ajudar."],
+  "ex-panturrilha-sentada": ["Apoio sobre as coxas, perto do joelho, e só a ponta dos pés no degrau.",
+    "Desça o calcanhar até alongar, suba o máximo e segure 1 segundo.",
+    "Quicar embaixo ou puxar o apoio com os braços."],
+  "ex-supino-inc-halteres": ["Banco entre 30 e 45 graus, pés firmes no chão, ombros para trás e para baixo.",
+    "Desça os halteres ao lado do peito, com o cotovelo um pouco abaixo da linha do ombro, e empurre para cima.",
+    "Abrir demais os cotovelos ou bater um halter no outro em cima."],
+  "ex-supino-maquina": ["Banco na altura em que as pegas ficam na linha do meio do peito. Costas apoiadas.",
+    "Empurre até quase esticar os braços e volte devagar até sentir o peito alongar.",
+    "Subir os ombros em direção às orelhas ou desgrudar as costas."],
+  "ex-supino-inc-maquina": ["Banco na altura em que as pegas ficam na parte de cima do peito. Costas apoiadas.",
+    "Empurre para cima e para a frente até quase esticar os braços. Volte devagar.",
+    "Encolher os ombros ou arquear muito a lombar para empurrar."],
+  "ex-desenvolvimento-maquina": ["Banco na altura em que as pegas ficam na linha dos ombros. Costas apoiadas.",
+    "Empurre para cima até quase esticar os braços e desça devagar até a altura do queixo.",
+    "Arquear a lombar ou levar o pescoço para a frente."],
+  "ex-puxada-frontal": ["Trava firme sobre as coxas. Mãos um pouco mais abertas que os ombros, palmas para a frente.",
+    "Desça os ombros primeiro e puxe a barra até o alto do peito. Volte devagar até esticar os braços.",
+    "Puxar atrás da nuca ou balançar o corpo."],
+  "ex-puxada-neutra": ["Trava firme sobre as coxas e pegada com uma palma de frente para a outra.",
+    "Puxe até o alto do peito, com os cotovelos descendo junto ao corpo. Volte devagar.",
+    "Jogar o tronco para trás para ganhar impulso."],
+  "ex-remada-baixa": ["Pés no apoio, joelhos levemente dobrados e tronco reto.",
+    "Puxe o triângulo até a barriga, junte as escápulas e volte até alongar as costas.",
+    "Balançar o tronco para a frente e para trás."],
+  "ex-remada-apoiada": ["Peito apoiado no banco durante toda a série e pés firmes.",
+    "Puxe os cotovelos para trás, junte as escápulas e desça devagar até esticar os braços.",
+    "Tirar o peito do apoio ou encolher os ombros."],
+  "ex-elev-lateral": ["Em pé, halteres ao lado do corpo e cotovelos levemente dobrados.",
+    "Abra os braços até a altura dos ombros e desça em 2 ou 3 segundos.",
+    "Balançar o corpo ou subir os ombros junto."],
+  "ex-elev-lateral-polia": ["Polia no ponto mais baixo. Segure com a mão mais longe da máquina, com o cabo cruzando na frente do corpo.",
+    "Abra o braço até a altura do ombro e desça devagar. Faça um lado de cada vez.",
+    "Inclinar o corpo para ajudar ou deixar o peso bater."],
+  "ex-elev-lateral-maquina": ["Banco na altura em que o ombro fica alinhado com o eixo. Braços encostados nas almofadas.",
+    "Suba empurrando com os cotovelos até a altura dos ombros e desça devagar.",
+    "Empurrar com as mãos ou encolher os ombros."],
+  "ex-crucifixo-inverso": ["Sentado de frente para o encosto, com o peito apoiado e as pegas na altura dos ombros.",
+    "Abra os braços para trás com os cotovelos quase esticados e volte devagar.",
+    "Puxar com o cotovelo dobrado, que vira remada, ou subir os ombros."],
+  "ex-face-pull": ["Polia na altura do rosto, com corda. Dê um passo para trás e firme os pés.",
+    "Puxe a corda na direção do rosto, abrindo as mãos e com os cotovelos altos. Volte devagar.",
+    "Usar carga alta e jogar o corpo para trás."],
+  "ex-rosca-direta": ["Em pé, mãos na largura dos ombros e cotovelos ao lado do corpo.",
+    "Suba a barra dobrando só os cotovelos e desça devagar até quase esticar.",
+    "Balançar o tronco ou levar os cotovelos para a frente."],
+  "ex-rosca-martelo": ["Em pé, palmas viradas uma para a outra e cotovelos ao lado do corpo.",
+    "Suba os halteres sem girar o punho e desça devagar.",
+    "Dar impulso com o quadril ou dobrar o punho."],
+  "ex-rosca-scott": ["Banco na altura em que a axila encosta no topo do apoio e o braço fica todo apoiado.",
+    "Suba a barra sem tirar o braço do apoio e desça devagar até quase esticar.",
+    "Soltar o peso no fim da descida, com o cotovelo esticando de tranco."],
+  "ex-rosca-inclinada": ["Banco entre 45 e 60 graus, costas apoiadas e braços pendurados ao lado.",
+    "Suba os halteres mantendo os cotovelos parados e desça até alongar o bíceps.",
+    "Levar os cotovelos para a frente ou usar carga alta demais."],
+  "ex-triceps-polia": ["Polia alta. Cotovelos ao lado do corpo e tronco levemente inclinado.",
+    "Empurre a barra para baixo até esticar os braços e volte até um pouco acima de 90 graus.",
+    "Abrir os cotovelos ou empurrar com o peso do corpo."],
+  "ex-triceps-corda": ["Polia alta, com corda. Cotovelos ao lado do corpo.",
+    "Empurre para baixo, abra a corda no final e volte devagar.",
+    "Mexer os cotovelos para a frente e para trás."],
+  "ex-triceps-unilateral": ["Polia alta, uma pegada só. Cotovelo ao lado do corpo.",
+    "Estique o braço para baixo, segure 1 segundo e volte devagar. Depois troque de lado.",
+    "Girar o tronco para ajudar."],
+  "ex-triceps-testa-alta": ["Sentado com o tronco firme, halter seguro com as duas mãos acima da cabeça.",
+    "Dobre os cotovelos descendo o halter atrás da cabeça e estique de novo.",
+    "Abrir demais os cotovelos ou arquear a lombar."],
+  "ex-ab-wheel": ["Joelhos no colchonete e mãos firmes na roda, embaixo dos ombros.",
+    "Contraia a barriga, role para a frente até onde a lombar continua firme e volte.",
+    "Deixar a lombar afundar. Se acontecer, vá menos longe."],
+  "ex-abdominal-polia": ["Ajoelhado de frente para a polia alta, com a corda ao lado da cabeça.",
+    "Enrole o tronco levando as costelas em direção ao quadril e volte devagar.",
+    "Puxar com os braços ou só dobrar o quadril."],
+  "ex-peck-deck": ["Banco na altura em que as pegas ficam na linha do peito. Costas apoiadas e cotovelos levemente dobrados.",
+    "Feche os braços na frente do peito, segure 1 segundo e abra devagar.",
+    "Abrir além do conforto do ombro ou tirar as costas do banco."],
+  "ex-mergulho": ["Comece apoiado com os braços esticados e os ombros para baixo.",
+    "Incline um pouco o tronco, desça até o cotovelo chegar perto de 90 graus e suba.",
+    "Descer fundo demais ou deixar os ombros subirem."],
+  "ex-hip-thrust": ["Parte de baixo das escápulas na borda do banco, barra com proteção sobre o quadril e pés na largura do quadril.",
+    "Suba até o tronco ficar reto, aperte o glúteo 1 segundo e desça devagar.",
+    "Arquear a lombar em cima. Mantenha o queixo levemente para baixo."],
+  "ex-agacho-bulgaro": ["Peito do pé de trás no banco e pé da frente longe o bastante para o calcanhar ficar no chão.",
+    "Desça reto até a coxa da frente ficar perto de paralela ao chão e suba. Depois troque de perna.",
+    "Empurrar com a perna de trás ou deixar o joelho cair para dentro."],
+  "ex-triceps-testa": ["Deitado no banco, braços esticados para cima e mãos na largura dos ombros.",
+    "Dobre só os cotovelos, desça a barra até perto da testa e estique.",
+    "Abrir os cotovelos ou descer rápido. Peça ajuda se a carga for alta."],
+  "ex-triceps-coice": ["Polia baixa. Tronco inclinado, costas retas e cotovelo na altura do tronco.",
+    "Estique o braço para trás sem mexer o cotovelo e volte devagar.",
+    "Deixar o cotovelo cair ou balançar o braço."],
+  "ex-hiperextensao": ["Apoio logo abaixo do osso do quadril, para o tronco dobrar livre. Pés presos.",
+    "Desça com as costas retas e suba contraindo o glúteo até alinhar o corpo.",
+    "Passar da linha do corpo e arquear a lombar em cima."],
+  "ex-afundo": ["Um pé na frente e outro atrás, halteres ao lado do corpo e tronco reto.",
+    "Desça até o joelho de trás chegar perto do chão e suba empurrando com o pé da frente.",
+    "Dar passo curto demais, que tira o calcanhar da frente do chão."],
+  "ex-abdutora": ["Costas apoiadas e almofadas do lado de fora dos joelhos.",
+    "Abra as pernas até onde der sem mexer o quadril, segure 1 segundo e volte devagar.",
+    "Abrir de tranco ou deixar o peso bater na volta."],
+  "ex-gluteo-coice": ["Polia baixa, tornozeleira presa. Segure no aparelho e incline um pouco o tronco.",
+    "Leve a perna para trás até contrair o glúteo e volte devagar. Depois troque de perna.",
+    "Arquear a lombar para a perna subir mais."],
+  "ex-supino-reto-halteres": ["Deitado, pés firmes no chão, ombros para trás e para baixo.",
+    "Desça os halteres ao lado do peito, com os cotovelos um pouco fechados, e empurre para cima.",
+    "Abrir os cotovelos na linha do ombro ou perder o apoio dos pés."],
+  "ex-abdominal-maquina": ["Banco ajustado para o apoio ficar no alto do peito. Pés firmes.",
+    "Enrole o tronco levando as costelas em direção ao quadril e volte devagar.",
+    "Puxar com os braços ou usar o impulso do corpo."],
+  "ex-agacho-livre": ["Barra nos músculos do alto das costas, pés na largura dos ombros e travas do suporte ajustadas.",
+    "Encha o peito de ar, sente para trás e para baixo até onde a lombar continua firme e suba.",
+    "Deixar os joelhos caírem para dentro ou o calcanhar sair do chão."],
+  "ex-agacho-goblet": ["Halter em pé, seguro com as duas mãos junto ao peito. Pés na largura dos ombros.",
+    "Desça com o tronco firme até a coxa ficar perto de paralela ao chão e suba.",
+    "Afastar o halter do corpo ou curvar as costas."],
+  "ex-terra": ["Barra sobre o meio dos pés, encostada na canela. Mãos por fora das pernas e costas retas.",
+    "Empurre o chão com os pés, subindo a barra rente ao corpo, e desça pelo mesmo caminho.",
+    "Arredondar a lombar ou puxar de tranco. Vale pedir a um professor para olhar as primeiras vezes."],
+  "ex-supino-reto-barra": ["Olhos embaixo da barra, mãos um pouco mais abertas que os ombros e pés firmes no chão.",
+    "Desça até tocar de leve o meio do peito e empurre para cima.",
+    "Quicar a barra no peito ou treinar pesado sem alguém por perto."],
+  "ex-flexao": ["Mãos no chão, um pouco mais abertas que os ombros, e corpo reto da cabeça ao calcanhar.",
+    "Desça o peito até perto do chão e empurre. Se estiver difícil, apoie os joelhos.",
+    "Deixar o quadril cair ou subir."],
+  "ex-barra-fixa": ["Mãos um pouco mais abertas que os ombros. Se precisar, use elástico ou aparelho com ajuda.",
+    "Desça os ombros, puxe até o queixo passar da barra e volte devagar até esticar os braços.",
+    "Balançar as pernas ou fazer só metade do movimento."],
+  "ex-remada-curvada": ["Tronco inclinado, costas retas e joelhos levemente dobrados. Barra embaixo dos ombros.",
+    "Puxe a barra até a barriga, junte as escápulas e desça devagar.",
+    "Subir o tronco a cada repetição ou arredondar a lombar."],
+  "ex-remada-unilateral": ["Um joelho e uma mão no banco, costas retas e o outro pé firme no chão.",
+    "Puxe o halter em direção ao quadril e desça até alongar. Depois troque de lado.",
+    "Girar o tronco para subir o peso."],
+  "ex-pulldown": ["Em pé, de frente para a polia alta, tronco levemente inclinado e braços quase esticados.",
+    "Leve a barra até as coxas com os braços quase retos e volte devagar.",
+    "Dobrar os cotovelos, que vira tríceps, ou balançar o corpo."],
+  "ex-desenvolvimento-halteres": ["Banco quase reto, costas apoiadas e halteres na altura das orelhas.",
+    "Empurre para cima até quase esticar os braços e desça devagar.",
+    "Arquear a lombar ou bater os halteres em cima."],
+  "ex-elev-frontal": ["Em pé, halteres na frente das coxas e cotovelos levemente dobrados.",
+    "Suba os braços à frente até a altura dos ombros e desça devagar.",
+    "Balançar o corpo ou passar muito da altura do ombro."],
+  "ex-rosca-polia": ["Polia no ponto mais baixo. Em pé, cotovelos ao lado do corpo.",
+    "Suba a barra dobrando só os cotovelos e desça devagar, sem soltar o peso.",
+    "Jogar o corpo para trás ou levar os cotovelos para a frente."],
+  "ex-triceps-banco": ["Mãos na borda do banco, ao lado do quadril, e pés à frente.",
+    "Desça com o quadril perto do banco até o cotovelo chegar perto de 90 graus e suba.",
+    "Afastar o quadril do banco ou descer além do conforto do ombro."],
+  "ex-prancha": ["Cotovelos embaixo dos ombros e corpo reto da cabeça ao calcanhar.",
+    "Contraia barriga e glúteo e segure o tempo, respirando normalmente.",
+    "Deixar a lombar afundar ou o quadril subir. Pare quando a postura cair."],
+  "ex-abdominal-supra": ["Deitado, joelhos dobrados, pés no chão e mãos de leve ao lado da cabeça.",
+    "Tire as escápulas do chão enrolando o tronco e volte devagar.",
+    "Puxar o pescoço com as mãos."],
+  "ex-elev-pernas": ["Deitado, lombar encostada no chão e mãos ao lado do corpo.",
+    "Suba as pernas até perto da vertical e desça até onde a lombar continua no chão.",
+    "Deixar a lombar levantar. Se acontecer, dobre os joelhos ou desça menos."],
+  "ex-pendulo": ["Costas no encosto, ombros sob os apoios e pés no meio da plataforma.",
+    "Destrave e desça devagar, acompanhando o arco da máquina. Suba empurrando com o pé inteiro.",
+    "Descer mais do que consegue controlar ou tirar o calcanhar da plataforma."],
+  "ex-belt-squat": ["Cinto apoiado no quadril, não na cintura. Pés na largura dos ombros e mãos no apoio.",
+    "Destrave, desça sentando para trás até a coxa ficar perto de paralela ao chão e suba.",
+    "Puxar o corpo com os braços ou deixar os joelhos caírem para dentro."],
+  "ex-leg-press-horizontal": ["Banco na distância em que o joelho começa perto de 90 graus. Costas apoiadas.",
+    "Empurre a plataforma com o pé inteiro até quase esticar as pernas e volte devagar.",
+    "Travar o joelho com força ou deixar o peso bater na volta."],
+  "ex-adutora": ["Costas apoiadas e almofadas do lado de dentro dos joelhos. Comece com uma abertura confortável.",
+    "Feche as pernas, segure 1 segundo e abra devagar.",
+    "Abrir demais no ajuste ou voltar de tranco."],
+  "ex-flexora-pe": ["Coxa encostada no apoio, rolo atrás do tornozelo e mãos firmes nas pegas.",
+    "Leve o calcanhar em direção ao glúteo, segure 1 segundo e desça devagar. Depois troque de perna.",
+    "Afastar a coxa do apoio ou arquear a lombar."],
+  "ex-panturrilha-leg": ["Só a ponta dos pés na borda de baixo da plataforma, pernas quase esticadas e travas de segurança no lugar.",
+    "Empurre com a ponta dos pés, segure 1 segundo e volte até alongar.",
+    "Dobrar os joelhos para empurrar ou soltar as travas, porque o pé pode escorregar."],
+  "ex-gluteo-maquina": ["Tronco no apoio, mãos nas pegas e o pé inteiro na placa.",
+    "Empurre a placa para trás até contrair o glúteo e volte devagar. Depois troque de perna.",
+    "Arquear a lombar ou girar o quadril para ir mais longe."],
+  "ex-hip-thrust-maquina": ["Costas no encosto, apoio ou cinto sobre o quadril e pés na largura do quadril.",
+    "Suba até o tronco ficar reto, aperte o glúteo 1 segundo e desça devagar.",
+    "Arquear a lombar em cima ou empurrar com a ponta dos pés."],
+  "ex-remada-articulada": ["Banco na altura em que o apoio pega no meio do peito e os braços começam esticados.",
+    "Puxe os cotovelos para trás, junte as escápulas e volte devagar.",
+    "Tirar o peito do apoio ou encolher os ombros."],
+  "ex-puxada-articulada": ["Trava firme sobre as coxas e banco na altura em que os braços começam esticados.",
+    "Desça os ombros e puxe as pegas até perto do alto do peito. Volte devagar.",
+    "Jogar o tronco para trás ou soltar o peso na volta."],
+  "ex-remada-cavalinho": ["Um pé de cada lado da barra, tronco inclinado, costas retas e joelhos levemente dobrados.",
+    "Puxe a pegada em direção à barriga, junte as escápulas e desça devagar.",
+    "Subir o tronco a cada repetição ou arredondar a lombar."],
+  "ex-pullover-maquina": ["Banco na altura em que o ombro fica alinhado com o eixo. Braços nas almofadas.",
+    "Empurre com os cotovelos, de cima até perto da barriga, e volte até alongar as costas.",
+    "Puxar só com as mãos ou voltar além do conforto do ombro."],
+  "ex-crossover": ["Polias altas. Um passo à frente, tronco firme e cotovelos levemente dobrados.",
+    "Junte as mãos na frente do quadril, em arco, segure 1 segundo e abra devagar.",
+    "Dobrar e esticar os cotovelos, que vira empurrar, ou abrir demais atrás."],
+  "ex-supino-declinado-maquina": ["Banco na altura em que as pegas ficam na parte de baixo do peito. Costas apoiadas.",
+    "Empurre para a frente e para baixo até quase esticar os braços e volte devagar.",
+    "Subir os ombros ou tirar as costas do banco."],
+  "ex-mergulho-maquina": ["Costas apoiadas e pegas ao lado do corpo. Se tiver cinto, prenda.",
+    "Empurre para baixo até quase esticar os braços e volte até o cotovelo chegar perto de 90 graus.",
+    "Subir os ombros em direção às orelhas ou sair do banco."]
+};
+
 /* Exercício medido em segundos, não em repetições */
 var EM_SEGUNDOS = { "Prancha":"20–40 s" };
 
@@ -1761,6 +2006,11 @@ function salvarNota(ex, txt){
   var v = lerObj(notaKey());
   v[ex] = { t:Date.now(), x:txt.replace(/\s+/g," ").trim().slice(0,160) };
   LS.set(notaKey(), JSON.stringify(v));
+}
+/* só spans, porque na biblioteca o texto fica dentro de um botão */
+function comoHTML(ex){
+  var c = COMO[ILLU[ex]];
+  return c ? ["Ajuste","Execução","Evite"].map(function(r, i){ return '<span class="cl"><b>'+r+'</b>'+esc(c[i])+'</span>'; }).join("") : "";
 }
 function notaHTML(ex){
   var n = notaDe(ex);
@@ -2463,11 +2713,13 @@ function renderWorkout(id, abrir){
           '<div class="ultima">'+(ultimas.length ? 'Última vez ('+quando+')<br><b>'+esc(ultimas.join("  ·  "))+'</b>' : 'Sem registro anterior')+'</div>'+
         '</div></div>'+
         (x[6] ? '<div class="lugar">No lugar de '+esc(x[6])+((lerTrocas().hoje[id]||{})[x[6]] ? ', só hoje' : ', fixo neste treino')+'.</div>' : '')+
-        '<div class="troca" hidden></div>'+notaHTML(name)+
+        '<div class="troca" hidden></div><div class="lnota">'+notaHTML(name)+
+          (COMO[ILLU[name]] ? '<button class="bcomo" data-como="1" aria-expanded="false" aria-label="Como fazer" title="Como fazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/></svg></button>' : '')+
+        '</div><div class="como" hidden>'+comoHTML(name)+'</div>'+
         (cuid ? '<div class="dica '+(cuid.forte ? 'evitar' : 'cuidado')+'">'+esc(cuid.txt)+'</div>' : '')+
         (dica ? '<div class="dica '+dica.tipo+'">'+esc(dica.txt)+'</div>' : '')+
         (name === aquecer ? '<div class="aquece" hidden></div>' : '')+
-        '<div class="sets">'+linhas+'</div></div></section>';
+        '<div class="sets">'+linhas+'</div><button class="btn cheio prox" data-prox="1"></button></div></section>';
   });
   html += '<section class="ini" id="fim" hidden><h2>Treino concluído</h2><div></div>'+
     '<div class="acoes"><button class="btn cheio" data-go="INICIO">Voltar ao Início</button></div></section>';
@@ -2567,6 +2819,11 @@ function pintarCard(card){
   card.querySelector(".cnt").textContent = feitas === n ? "✓" : feitas+"/"+n;
   pintarAquecimento(card);
   pintarFim();
+  pintarProximo(card);
+}
+function pintarProximo(card){
+  var p = proximoCard(card);
+  card.querySelector(".prox").textContent = p ? (p.classList.contains("opc") ? "Próximo, opcional: " : "Próximo: ")+p.getAttribute("data-ex") : "Ver resumo do treino";
 }
 /* o próximo que falta, seguindo a ordem; se acabou, volta ao que ficou para trás */
 function proximoCard(depois){
@@ -2579,6 +2836,7 @@ function abrirCard(card, rolar){
     c.querySelector(".cab").setAttribute("aria-expanded", c === card);
   });
   marcarDescanso();
+  if(card) pintarProximo(card);
   if(card && rolar) irPara(card);
 }
 function irPara(el){
@@ -3386,7 +3644,7 @@ function listarBib(){
     return '<button class="bibi" data-bib="1" aria-expanded="false">'+illuSVG(it.nome)+legendaMusculos(it.nome)+
       '<b>'+esc(it.nome)+'</b>'+
       '<span class="cmeta"><span class="pill grp">'+esc(it.grupo)+'</span>'+(it.apa ? '<span class="pill apa">'+esc(it.apa)+'</span>' : '')+'</span>'+
-      '<span class="bibd">'+
+      '<span class="bibd"><span class="como">'+comoHTML(it.nome)+'</span>'+
         (it.outros.length ? 'Também chamado de '+esc(it.outros.join(", "))+'<br>' : '')+
         (onde.length ? 'No seu treino: '+esc(onde.join(" · ")) : 'Não está no seu treino')+
         (u ? '<br><span class="ult">última: '+(u.l ? esc(u.l)+'kg' : '—')+' × '+(u.r ? esc(u.r) : '—')+' ('+brDate(u.d)+')</span>' : '')+
@@ -3519,7 +3777,7 @@ function go(id){
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-adap],[data-sup],[data-nota],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); return renderHist(); }
@@ -3546,6 +3804,15 @@ document.addEventListener("click", function(ev){
     return renderInicio();
   }
   if(t.hasAttribute("data-sup")) return acaoSup(t);
+  if(t.hasAttribute("data-prox")){
+    var pr = proximoCard(t.closest(".card")); abrirCard(pr);
+    return irPara(pr || document.getElementById("fim"));
+  }
+  if(t.hasAttribute("data-como")){
+    var pc = t.closest(".card").querySelector(".como"); pc.hidden = !pc.hidden;
+    t.setAttribute("aria-expanded", !pc.hidden);
+    return;
+  }
   if(t.hasAttribute("data-nota")){
     var ta = document.createElement("textarea");
     ta.className = "notaed"; ta.rows = 2; ta.maxLength = 160;
@@ -3639,13 +3906,8 @@ document.addEventListener("click", function(ev){
     saveSess(state.sess);
     pintarCard(card);
     renderProgress();
-    /* terminou o exercício: abre o próximo que falta */
-    if(e.c && card.classList.contains("full") && !card.querySelector(".falta")) setTimeout(function(){
-      if(!card.isConnected || !card.classList.contains("aberto") || !card.classList.contains("full")) return;
-      var fim = document.getElementById("fim"), prox = proximoCard(card);
-      if(prox && (fim.hidden || !prox.classList.contains("opc"))) abrirCard(prox, true);
-      else { abrirCard(prox); irPara(prox || fim); }
-    }, 550);
+    /* terminou: fica aberto, para dar tempo de corrigir; o botão leva ao próximo */
+    if(e.c && card.classList.contains("full")) card.querySelector(".prox").scrollIntoView({ block:"nearest" });
     if(e.c && autoDescanso()) startTimer(descansoDe(name), name);
     return;
   }

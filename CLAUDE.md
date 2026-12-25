@@ -43,6 +43,9 @@ com um mês de dados fictícios: `node ferramentas/mkexemplo.js` (fica em
 pelo movimento; as poses paradas saem dele. "Crucifixo inverso" já é o da máquina.
 A adutora tem grupamento próprio ("Adutores") para não virar troca da abdutora.
 
+**Como fazer** (`COMO`, no bloco de dados): ajuste, execução e o que evitar, por id do
+desenho. Exercício novo precisa de entrada. Aparece no card do treino e na biblioteca.
+
 **Biblioteca de exercícios** (menu "Exercícios"): lista tudo que está no `ILLU`,
 um card por desenho. Exercício desenhado que não está em nenhum programa
 precisa de grupamento em `GRUPO_FORA` e de aparelho em `APARELHO`, no bloco
@@ -96,7 +99,8 @@ cópia automática e não saem do aparelho, salvo no arquivo que a pessoa export
 Programa e séries não mudam pela anamnese; ela só avisa e segura a dica de subir.
 
 **Tela de treino**: um exercício aberto por vez, os outros em uma linha; a série
-da vez tem − / + e botão largo; ao completar, abre o próximo. Pensada para uma
+da vez tem − / + e botão largo; ao completar, fica aberto e mostra o botão
+"Próximo" (pedido do usuário: dá tempo de corrigir). Pensada para uma
 mão. "Trocar exercício" é só um ícone, porque é pouco usado (pedido do usuário).
 
 **Troca de exercício** (`tw1:exs:<nome>`): camada por cima de `PROGRAMAS`, que
