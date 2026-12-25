@@ -115,6 +115,7 @@ Na tela os treinos têm o nome do dia (SEG, TER...); `A1`, `B1`... são só o id
 interno, usado na chave do histórico: não mudar.
 
 **Anotação e descanso** (`tw1:nota:<nome>`, `tw1:desc:<nome>`): por NOME do exercício.
+A anotação está oculta a pedido do usuário (`MOSTRAR_NOTA`); os dados ficam guardados.
 O descanso sugerido está em `DESCANSO`, no bloco de dados (sem entrada = 90 s); o
 tempo que a pessoa toca na barra passa a valer para aquele exercício.
 

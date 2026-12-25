@@ -154,9 +154,7 @@ main{padding:12px 10px 0}
 .card.full.semreps .cnt{background:var(--card2);color:var(--amber)}
 .prox{display:none;width:100%;margin-top:12px;scroll-margin-bottom:170px}
 .card.full .prox{display:block}
-.lnota{display:flex;align-items:center;gap:8px;margin-top:4px}
-.lnota>:first-child{flex:1;min-width:0;margin-top:0}
-.bcomo{flex:none;display:grid;place-items:center;width:var(--tap);height:var(--tap);padding:0;background:transparent;border:0;border-radius:10px;color:var(--fg2);cursor:pointer}
+.bcomo{flex:none;display:grid;place-items:center;width:var(--tap);height:var(--tap);margin:0 0 -4px -11px;padding:0;background:transparent;border:0;border-radius:10px;color:var(--fg2);cursor:pointer}
 .bcomo svg{width:22px;height:22px}
 .bcomo[aria-expanded="true"]{background:var(--card2);color:var(--fg)}
 .como{display:block;margin-top:8px;text-align:left;font-size:15px;line-height:1.45;color:var(--fg)}
@@ -1668,6 +1666,9 @@ var COMO = {
     "Subir os ombros em direção às orelhas ou sair do banco."]
 };
 
+/* Linha "Anotar ajuste do aparelho" no card. Oculta; o que já foi anotado continua guardado. */
+var MOSTRAR_NOTA = false;
+
 /* Exercício medido em segundos, não em repetições */
 var EM_SEGUNDOS = { "Prancha":"20–40 s" };
 
@@ -2712,11 +2713,11 @@ function renderWorkout(id, abrir){
           illuSVG(name)+legendaMusculos(name)+'<span class="cap">toque para recolher</span></button>'+
         '<div class="lado"><div class="cmeta"><span class="pill grp">'+esc(grp)+'</span><span class="pill rir">RIR '+esc(rir)+'</span></div>'+
           '<div class="ultima">'+(ultimas.length ? 'Última vez ('+quando+')<br><b>'+esc(ultimas.join("  ·  "))+'</b>' : 'Sem registro anterior')+'</div>'+
+          (COMO[ILLU[name]] ? '<button class="bcomo" data-como="1" aria-expanded="false" aria-label="Como fazer" title="Como fazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/></svg></button>' : '')+
         '</div></div>'+
         (x[6] ? '<div class="lugar">No lugar de '+esc(x[6])+((lerTrocas().hoje[id]||{})[x[6]] ? ', só hoje' : ', fixo neste treino')+'.</div>' : '')+
-        '<div class="troca" hidden></div><div class="lnota">'+notaHTML(name)+
-          (COMO[ILLU[name]] ? '<button class="bcomo" data-como="1" aria-expanded="false" aria-label="Como fazer" title="Como fazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/></svg></button>' : '')+
-        '</div><div class="como" hidden>'+comoHTML(name)+'</div>'+
+        '<div class="troca" hidden></div><div class="como" hidden>'+comoHTML(name)+'</div>'+
+        (MOSTRAR_NOTA ? notaHTML(name) : '')+
         (cuid ? '<div class="dica '+(cuid.forte ? 'evitar' : 'cuidado')+'">'+esc(cuid.txt)+'</div>' : '')+
         (dica ? '<div class="dica '+dica.tipo+'">'+esc(dica.txt)+'</div>' : '')+
         (name === aquecer ? '<div class="aquece" hidden></div>' : '')+
