@@ -151,6 +151,7 @@ main{padding:12px 10px 0}
 .nota1 svg{flex:none;width:18px;height:18px;color:var(--fg2)}
 .notaed{display:block;width:100%;margin-top:8px;padding:10px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--fg);border:1px solid var(--accent);border-radius:10px;resize:none}
 .tb[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.card.full.semreps .cnt{background:var(--card2);color:var(--amber)}
 .prox{display:none;width:100%;margin-top:12px;scroll-margin-bottom:170px}
 .card.full .prox{display:block}
 .lnota{display:flex;align-items:center;gap:8px;margin-top:4px}
@@ -2816,7 +2817,9 @@ function pintarCard(card){
     b.textContent = e.c ? "✓" : i === vez ? "Concluir série" : "";
   });
   card.classList.toggle("full", feitas === n);
-  card.querySelector(".cnt").textContent = feitas === n ? "✓" : feitas+"/"+n;
+  var semReps = feitas === n && !!card.querySelector(".falta");
+  card.classList.toggle("semreps", semReps);
+  card.querySelector(".cnt").textContent = semReps ? "anotar reps" : feitas === n ? "✓" : feitas+"/"+n;
   pintarAquecimento(card);
   pintarFim();
   pintarProximo(card);
@@ -3906,8 +3909,13 @@ document.addEventListener("click", function(ev){
     saveSess(state.sess);
     pintarCard(card);
     renderProgress();
-    /* terminou: fica aberto, para dar tempo de corrigir; o botão leva ao próximo */
-    if(e.c && card.classList.contains("full")) card.querySelector(".prox").scrollIntoView({ block:"nearest" });
+    /* terminou o exercício: fecha e abre o próximo que falta; sem reps anotadas, o card fechado avisa */
+    if(e.c && card.classList.contains("full")) setTimeout(function(){
+      if(!card.isConnected || !card.classList.contains("aberto") || !card.classList.contains("full")) return;
+      var fim = document.getElementById("fim"), prox = proximoCard(card);
+      if(prox && (fim.hidden || !prox.classList.contains("opc"))) abrirCard(prox, true);
+      else { abrirCard(prox); irPara(prox || fim); }
+    }, 550);
     if(e.c && autoDescanso()) startTimer(descansoDe(name), name);
     return;
   }

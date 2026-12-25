@@ -99,8 +99,9 @@ cópia automática e não saem do aparelho, salvo no arquivo que a pessoa export
 Programa e séries não mudam pela anamnese; ela só avisa e segura a dica de subir.
 
 **Tela de treino**: um exercício aberto por vez, os outros em uma linha; a série
-da vez tem − / + e botão largo; ao completar, fica aberto e mostra o botão
-"Próximo" (pedido do usuário: dá tempo de corrigir). Pensada para uma
+da vez tem − / + e botão largo; ao completar, fecha e abre o próximo (pedido do
+usuário). Sem reps, o card fechado mostra "anotar reps". O botão "Próximo"
+aparece em exercício completo reaberto. Pensada para uma
 mão. "Trocar exercício" é só um ícone, porque é pouco usado (pedido do usuário).
 
 **Troca de exercício** (`tw1:exs:<nome>`): camada por cima de `PROGRAMAS`, que
