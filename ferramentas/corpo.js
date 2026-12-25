@@ -49,10 +49,14 @@ const PECAS = {
   lombar: forma([[5,-9],[13,-7.3],[22,-9],[27,-9],[24,-4],[12,-3],[6,-4]]),
   flexores: forma([[1,-4.6],[8,-5.6],[16,-4.4],[20,-2],[12,0],[3,-0.5]]),
   deltoidepost: forma([[-5,3],[0,6.4],[8,7],[12,5],[6,1.5],[-1,-0.5]]),
+  peito: forma([[24,9],[29,11.4],[34,13],[40,13],[45,9],[44,3],[35,1.5],[27,4]]),
+  abdomen: forma([[4,9],[12,8.2],[21,8.6],[28,10.6],[28,5],[20,3.4],[8,3.4]]),
+  deltoide: forma([[-5,-2],[-2,-5.8],[4,-7.4],[11,-7.4],[13,-4],[7,-0.5],[-2,1]]),
+  triceps: forma([[4,7],[12,7],[22,6],[28,4],[26,1.4],[14,1.2],[5,3]]),
   costas: forma([[12,-7],[22,-9.5],[34,-12.4],[42,-11],[41,-4],[32,0],[22,-2],[14,-4]])
 };
 /* em que osso cada musculo fica preso e depois de qual parte e pintado */
-const ONDE = { quadriceps: 'coxa', gluteo: 'quadril', isquios: 'coxa', panturrilha: 'perna', lombar: 'tronco', biceps: 'braco', flexores: 'antebraco', deltoidepost: 'braco', costas: 'tronco' };
+const ONDE = { quadriceps: 'coxa', gluteo: 'quadril', isquios: 'coxa', panturrilha: 'perna', lombar: 'tronco', biceps: 'braco', flexores: 'antebraco', deltoidepost: 'braco', costas: 'tronco', peito: 'tronco', abdomen: 'tronco', deltoide: 'braco', triceps: 'braco' };
 
 /* face -1 espelha as pecas (de brucos, por exemplo) */
 const T = (p, a, face) => `translate(${n(p[0])} ${n(p[1])})rotate(${n(a)})${face < 0 ? 'scale(1 -1)' : ''}`;
@@ -68,15 +72,16 @@ function corpo(p, mus, eq, face) {
     braco: T(s.shoulder, p.arm), antebraco: T(s.elbow, p.fore)
   };
   /* o lado de tras acompanha o da frente, a nao ser que a pose diga outra coisa */
-  const tr2 = s.knee2 ? Object.assign({}, tr, { coxa: T(s.hip, p.femur2), perna: T(s.knee2, p.shin2), pe: T(s.ankle2, p.foot2 || 0) }) : tr;
+  const tr2 = s.knee2 ? Object.assign({}, tr, { coxa: T(s.hip, p.femur2), perna: T(s.knee2, p.shin2), pe: T(s.ankle2, p.foot2 || 0) }) : Object.assign({}, tr);
+  if (s.elbow2) Object.assign(tr2, { braco: T(s.shoulder, p.arm2), antebraco: T(s.elbow2, p.fore2) });
   const pinta = osso => ['leve', 'forte'].map(f => ((mus && mus[f]) || []).filter(m => ONDE[m] === osso)
     .map(m => usa(m, tr[osso], f === 'forte' ? 'mus' : 'mus2')).join('')).join('');
   const perna = (cls, t = tr) => usa('pe', t.pe, cls === 'cont' ? cls : cls + ' tenis') + usa('perna', t.perna, cls) + usa('coxa', t.coxa, cls);
-  const braco = cls => usa('braco', tr.braco, cls) + usa('antebraco', tr.antebraco, cls);
+  const braco = (cls, t = tr) => usa('braco', t.braco, cls) + usa('antebraco', t.antebraco, cls);
   const longe = x => `<g transform="translate(${LONGE[0]} ${LONGE[1]})">${x}</g>`;
 
   return (eq.atras || '')
-    + longe(perna('longe', tr2) + braco('longe'))
+    + longe(perna('longe', tr2) + braco('longe', tr2))
     + usa('cabeca', tr.cabeca, 'pele') + usa('tronco', tr.tronco, 'cont') + usa('tronco', tr.tronco, 'pele')
     + usa('bermuda', tr.tronco, 'roupa') + pinta('tronco')
     + perna('cont') + perna('pele') + usa('bermudacoxa', tr.coxa, 'roupa') + pinta('coxa') + pinta('perna') + pinta('quadril')
@@ -106,6 +111,10 @@ const LINHAS = {
     + 'M23 2.5L27 0M19 1.5L23 -1M15 .5L19 -2M11 -6C18 -4 26 -2.5 38 -3M40 -10C42 -5 45 -1 49 1',
   cabeca: 'M2 -2.5C7 -.5 11 1.5 14 3',
   quadriceps: 'M10 -8C20 -8.6 30 -6.6 39 -4.4M22 -3.4C29 -3.4 35 -3.2 40 -3.6',
+  peito: 'M31 8C35 9 40 8.5 44 6',
+  abdomen: 'M13 4.4L13.5 8.2M18 4.2L18.5 8.4M23 4.4L23.6 9',
+  deltoide: 'M-2 -3C3 -4 7 -4 11 -4.6',
+  triceps: 'M7 5C14 5 20 4.4 26 3',
   gluteo: 'M1 -8C-4 -8 -7 -5 -8 -2',
   biceps: 'M6 -4.4C13 -5 20 -4.4 25 -2.4',
   flexores: 'M3 -2.6C8 -3.2 13 -2.6 18 -2',

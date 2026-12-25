@@ -11,7 +11,7 @@ primeira abertura seguinte.
 |---|---|
 | `index.html` | **O app inteiro.** HTML + CSS + JS + ilustrações SVG, sem framework e sem dependência externa. |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | PWA: instalável no Android e funciona offline. |
-| `teste-ilustracoes.html` | Folha de contato das 45 ilustrações (gerada, não editar à mão). |
+| `teste-ilustracoes.html` | Folha de contato das ilustrações (gerada, não editar à mão). |
 | `ferramentas/` | Scripts Node que geram as ilustrações e os ícones. Não vão para o app. |
 
 ## Como mexer
@@ -37,11 +37,24 @@ contato. Ícones do app: `node ferramentas/mkicons.js`. Página de demonstraçã
 com um mês de dados fictícios: `node ferramentas/mkexemplo.js` (fica em
 `ferramentas/`, não commitar).
 
-**Biblioteca de exercícios** (ícone de halter): lista tudo que está no `ILLU`,
+**Biblioteca de exercícios** (menu "Exercícios"): lista tudo que está no `ILLU`,
 um card por desenho. Exercício desenhado que não está em nenhum programa
-precisa de grupamento em `GRUPO_FORA`, no bloco de dados.
+precisa de grupamento em `GRUPO_FORA` e de aparelho em `APARELHO`, no bloco
+de dados.
+
+**Cores**: sempre pelas variáveis de `:root`, com o par em
+`:root[data-tema="claro"]`. O escuro é o padrão; a escolha fica em `tw1:tema`,
+por aparelho.
 
 ## Decisões que não dá para inferir do código
+
+**Início e troca de treino**: a troca vale só para o dia (`tw1:troca:<nome>`) e
+não mexe no programa. A ordem de escolha do treino do dia está em
+`treinoDeHoje()`. Treino em andamento abre direto nele, não no Início.
+
+**Menu flutuante**: encolhe para só ícones ao rolar para baixo. A barra dos
+segundos fica acima dele e só aparece no treino com "iniciar descanso ao marcar
+a série" ligado (pedido do usuário). Os dois somem com o teclado aberto.
 
 **Usuário**: iniciante, 35 anos, começou a treinar em setembro de 2026. O app
 é usado também por outras pessoas — daí os perfis por nome.
