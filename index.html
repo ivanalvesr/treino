@@ -130,7 +130,27 @@ main{padding:12px 10px 0}
 .dias7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}
 .dias7 button{min-width:0;min-height:52px;padding:0;border-radius:10px;background:var(--card2);color:var(--fg2);border:1px solid var(--line);font-size:14px;font-weight:700;cursor:pointer}
 .dias7 button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--sobre-accent)}
+.sup2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sup2 .campo{margin:12px 0 0}
+.supl{display:flex;align-items:center;gap:8px;min-height:56px;border-top:1px solid var(--line)}
+.supl:first-of-type{margin-top:8px}
+.supl>span{flex:1;min-width:0;font-size:16px;line-height:1.25}
+.supl small{display:block;font-size:14px;color:var(--fg2)}
+.supl b{min-width:24px;text-align:center;font-size:18px}
+.supl button{flex:none;width:var(--tap);height:var(--tap);padding:0;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:10px;font-size:22px;cursor:pointer}
+.supqt{margin:4px 0;font-size:26px;font-weight:800;line-height:1.2}
+.suptx{margin:6px 0 0;font-size:15px;line-height:1.45;color:var(--fg2)}
+.supok{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin-top:8px;padding:8px 12px;text-align:left;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:10px;font-size:16px;font-weight:600;cursor:pointer}
+.supok i{flex:none;display:grid;place-items:center;width:28px;height:28px;border:2px solid var(--line);border-radius:8px;font-style:normal;font-size:16px}
+.supok[aria-pressed="true"]{border-color:var(--done)}
+.supok[aria-pressed="true"] i{background:var(--done);border-color:var(--done);color:var(--bg)}
+.supok small{display:block;font-size:14px;font-weight:400;color:var(--fg2)}
 .linkdias{width:100%;min-height:var(--tap);margin-top:8px;padding:0;background:transparent;border:0;color:var(--accent);font-size:15px;font-weight:600;text-align:left;cursor:pointer}
+.nota1{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--tap);margin-top:4px;padding:6px 0;background:transparent;border:0;color:var(--fg2);font-size:14px;line-height:1.35;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.nota1.tem{color:var(--fg);font-size:16px;font-weight:600}
+.nota1 svg{flex:none;width:18px;height:18px;color:var(--fg2)}
+.notaed{display:block;width:100%;margin-top:8px;padding:10px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--fg);border:1px solid var(--accent);border-radius:10px;resize:none}
+.tb[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 .lugar{margin-top:6px;font-size:14px;color:var(--fg2)}
 /* trocar o exercício */
 .troca{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
@@ -1232,6 +1252,18 @@ var GRUPO_FORA = {
   "Prancha":"Core", "Abdominal supra no solo":"Core", "Elevação de pernas no solo":"Core"
 };
 
+/* Descanso sugerido entre séries, em segundos. Quem não está aqui usa 90.
+   Os valores são os dos botões do cronômetro; a escolha da pessoa vale mais. */
+var DESCANSO = {
+  180: ["Hack squat","Agachamento no Smith","Agachamento livre com barra","Leg press","Levantamento terra","Supino reto com barra","Elevação pélvica (hip thrust)","Stiff na barra ou Smith"],
+  120: ["Stiff com halteres","Agachamento búlgaro","Afundo com halteres","Agachamento goblet com halter","Hiperextensão no banco 45°",
+    "Supino inclinado com halteres","Supino reto com halteres","Supino máquina","Chest press máquina","Supino inclinado máquina","Mergulho nas paralelas","Flexão de braço",
+    "Puxada frontal pronada","Puxada neutra","Barra fixa","Remada baixa neutra","Remada com peito apoiado","Remada curvada com barra","Remada unilateral com halter (serrote)",
+    "Desenvolvimento máquina","Desenvolvimento com halteres"],
+  60: ["Panturrilha em pé","Panturrilha sentada","Elevação lateral","Elevação lateral na polia","Elevação lateral máquina","Crucifixo inverso","Face pull","Cadeira abdutora",
+    "Abdominal máquina","Abdominal na polia","Ab wheel","Prancha","Abdominal supra no solo","Elevação de pernas no solo"]
+};
+
 /* Exercício medido em segundos, não em repetições */
 var EM_SEGUNDOS = { "Prancha":"20–40 s" };
 
@@ -1286,6 +1318,24 @@ var CUIDADO = {
     ["Desenvolvimento máquina","Elevação lateral","Elevação lateral na polia","Elevação lateral máquina","Abdominal máquina","Desenvolvimento com halteres","Abdominal supra no solo"]]
 };
 
+/* ======================= SUPLEMENTOS =======================
+   Contas em calcSup(). Referências das doses:
+     proteína 1,4 a 2,0 g/kg por dia: ISSN 2017
+     creatina 3 a 5 g por dia: ISSN 2017
+     cafeína até 200 mg (3 mg/kg) por vez e 400 mg por dia: EFSA 2015
+   Alimento: [id, nome, porção, gramas aproximados de proteína].            */
+var SUPLEMENTOS = [["whey","Whey"],["creatina","Creatina"],["pre","Pré-treino ou cafeína"]];
+var RISCO_SUP = [["nao","Nenhum destes"],["rim","Problema nos rins ou no fígado"],["gest","Gestação ou amamentação"],["m18","Menos de 18 anos"]];
+var ALIMENTOS = [
+  ["carne","Carne, frango ou peixe","1 filé médio, 100 g pronto",28],
+  ["ovo","Ovo","1 unidade",6],
+  ["leite","Leite ou iogurte","1 copo, 200 ml",7],
+  ["queijo","Queijo","1 fatia, 30 g",7],
+  ["feijao","Feijão, lentilha ou grão-de-bico","1 concha",6],
+  ["soja","Tofu","100 g",10],
+  ["arroz","Arroz, pão ou massa","1 porção",4]
+];
+
 /* Endereço do servidor da IA (pasta servidor/). Vazio = a IA não aparece no app. */
 var IA_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "http://127.0.0.1:8350" : "";
 
@@ -1308,6 +1358,7 @@ function setsOf(wk, name){ for(var i=0;i<wk.ex.length;i++){ if(wk.ex[i][1]===nam
      tw1:perfil                       nome ativo no momento
      tw1:s:<nome>:AAAA-MM-DD:TREINO   uma sessão
      tw1:anam:<nome>                  respostas da anamnese (dados de saúde)
+     tw1:sup:<nome>                   suplementos (dados de saúde)
    valor da sessão: { d:data, w:treino, t:timestamp,
             e:{ "Nome do exercício":[{l:carga, r:reps, c:feito}, ...] } }
    <nome> vai codificado (encodeURIComponent) para nunca conflitar com ":".
@@ -1535,6 +1586,185 @@ function salvarDias(){
   go("INICIO");
 }
 
+/* ---------------------- anotação e descanso por exercício ----------------------
+   tw1:nota:<nome> = { exercício:{ t, x:"banco no 4" } } (x vazio = apagada)
+   tw1:desc:<nome> = { t, s:{ exercício:segundos } }, só o que a pessoa escolheu.
+   Os dois usam o NOME do exercício, como o histórico. */
+function notaKey(nome){ return PREFIX+"nota:"+encodeURIComponent(nome === undefined ? state.perfil : nome); }
+function descKey(nome){ return PREFIX+"desc:"+encodeURIComponent(nome === undefined ? state.perfil : nome); }
+function lerObj(k){ var v; try{ v = JSON.parse(LS.get(k)); }catch(e){} return v && typeof v === "object" ? v : {}; }
+function notaDe(ex){ var n = lerObj(notaKey())[ex]; return n && n.x || ""; }
+function salvarNota(ex, txt){
+  var v = lerObj(notaKey());
+  v[ex] = { t:Date.now(), x:txt.replace(/\s+/g," ").trim().slice(0,160) };
+  LS.set(notaKey(), JSON.stringify(v));
+}
+function notaHTML(ex){
+  var n = notaDe(ex);
+  return '<button class="nota1'+(n ? ' tem' : '')+'" data-nota="1"'+(n ? ' aria-label="Editar anotação: '+esc(n)+'"' : '')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>'+(n ? esc(n) : 'Anotar ajuste do aparelho')+'</span></button>';
+}
+function descansoDe(ex){
+  var meu = (lerObj(descKey()).s || {})[ex];
+  if(meu) return meu;
+  for(var s in DESCANSO) if(DESCANSO[s].indexOf(ex) >= 0) return +s;
+  return 90;
+}
+/* o cronômetro contando é do exercício que o iniciou; parado, é do que está aberto */
+function exDoCronometro(){
+  if(!wkById(state.view)) return null;
+  var c = viewEl.querySelector(".card.aberto");
+  return tTick && state.descansando || (c ? c.getAttribute("data-ex") : null);
+}
+function escolherDescanso(sec){
+  var ex = exDoCronometro();
+  if(ex){ var v = lerObj(descKey()); LS.set(descKey(), JSON.stringify({ t:Date.now(), s:Object.assign(v.s || {}, (function(o){ o[ex] = sec; return o; })({})) })); }
+  startTimer(sec, ex);
+}
+function marcarDescanso(){
+  var ex = exDoCronometro(), s = ex && descansoDe(ex);
+  Array.prototype.forEach.call(document.querySelectorAll("#trow [data-sec]"), function(b){ b.setAttribute("aria-pressed", +b.getAttribute("data-sec") === s); });
+}
+
+/* ---------------------- suplementos ----------------------
+   tw1:sup:<nome> = { t, kg, cm, risco:id, usa:[ids], com:{alimento:porções}, dose:g de
+   proteína por medida, feito:{"AAAA-MM-DD":[ids]}, adiada }. Tem dado de saúde: fica
+   fora da cópia automática, como a anamnese. */
+function supKey(nome){ return PREFIX+"sup:"+encodeURIComponent(nome === undefined ? state.perfil : nome); }
+function lerSup(){
+  var s = lerObj(supKey()), r = respostas() || {};
+  /* o que a anamnese já sabe vem preenchido */
+  if(!s.kg && r.peso) s.kg = String(r.peso);
+  if(!s.cm && r.altura) s.cm = String(r.altura);
+  if(!s.risco && marcou(r,"idade","m18")) s.risco = "m18";
+  if(!s.risco && marcou(r,"cond","gest")) s.risco = "gest";
+  if(!s.usa) s.usa = SUPLEMENTOS.map(function(x){ return x[0]; }).filter(function(id){ return marcou(r,"supl",id); });
+  s.com = s.com || {}; s.feito = s.feito || {}; s.dose = s.dose || "24";
+  return s;
+}
+function gravarSup(s){ s.t = Date.now(); LS.set(supKey(), JSON.stringify(s)); }
+/* devolve null enquanto falta peso ou a pergunta de saúde */
+function calcSup(s){
+  var kg = numKg(s.kg), cm = numKg(s.cm), r = respostas() || {}, o = {};
+  if(marcou(r,"idade","m18") || marcou(r,"cond","gest")) return { parar:true };      /* a anamnese vale mais que a resposta daqui */
+  if(!s.risco || !(kg >= 25 && kg <= 300)) return null;
+  if(s.risco !== "nao") return { parar:true };
+  /* gordura não pede proteína: acima de IMC 30, a conta usa o peso que daria IMC 25 */
+  var m = cm >= 100 && cm <= 230 ? cm/100 : 0, base = m && kg/(m*m) >= 30 ? 25*m*m : kg;
+  o.ajustado = base !== kg ? Math.round(base) : 0;
+  o.gkg = marcou(r,"obj","emag") ? 2 : marcou(r,"obj","saude") ? 1.4 : 1.6;
+  o.meta = Math.round(base*o.gkg/5)*5;
+  o.comida = ALIMENTOS.reduce(function(t, a){ return t + a[3]*(s.com[a[0]] || 0); }, 0);
+  o.contou = o.comida > 0;
+  o.falta = Math.max(0, o.meta - o.comida);
+  o.dose = Math.min(60, Math.max(5, numKg(s.dose) || 24));
+  /* diferença pequena não justifica uma dose; o teto de 2 por dia deixa o resto para a comida */
+  o.medidas = o.falta < 10 ? 0 : Math.min(2, Math.max(0.5, Math.round(o.falta/o.dose*2)/2));
+  o.resto = Math.max(0, Math.round(o.falta - o.medidas*o.dose));
+  o.creatina = kg >= 80 ? 5 : 3;
+  o.cafMax = Math.min(200, Math.floor(kg*3/10)*10);
+  o.cafIni = Math.min(100, o.cafMax);
+  o.semCaf = ["pressao","coracao"].some(function(c){ return marcou(r,"cond",c); }) || ["peito","ar","tontura","palpita"].some(function(c){ return marcou(r,"sinal",c); });
+  o.leite = marcou(r,"restr","leite") || marcou(r,"restr","veg");
+  o.confirmar = marcou(r,"remedio","sim") || marcou(r,"remedio","nr") || ["coracao","pressao","diabetes","outra","nr"].some(function(c){ return marcou(r,"cond",c); });
+  return o;
+}
+function medidasTxt(n){ return n === 0.5 ? "meia medida" : n === 1 ? "1 medida" : n === 1.5 ? "1 medida e meia" : fmtKg(n)+" medidas"; }
+/* o que marcar no dia: só o que tem quantidade definida */
+function rotinaSup(s, o){
+  if(!o || o.parar) return [];
+  var l = [];
+  if(s.usa.indexOf("whey") >= 0 && o.contou && o.medidas) l.push(["whey", o.leite ? "Proteína em pó" : "Whey", medidasTxt(o.medidas)]);
+  if(s.usa.indexOf("creatina") >= 0) l.push(["creatina","Creatina",o.creatina+" g, a qualquer hora"]);
+  return l;
+}
+function resultadoSup(s){
+  var o = calcSup(s), html = "";
+  function bloco(rot, qt, txts){ html += '<section class="ini"><div class="rot">'+rot+'</div><div class="supqt">'+qt+'</div>'+txts.filter(Boolean).map(function(t){ return '<p class="suptx">'+t+'</p>'; }).join("")+'</section>'; }
+  if(!o) return '<p class="anota">Preencha o peso e a pergunta de saúde para ver as quantidades.</p>';
+  if(o.parar) return htmlAvisos([{ nivel:"alto", tit:"Aqui a quantidade é com um profissional", txt:"No seu caso o app não sugere dose. Leve os suplementos que você usa ao médico ou nutricionista antes de continuar tomando." }]);
+  if(o.confirmar) html += htmlAvisos([{ nivel:"medio", tit:"Confirme antes com seu médico", txt:"Pela sua anamnese, há uma condição ou um remédio que pode mudar estas quantidades." }])+'<div style="height:12px"></div>';
+  bloco("Proteína no dia, somando a comida", "cerca de "+o.meta+" g", [
+    "É a base da conta do whey: "+fmtKg(o.gkg)+" g por kg"+(o.ajustado ? ", sobre "+o.ajustado+" kg. Usei um peso de referência pela sua altura, porque o excesso de gordura não pede mais proteína." : " do seu peso."),
+    o.contou ? "Sua comida soma cerca de "+o.comida+" g. "+(o.falta < 10 ? "Já chega na meta." : "Faltam uns "+o.falta+" g.") : ""]);
+  if(s.usa.indexOf("whey") >= 0){
+    if(!o.contou) bloco("Whey", "Conte sua comida", ["Marque acima o que você come em um dia comum. O whey só completa o que falta."]);
+    else if(!o.medidas) bloco("Whey", "Não precisa", ["Sua comida já cobre a proteína do dia. Use só quando faltar uma refeição."]);
+    else bloco(o.leite ? "Proteína em pó" : "Whey", medidasTxt(o.medidas)+" por dia", [
+      "São uns "+Math.round(o.medidas*o.dose)+" g de proteína."+(o.medidas > 1 ? " Divida em duas vezes." : "")+" A hora importa pouco: vale o total do dia.",
+      o.resto >= 10 ? "Ainda faltam uns "+o.resto+" g. Complete com comida, por exemplo ovos, frango ou feijão." : "",
+      o.leite ? "Você marcou restrição a leite ou carne. Whey é feito de leite: veja se uma proteína vegetal serve para você." : ""]);
+  }
+  if(s.usa.indexOf("creatina") >= 0) bloco("Creatina", o.creatina+" g por dia", [
+    "Todo dia, também nos dias sem treino, na hora que for mais fácil lembrar. Use a balança ou a medida do pote.",
+    "A faixa estudada é de 3 a 5 g. Não precisa de fase de saturação: o efeito completo leva umas 4 semanas.",
+    "O peso pode subir um pouco por causa da água no músculo. Avise o médico que você usa antes de fazer exame de creatinina."]);
+  if(s.usa.indexOf("pre") >= 0){
+    if(o.semCaf) html += htmlAvisos([{ nivel:"alto", tit:"Pré-treino: não use sem liberação médica", txt:"Você marcou pressão alta, problema no coração ou sintoma no esforço. A cafeína acelera o coração e pode subir a pressão." }])+'<div style="height:12px"></div>';
+    else bloco("Pré-treino ou cafeína", "comece com até "+o.cafIni+" mg", [
+      "É opcional. Veja no rótulo quantos mg de cafeína tem a dose. O máximo para você é "+o.cafMax+" mg por vez"+(o.cafMax < 200 ? "" : " e")+(o.cafMax < 200 ? ", e 400 mg no dia" : " 400 mg no dia")+", contando café e energético.",
+      "Tome de 30 a 60 minutos antes e evite do fim da tarde em diante, para não atrapalhar o sono."]);
+  }
+  if(!s.usa.length) html += '<p class="anota">Marque acima o que você toma para ver a quantidade.</p>';
+  return html;
+}
+function renderSup(){
+  state.view = "SUP"; state.sess = null;
+  var s = lerSup();
+  function campo(id, rot, un, v){ return '<label class="campo">'+rot+'<span class="fld"><input type="text" inputmode="decimal" enterkeyhint="done" data-supc="'+id+'" value="'+esc(v || "")+'"><span class="u">'+un+'</span></span></label>'; }
+  viewEl.innerHTML = '<div class="sechead"><h1>Suplementos</h1></div>'+
+    '<section class="ini"><h2>Sobre você</h2><div class="sup2">'+campo("kg","Peso","kg",s.kg)+campo("cm","Altura","cm",s.cm)+'</div>'+
+      '<div class="rot" style="margin-top:14px">Algum destes é o seu caso?</div><div class="opcoes" style="margin:8px 0 0">'+RISCO_SUP.map(function(x){
+        return '<button class="opcao" data-sup="risco" data-v="'+x[0]+'" aria-pressed="'+(s.risco === x[0])+'">'+x[1]+'</button>'; }).join("")+'</div></section>'+
+    '<section class="ini"><h2>O que você toma</h2><div class="rot">Pode marcar mais de um.</div><div class="opcoes" style="margin:8px 0 0">'+SUPLEMENTOS.map(function(x){
+        return '<button class="opcao" data-sup="usa" data-v="'+x[0]+'" aria-pressed="'+(s.usa.indexOf(x[0]) >= 0)+'">'+x[1]+'</button>'; }).join("")+'</div></section>'+
+    '<section class="ini" id="supcomida"'+(s.usa.indexOf("whey") >= 0 ? '' : ' hidden')+'><h2>O que você come em um dia</h2><div class="rot">Um dia comum, somando todas as refeições. Não conte o whey.</div>'+ALIMENTOS.map(function(a){
+        return '<div class="supl"><span>'+a[1]+'<small>'+a[2]+'</small></span><button data-sup="menos" data-v="'+a[0]+'" aria-label="Tirar '+a[1]+'">−</button><b aria-live="polite">'+(s.com[a[0]] || 0)+'</b><button data-sup="mais" data-v="'+a[0]+'" aria-label="Somar '+a[1]+'">+</button></div>'; }).join("")+
+      campo("dose","Proteína em 1 medida do seu whey (veja no rótulo)","g",s.dose)+'</section>'+
+    '<div id="supres" aria-live="polite">'+resultadoSup(s)+'</div>'+
+    '<div class="actions"><button class="btn cheio" data-go="INICIO">Pronto</button><button class="btn danger" data-sup="apagar">Apagar</button></div>'+
+    '<p class="anota">Conta geral para adultos saudáveis, com valores aproximados. Não substitui médico nem nutricionista. Compre produtos regularizados na Anvisa e siga o rótulo.</p>'+
+    '<p class="anota">Fica só neste aparelho e no arquivo que você salvar em Evolução.</p>';
+  renderTabs(); renderProgress();
+}
+function acaoSup(t){
+  var a = t.getAttribute("data-sup"), v = t.getAttribute("data-v"), s = lerSup();
+  if(a === "adiar"){ s.adiada = true; gravarSup(s); return renderInicio(); }
+  if(a === "apagar"){ if(confirm("Apagar seus dados de suplementos?")){ LS.del(supKey()); go("INICIO"); } return; }
+  if(a === "feito"){
+    var l = s.feito[state.date] || [], i = l.indexOf(v);
+    if(i >= 0) l.splice(i, 1); else l.push(v);
+    s.feito[state.date] = l;
+    Object.keys(s.feito).sort().slice(0, -60).forEach(function(d){ delete s.feito[d]; });
+    gravarSup(s);
+    t.setAttribute("aria-pressed", i < 0); t.querySelector("i").textContent = i < 0 ? "✓" : "";
+    return;
+  }
+  if(a === "risco"){ s.risco = v; Array.prototype.forEach.call(viewEl.querySelectorAll('[data-sup="risco"]'), function(b){ b.setAttribute("aria-pressed", b === t); }); }
+  if(a === "usa"){
+    var k = s.usa.indexOf(v);
+    if(k >= 0) s.usa.splice(k, 1); else s.usa.push(v);
+    t.setAttribute("aria-pressed", k < 0);
+    document.getElementById("supcomida").hidden = s.usa.indexOf("whey") < 0;
+  }
+  if(a === "mais" || a === "menos"){
+    s.com[v] = Math.min(20, Math.max(0, (s.com[v] || 0) + (a === "mais" ? 1 : -1)));
+    t.parentNode.querySelector("b").textContent = s.com[v];
+  }
+  gravarSup(s);
+  document.getElementById("supres").innerHTML = resultadoSup(s);
+}
+function cartaoSup(){
+  var s = lerSup(), l = rotinaSup(s, calcSup(s)), hoje = s.feito[state.date] || [];
+  if(l.length) return '<section class="ini"><div class="rot">Suplementos de hoje</div>'+l.map(function(x){
+      var ok = hoje.indexOf(x[0]) >= 0;
+      return '<button class="supok" data-sup="feito" data-v="'+x[0]+'" aria-pressed="'+ok+'"><i aria-hidden="true">'+(ok ? "✓" : "")+'</i><span>'+x[1]+'<small>'+x[2]+'</small></span></button>';
+    }).join("")+'<button class="linkdias" data-go="SUP">Ver quantidades</button></section>';
+  if(s.adiada) return "";
+  if(s.t) return '<section class="ini"><div class="rot">Suplementos</div><button class="linkdias" style="margin-top:0" data-go="SUP">Ver quantidades</button></section>';
+  return '<section class="ini"><div class="rot">Suplementos</div><h2>Quanto tomar?</h2><div class="rot">Calcule a sua quantidade de whey e creatina pelo peso e pelo que você come.</div>'+
+    '<div class="acoes"><button class="btn" data-go="SUP">Calcular</button><button class="btn" data-sup="adiar">Agora não</button></div></section>';
+}
+
 /* ---------------------- trocas de exercício ----------------------
    O programa em PROGRAMAS nunca muda: a troca é uma camada por perfil, em
    tw1:exs:<nome> = { t, fixas:{A1:{original:novo}}, d:"AAAA-MM-DD", hoje:{A1:{...}} }.
@@ -1594,6 +1824,9 @@ function delPerfil(nome){
   LS.del(anamKey(nome));
   LS.del(exsKey(nome));
   LS.del(diasKey(nome));
+  LS.del(notaKey(nome));
+  LS.del(descKey(nome));
+  LS.del(supKey(nome));
   LS.del(iaKey(nome));
   LS.del(PREFIX+"prog:"+encodeURIComponent(nome));
   savePerfis(perfis().filter(function(p){ return p!==nome; }));
@@ -1650,7 +1883,7 @@ function lerBackup(){
 function fazerBackup(motivo){
   var atual = coletarDados(), b = lerBackup();
   /* respostas de saúde ficam fora: apagar o perfil tem que apagar de verdade */
-  Object.keys(atual).forEach(function(k){ if(k.indexOf(PREFIX+"anam:") === 0 || k.indexOf(PREFIX+"ia:") === 0) delete atual[k]; });
+  Object.keys(atual).forEach(function(k){ if(k.indexOf(PREFIX+"anam:") === 0 || k.indexOf(PREFIX+"ia:") === 0 || k.indexOf(PREFIX+"sup:") === 0) delete atual[k]; });
   if(b && contarSessoes(atual) < contarSessoes(b.dados)) return false;
   LS.set(PREFIX+"backup", JSON.stringify({ t:Date.now(), v:SCHEMA, motivo:motivo||"", dados:atual }));
   return true;
@@ -1697,16 +1930,40 @@ function protegerDados(){
 }
 
 /* ---- exportar / importar arquivo ---- */
+/* No celular abre "compartilhar", para o arquivo poder ir para fora do aparelho
+   (Drive, e-mail, WhatsApp). O Android não compartilha .json, então vai como .txt. */
 function exportarJSON(){
-  var pacote = { app:"treino", v:SCHEMA, t:Date.now(), dados:coletarDados() };
-  try{
-    var blob = new Blob([JSON.stringify(pacote)], {type:"application/json"});
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "treino-" + isoDate(new Date()) + ".json";
-    document.body.appendChild(a); a.click();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); a.parentNode.removeChild(a); }, 2000);
-  }catch(e){ alert("Não consegui gerar o arquivo neste navegador."); }
+  var texto = JSON.stringify({ app:"treino", v:SCHEMA, t:Date.now(), dados:coletarDados() }), nome = "treino-"+isoDate(new Date());
+  function pronto(){ LS.set(PREFIX+"copia", JSON.stringify({ t:Date.now() })); if(state.view === "INICIO") renderInicio(); }
+  function baixar(){
+    try{
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([texto], {type:"application/json"}));
+      a.download = nome+".json";
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); a.parentNode.removeChild(a); }, 2000);
+      pronto();
+    }catch(e){ alert("Não consegui gerar o arquivo neste navegador."); }
+  }
+  var toque = window.matchMedia && matchMedia("(pointer: coarse)").matches, arq = null;
+  if(toque && navigator.canShare && window.File) [["json","application/json"],["txt","text/plain"]].some(function(f){
+    var a = new File([texto], nome+"."+f[0], { type:f[1] });
+    if(navigator.canShare({ files:[a] })) arq = a;
+    return !!arq;
+  });
+  if(!arq) return baixar();
+  navigator.share({ files:[arq] }).then(pronto, function(e){ if(!e || e.name !== "AbortError") baixar(); });   /* desistiu: não conta como salvo */
+}
+/* lembrete no Início: a cada 14 dias sem salvar; "Depois" adia 5 dias */
+function cartaoCopia(){
+  var c = lerObj(PREFIX+"copia"), dia = 86400000, datas = [];
+  LS.keys().forEach(function(k){ var m = k && k.indexOf(PREFIX+"s:") === 0 && k.match(/:(\d{4}-\d{2}-\d{2}):/); if(m) datas.push(m[1]); });
+  if(datas.length < 3) return "";
+  var desde = c.t || new Date(datas.sort()[0]+"T12:00:00").getTime();
+  if(Date.now() - desde < 14*dia || Date.now() - (c.adia || 0) < 5*dia) return "";
+  return '<section class="ini"><div class="rot">Cópia de segurança</div><h2>Salve seu histórico</h2>'+
+    '<div class="rot">'+(c.t ? 'A última cópia foi em '+brDate(isoDate(new Date(c.t)))+'.' : 'Você ainda não salvou uma cópia.')+' Os treinos ficam só neste aparelho: se ele se perder, tudo se perde. Guarde o arquivo fora dele, no Drive ou no e-mail. Ele leva os dados de todos os nomes, com a anamnese e os suplementos.</div>'+
+    '<div class="acoes"><button class="btn" data-copia="depois">Depois</button><button class="btn cheio" id="exportar">Salvar cópia</button></div></section>';
 }
 /* importar UNE com o que já existe: sessão nova entra, sessão repetida só
    substitui se a do arquivo for mais recente. Nada é apagado. */
@@ -1718,7 +1975,13 @@ function importarJSON(texto){
   var novas = 0, atualizadas = 0;
   Object.keys(obj.dados).forEach(function(k){
     if(k.indexOf(PREFIX)!==0 || k === PREFIX+"backup") return;
-    if(k === PREFIX+"perfil" || k === PREFIX+"schema" || k === PREFIX+"auto" || k === PREFIX+"tema") return;
+    if(k === PREFIX+"perfil" || k === PREFIX+"schema" || k === PREFIX+"auto" || k === PREFIX+"tema" || k === PREFIX+"copia") return;
+    if(k.indexOf(PREFIX+"nota:") === 0){                 /* anotações: une por exercício, fica a mais recente */
+      var minhas = lerObj(k), outras; try{ outras = JSON.parse(obj.dados[k]) || {}; }catch(e){ return; }
+      Object.keys(outras).forEach(function(x){ if(outras[x] && !((minhas[x]||{}).t >= outras[x].t)) minhas[x] = outras[x]; });
+      LS.set(k, JSON.stringify(minhas));
+      return;
+    }
     if(k === PREFIX+"perfis"){                        /* une as listas de nomes */
       try{
         var minha = perfis(), dele = JSON.parse(obj.dados[k]) || [];
@@ -1995,7 +2258,7 @@ function renderWorkout(id, abrir){
           '<div class="ultima">'+(ultimas.length ? 'Última vez ('+quando+')<br><b>'+esc(ultimas.join("  ·  "))+'</b>' : 'Sem registro anterior')+'</div>'+
         '</div></div>'+
         (x[6] ? '<div class="lugar">No lugar de '+esc(x[6])+((lerTrocas().hoje[id]||{})[x[6]] ? ', só hoje' : ', fixo neste treino')+'.</div>' : '')+
-        '<div class="troca" hidden></div>'+
+        '<div class="troca" hidden></div>'+notaHTML(name)+
         (cuid ? '<div class="dica '+(cuid.forte ? 'evitar' : 'cuidado')+'">'+esc(cuid.txt)+'</div>' : '')+
         (dica ? '<div class="dica '+dica.tipo+'">'+esc(dica.txt)+'</div>' : '')+
         '<div class="sets">'+linhas+'</div></div></section>';
@@ -2049,6 +2312,7 @@ function abrirCard(card, rolar){
     c.classList.toggle("aberto", c === card);
     c.querySelector(".cab").setAttribute("aria-expanded", c === card);
   });
+  marcarDescanso();
   if(card && rolar) irPara(card);
 }
 function irPara(el){
@@ -2303,9 +2567,21 @@ function cargaIA(w, nome, sessoes){
 }
 /* o que o campo mostra em cinza e o que "Concluir série" registra */
 function proposta(w, nome, i, sessoes){ return cargaIA(w, nome, sessoes) || lastFor(w, nome, i, state.date); }
+/* o que a IA recebe: as quantidades prontas. Sem dose no app, a IA nem fica sabendo */
+function suplementosIA(){
+  var s = lerSup(), o = calcSup(s), itens = [];
+  if(!o || o.parar || !s.usa.length) return null;
+  /* com menos de 14 dias de registro, a contagem pareceria falha de quem só começou agora */
+  var desde = Object.keys(s.feito).sort()[0], novo = !desde || desde > somarDias(state.date, -14);
+  function dias(id){ if(novo) return null; var n = 0; for(var i=1;i<=14;i++) if((s.feito[somarDias(state.date, -i)] || []).indexOf(id) >= 0) n++; return n; }
+  if(s.usa.indexOf("whey") >= 0) itens.push({ item:"whey", quantidade:!o.contou ? "ainda não calculada" : o.medidas ? medidasTxt(o.medidas)+" por dia" : "não precisa, a comida cobre", diasFeitos14:o.contou && o.medidas ? dias("whey") : null });
+  if(s.usa.indexOf("creatina") >= 0) itens.push({ item:"creatina", quantidade:o.creatina+" g por dia", diasFeitos14:dias("creatina") });
+  if(s.usa.indexOf("pre") >= 0 && !o.semCaf) itens.push({ item:"pre", quantidade:"no máximo "+o.cafMax+" mg de cafeína por vez", diasFeitos14:null });
+  return itens.length ? { proteinaMeta:o.meta, proteinaComida:o.contou ? o.comida : null, itens:itens } : null;
+}
 function pedidoIA(){
   var r = respostas() || {}, sessoes = allSess().filter(temDado);
-  return { hoje:state.date, semLiberacao:avisosDe(r).some(function(a){ return a.nivel === "alto"; }),
+  return { hoje:state.date, semLiberacao:avisosDe(r).some(function(a){ return a.nivel === "alto"; }), suplementos:suplementosIA(),
     anamnese:perguntasDe(r).map(function(p){
       var q = {}; Object.keys(r).forEach(function(k){ if(k !== "remediotxt") q[k] = r[k]; });
       return { p:p[1], r:respostaTxt(p, q).slice(0,400) };
@@ -2340,7 +2616,7 @@ function renderIA(erro){
   var v = lerIA(), html = '<div class="sechead"><h1>Personal com IA</h1>'+(v.res ? '<div class="sub">'+brDate(isoDate(new Date(v.t)), true)+'</div>' : '')+'</div>';
   if(state.iaOcupada) html += '<section class="ini" aria-live="polite"><h2>Analisando seu treino</h2><div class="rot">Pode levar cerca de um minuto. Você pode usar o app enquanto isso.</div></section>';
   else if(!v.ok || !LS.get(PREFIX+"iacod")) html += '<section class="ini"><h2>Antes de começar</h2>'+
-      '<div class="rot" style="line-height:1.5">Para analisar, o app envia suas respostas da anamnese, seu programa e as cargas dos últimos treinos ao servidor do Treino e à Anthropic, empresa que faz a IA. A Anthropic pode guardar esses dados por 30 dias ou mais.<br><br>'+
+      '<div class="rot" style="line-height:1.5">Para analisar, o app envia suas respostas da anamnese, os suplementos que você toma, seu programa e as cargas dos últimos treinos ao servidor do Treino e à Anthropic, empresa que faz a IA. A Anthropic pode guardar esses dados por 30 dias ou mais.<br><br>'+
       '<b>Não vão:</b> seu nome e o nome dos seus remédios. O que você escreveu em lesão e observações vai como está.<br><br>'+
       'A IA pode errar e não substitui médico nem profissional de educação física. Nada muda no treino sem você aceitar.</div>'+
       '<label class="campo">Código de acesso<span class="fld"><input type="text" id="iacod" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="80"></span></label>'+
@@ -2358,6 +2634,10 @@ function renderIA(erro){
             : '<div class="acoes"><button class="btn" data-ia="nao" data-id="'+k.id+'">Ignorar</button><button class="btn cheio" data-ia="sim" data-id="'+k.id+'">Aceitar</button></div>')+'</section>';
       });
       if(!itensIA(v).length) html += '<section class="ini"><h2>Nada para mudar agora</h2><div class="rot">Continue com o treino como está.</div></section>';
+      if((v.res.suplementos || []).length) html += '<section class="ini"><div class="rot" style="margin-bottom:4px">Suplementos</div>'+v.res.suplementos.map(function(x){
+        var n = SUPLEMENTOS.filter(function(y){ return y[0] === x.item; })[0];
+        return n ? '<div class="subir"><b>'+esc(n[1])+'</b>'+esc(x.texto)+'</div>' : "";
+      }).join("")+'<button class="linkdias" data-go="SUP">Ver quantidades</button></section>';
       html += htmlAvisos(v.res.dicas.map(function(d){ return { nivel:"info", tit:"Dica", txt:d }; }));
     }
     html += '<div class="actions"><button class="btn'+(v.res ? '' : ' cheio')+'" data-ia="analisar">'+(v.res ? "Analisar de novo" : "Analisar meu treino")+'</button><button class="btn danger" data-ia="apagar">Apagar análise</button></div>'+
@@ -2491,7 +2771,7 @@ function renderInicio(trocando){
     }).join("")+'</div>';
   }
   html += '<button class="linkdias" data-go="DIAS">Dias de treino: '+(diasDeTreino().length === 7 ? "todos" : nomeDias(diasDeTreino()))+'. Mudar</button>';
-  html += '</section>' + cartaoAnam() + cartaoIA();
+  html += '</section>' + cartaoSup() + cartaoAnam() + cartaoCopia() + cartaoIA();
 
   /* ---- números ---- */
   var ind = relatorio().indice;
@@ -2786,7 +3066,7 @@ function renderHist(){
         '<button class="btn" id="exportar">Salvar em arquivo</button>'+
         '<button class="btn" id="importar">Restaurar de arquivo</button>'+
       '</div>'+
-      '<input type="file" id="arqimp" accept="application/json,.json" style="display:none">'+
+      '<input type="file" id="arqimp" accept="application/json,.json,text/plain,.txt" style="display:none">'+
     '</div>';
   html += '<div class="actions"><button class="btn danger" id="wipe">Apagar todo o histórico</button></div>';
   viewEl.innerHTML = html;
@@ -2880,7 +3160,7 @@ function renderPerfil(){
         '<button class="pdel" data-delperfil="'+esc(p)+'" aria-label="Remover '+esc(p)+'">&times;</button></div>';
     }).join("") + '</div>';
   }
-  if(state.perfil) html += '<div class="actions"><button class="btn" data-go="ANAM">Anamnese de '+esc(state.perfil)+'</button><button class="btn" data-go="DIAS">Dias de treino</button></div>';
+  if(state.perfil) html += '<div class="actions"><button class="btn" data-go="ANAM">Anamnese de '+esc(state.perfil)+'</button><button class="btn" data-go="DIAS">Dias de treino</button></div><div class="actions"><button class="btn" data-go="SUP">Suplementos</button></div>';
   html += '<form class="pnew" id="pnew" autocomplete="off">'+
     '<input type="text" id="pnome" maxlength="30" placeholder="'+(list.length ? 'Outro nome' : 'Seu nome')+'" autocapitalize="words" aria-label="Nome">'+
     '<button type="submit" class="btn">Entrar</button></form>'+
@@ -2964,6 +3244,7 @@ function go(id){
   if(id === "BIB") return renderBib();
   if(id === "ANAM") return renderAnam();
   if(id === "DIAS"){ renderDias(); return window.scrollTo(0,0); }
+  if(id === "SUP"){ renderSup(); return window.scrollTo(0,0); }
   if(id === "IA") return renderIA();
   if(id === "INICIO"){ renderInicio(); return window.scrollTo(0,0); }
   if(id === "TREINO") id = state.ultimo || treinoDeHoje(allSess().filter(temDado)).id || WORKOUTS[0].id;
@@ -2972,7 +3253,7 @@ function go(id){
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-sup],[data-nota],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); return renderHist(); }
@@ -2992,6 +3273,18 @@ document.addEventListener("click", function(ev){
     var dono = t.closest(".card");
     return dono.classList.contains("aberto") ? abrirCard(null) : abrirCard(dono, true);
   }
+  if(t.hasAttribute("data-sup")) return acaoSup(t);
+  if(t.hasAttribute("data-nota")){
+    var ta = document.createElement("textarea");
+    ta.className = "notaed"; ta.rows = 2; ta.maxLength = 160;
+    ta.setAttribute("aria-label", "Anotação do exercício"); ta.setAttribute("enterkeyhint", "done");
+    ta.placeholder = "Ex.: banco no 4, pegada aberta";
+    ta.value = notaDe(t.closest(".card").getAttribute("data-ex"));
+    t.parentNode.replaceChild(ta, t);
+    ta.focus();
+    return;
+  }
+  if(t.hasAttribute("data-copia")){ LS.set(PREFIX+"copia", JSON.stringify({ t:lerObj(PREFIX+"copia").t || 0, adia:Date.now() })); return renderInicio(); }
   if(t.hasAttribute("data-exs")) return acaoTroca(t);
   if(t.hasAttribute("data-dia")){
     var d = +t.getAttribute("data-dia"), tem = state.dias.indexOf(d) >= 0;
@@ -3080,7 +3373,7 @@ document.addEventListener("click", function(ev){
       if(prox && (fim.hidden || !prox.classList.contains("opc"))) abrirCard(prox, true);
       else { abrirCard(prox); irPara(prox || fim); }
     }, 550);
-    if(e.c && autoDescanso()) startTimer(lastPreset);
+    if(e.c && autoDescanso()) startTimer(descansoDe(name), name);
     return;
   }
 });
@@ -3160,13 +3453,26 @@ document.addEventListener("change", function(ev){
   saveSess(state.sess);
   propagarParaBaixo(el.closest(".card"), el.getAttribute("data-f"), +el.getAttribute("data-i"));
 });
+/* a anotação grava enquanto digita e volta a ser texto ao sair do campo */
+document.addEventListener("input", function(ev){
+  if(ev.target.hasAttribute && ev.target.hasAttribute("data-supc")){
+    var s = lerSup(); s[ev.target.getAttribute("data-supc")] = ev.target.value.trim(); gravarSup(s);
+    document.getElementById("supres").innerHTML = resultadoSup(s);
+  }
+  if(ev.target.className === "notaed") salvarNota(ev.target.closest(".card").getAttribute("data-ex"), ev.target.value);
+});
+document.addEventListener("focusout", function(ev){
+  var ta = ev.target;
+  if(ta.className === "notaed" && ta.isConnected && !document.hidden) setTimeout(function(){ if(ta.isConnected) ta.outerHTML = notaHTML(ta.closest(".card").getAttribute("data-ex")); }, 0);
+});
 /* Enter fecha o teclado */
 document.addEventListener("keydown", function(ev){
-  if(ev.key === "Enter" && ev.target.hasAttribute && (ev.target.hasAttribute("data-f") || ev.target.id === "bibq")) ev.target.blur();
+  if(ev.key === "Enter" && ev.target.hasAttribute && (ev.target.hasAttribute("data-f") || ev.target.hasAttribute("data-supc") || ev.target.id === "bibq")) ev.target.blur();
+  if(ev.key === "Enter" && ev.target.className === "notaed"){ ev.preventDefault(); ev.target.blur(); }
 });
 
 /* ---------------------- timer de descanso ---------------------- */
-var tEnd = 0, tTick = null, lastPreset = 90, audioCtx = null;
+var tEnd = 0, tTick = null, audioCtx = null;
 var clockEl = document.getElementById("tclock");
 var stopBtn = document.getElementById("tstop");
 
@@ -3189,8 +3495,8 @@ function paintTimer(){
   if(left <= 0){ finishTimer(); return; }
   clockEl.textContent = fmt(left);
 }
-function startTimer(sec){
-  lastPreset = sec;
+function startTimer(sec, ex){
+  state.descansando = ex || null;
   tEnd = Date.now() + sec*1000;
   document.body.classList.add("descansando");
   clockEl.className = "run";
@@ -3198,17 +3504,20 @@ function startTimer(sec){
   stopBtn.hidden = false;
   clearInterval(tTick);
   tTick = setInterval(paintTimer, 200);
+  marcarDescanso();
   segurarTela();
   unlockAudio();
 }
 function stopTimer(){
   clearInterval(tTick); tTick = null; soltarTela(); tEnd = 0;
+  marcarDescanso();
   clockEl.className = ""; clockEl.textContent = "--:--";
   document.body.classList.remove("descansando");
   stopBtn.hidden = true;
 }
 function finishTimer(){
   clearInterval(tTick); tTick = null; soltarTela();
+  marcarDescanso();
   clockEl.className = "done"; clockEl.textContent = "00:00";
   stopBtn.hidden = true;
   beep(); vibrate();
@@ -3241,7 +3550,7 @@ function vibrate(){ try{ if(navigator.vibrate) navigator.vibrate([250,120,250,12
 document.getElementById("trow").addEventListener("click", function(ev){
   var b = ev.target.closest("button"); if(!b) return;
   if(b.id === "tstop") return stopTimer();
-  if(b.hasAttribute("data-sec")) startTimer(+b.getAttribute("data-sec"));
+  if(b.hasAttribute("data-sec")) escolherDescanso(+b.getAttribute("data-sec"));
 });
 /* corrige a contagem ao voltar do bloqueio de tela */
 document.addEventListener("visibilitychange", function(){ if(!document.hidden && tTick){ paintTimer(); if(tTick) segurarTela(); } });

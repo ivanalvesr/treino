@@ -105,6 +105,20 @@ séries por treino caem (`seriesNaSemana`) para não estourar o volume calibrado
 Na tela os treinos têm o nome do dia (SEG, TER...); `A1`, `B1`... são só o id
 interno, usado na chave do histórico: não mudar.
 
+**Anotação e descanso** (`tw1:nota:<nome>`, `tw1:desc:<nome>`): por NOME do exercício.
+O descanso sugerido está em `DESCANSO`, no bloco de dados (sem entrada = 90 s); o
+tempo que a pessoa toca na barra passa a valer para aquele exercício.
+
+**Lembrete de cópia** (`tw1:copia`, por aparelho): no Início, a cada 14 dias sem
+salvar; "Depois" adia 5. No celular a cópia abre o compartilhar, como `.txt` se o
+aparelho não aceitar `.json`; cancelar não conta como salvo.
+
+**Suplementos** (`tw1:sup:<nome>`): `calcSup()` faz a conta por peso, objetivo e comida;
+as referências das doses estão ao lado de `SUPLEMENTOS`. Rim, fígado, gestação,
+amamentação e menor de 18 não recebem quantidade; pressão, coração ou sintoma no
+esforço bloqueiam a cafeína. É dado de saúde, com as regras da anamnese. A IA só
+comenta: a dose vem sempre do app e `regras.js` corta frase da IA com quantidade.
+
 **Personal com IA** (`servidor/`, Node + SDK oficial): a chave fica só no servidor.
 `servidor/regras.js` confere cada sugestão (opção oferecida, um passo de carga, dor,
 liberação médica) e nada muda sem a pessoa aceitar. O pedido vai sem o nome da
