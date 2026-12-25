@@ -12,6 +12,7 @@ primeira abertura seguinte.
 | `index.html` | **O app inteiro.** HTML + CSS + JS + ilustrações SVG, sem framework e sem dependência externa. |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | PWA: instalável no Android e funciona offline. |
 | `teste-ilustracoes.html` | Folha de contato das ilustrações (gerada, não editar à mão). |
+| `servidor/` | Servidor da IA. Não faz parte do app publicado; `.env` fora do git. |
 | `ferramentas/` | Scripts Node que geram as ilustrações e os ícones. Não vão para o app. |
 
 ## Como mexer
@@ -89,6 +90,27 @@ que queda apareça como queda.
 de pergunta ou opção desconecta a resposta. São dados de saúde: não entram na
 cópia automática e não saem do aparelho, salvo no arquivo que a pessoa exporta.
 Programa e séries não mudam pela anamnese; ela só avisa e segura a dica de subir.
+
+**Tela de treino**: um exercício aberto por vez, os outros em uma linha; a série
+da vez tem − / + e botão largo; ao completar, abre o próximo. Pensada para uma
+mão. "Trocar exercício" é só um ícone, porque é pouco usado (pedido do usuário).
+
+**Troca de exercício** (`tw1:exs:<nome>`): camada por cima de `PROGRAMAS`, que
+nunca muda; "só hoje" ou fixa. Só oferece o mesmo grupamento e nada que já esteja
+no treino do dia. `WORKOUTS` já vem com as trocas aplicadas.
+
+**Dias de treino** (`tw1:dias:<nome>`): 1 a 7. Com 4, cada treino tem seu dia; com
+outro número é rodízio (entra o que está há mais tempo sem fazer). Acima de 4, as
+séries por treino caem (`seriesNaSemana`) para não estourar o volume calibrado.
+
+**Personal com IA** (`servidor/`, Node + SDK oficial): a chave fica só no servidor.
+`servidor/regras.js` confere cada sugestão (opção oferecida, um passo de carga, dor,
+liberação médica) e nada muda sem a pessoa aceitar. O pedido vai sem o nome da
+pessoa e sem o nome dos remédios. No app, `IA_URL` vazio esconde a IA; em
+localhost usa a porta 8350. `cd servidor && npm test` usa uma API simulada. Rodar:
+copiar `.env.example` para `.env` e `npm start`. Ainda não está hospedado.
+`tw1:iacod` (código de acesso) nunca sai do aparelho; `tw1:ia:` fica fora da cópia
+automática.
 
 ## Invariantes — quebrar isso estraga dados de verdade
 
