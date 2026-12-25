@@ -84,9 +84,9 @@ button,input{font-family:inherit;font-size:16px}
 [data-tema="claro"] #tema .sol{display:block}
 #tabs{display:flex;gap:6px;padding:0 8px 8px}
 .tab{
-  flex:1 1 0;min-width:var(--tap);padding:0;min-height:var(--tap);
+  flex:1 1 0;min-width:0;padding:0;min-height:var(--tap);
   background:var(--card);color:var(--fg);border:1px solid var(--line);
-  border-radius:10px;font-weight:700;font-size:16px;cursor:pointer;
+  border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;
 }
 .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--sobre-accent)}
 body:not(.treinando) #tabs,body:not(.treinando) #progwrap{display:none}
@@ -229,6 +229,7 @@ main{padding:12px 10px 0}
 .pick{min-height:56px;border-radius:10px;background:var(--card2);color:var(--fg);border:1px solid var(--line);font-size:16px;font-weight:700;cursor:pointer;padding:6px}
 .hitem{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
 .hhead{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:var(--tap);padding:10px 12px;background:transparent;border:0;color:var(--fg);font-size:16px;font-weight:700;cursor:pointer;text-align:left}
+.hg{display:block;font-size:14px;font-weight:400;color:var(--fg2)}
 .hhead .hs{font-size:14px;color:var(--fg2);font-weight:600}
 .hbody{padding:0 12px 10px;display:none}
 .hitem[data-open="1"] .hbody{display:block}
@@ -1472,13 +1473,39 @@ function montarSemana(){
 /* séries do exercício para quem treina mais dias do que há treinos */
 function seriesNaSemana(sets, dias, treinos){ return dias > treinos ? Math.max(1, Math.round(sets*treinos/dias)) : sets; }
 /* o que está há mais tempo sem fazer; empate segue a ordem do programa */
-function proximoDoRodizio(sessoes){
+function proximoDoRodizio(sessoes, data){
+  data = data || state.date;
   var ordem = diasDeTreino().length > WORKOUTS.length && PROGRAMAS[state.programa].rodizio || WORKOUTS.map(function(w){ return w.id; });
   var ult = {};
-  sessoes.forEach(function(s){ if(s.d < state.date && !(ult[s.w] > s.d)) ult[s.w] = s.d; });
+  sessoes.forEach(function(s){ if(s.d < data && !(ult[s.w] > s.d)) ult[s.w] = s.d; });
   return ordem.reduce(function(m, id){ return (ult[id] || "") < (ult[m] || "") ? id : m; });
 }
-function tituloTreino(w){ return w.dia || gruposDe(w); }
+function tituloTreino(w){
+  if(!ehRodizio()) return w.dia;
+  var aba = state.view === w.id && abaDoTreino(planoDaSemana(), w.id), foco = w.dia || gruposDe(w), dia = aba ? DIAS[aba.d] : "";
+  return dia ? dia.charAt(0).toUpperCase()+dia.slice(1)+" · "+foco : foco;
+}
+/* o mesmo treino pode cair em dois dias: vale a aba tocada, depois a de hoje */
+function abaDoTreino(plano, id){
+  var destes = plano.filter(function(p){ return p.id === id; });
+  return destes.filter(function(p){ return p.d === state.aba; })[0] || destes.filter(function(p){ return p.d === diaSemana(state.date); })[0] || destes[0];
+}
+/* dias da semana atual e o treino de cada um: no rodízio, o que já foi feito e a previsão do resto */
+function planoDaSemana(){
+  if(!ehRodizio()) return diasDeTreino().map(function(d){ return { d:d, id:SCHEDULE[d] }; });
+  var sess = allSess().filter(function(s){ return temDado(s) && s.d <= state.date && wkById(s.w); }), dias = diasDeTreino(), plano = [];
+  var hoje = treinoDeHoje(sess).id;
+  for(var i=0;i<7;i++){
+    var data = somarDias(inicioSemana(state.date), i), d = diaSemana(data), id = null;
+    if(data < state.date){ var feita = sess.filter(function(s){ return s.d === data; })[0]; id = feita && feita.w; }
+    else if(data === state.date) id = hoje;
+    else if(dias.indexOf(d) >= 0) id = proximoDoRodizio(sess, data);
+    if(!id) continue;
+    plano.push({ d:d, id:id });
+    if(data >= state.date) sess = sess.concat({ d:data, w:id });
+  }
+  return plano;
+}
 function nomeDias(lista){ return lista.map(function(d){ return DIAS[d].slice(0,3); }).join(", "); }
 
 function renderDias(sel){
@@ -1534,7 +1561,9 @@ function treinosComTrocas(semHoje){
     /* o rótulo acompanha os dias escolhidos: "Segunda · glúteos" vira "Sexta · glúteos" ou só "Glúteos" */
     var foco = w.dia.split(" · ")[1] || "", dia = n === base.length ? DIAS[dias[i]] : "";
     var rotulo = [dia, foco].filter(Boolean).join(" · ");
-    return { id:w.id, nome:w.nome, dia:rotulo.charAt(0).toUpperCase()+rotulo.slice(1), ex:ex };
+    /* na tela o treino tem o nome do dia; A1, B1... seguem só por dentro, na chave do histórico */
+    return { id:w.id, nome:dia ? dia.slice(0,3).toUpperCase() : "Treino "+(i+1), ref:"treino de "+(dia || foco || w.ex[0][0].toLowerCase()),
+      dia:rotulo.charAt(0).toUpperCase()+rotulo.slice(1), ex:ex };
   });
 }
 function trocarExercicio(w, orig, novo, fixar){
@@ -1554,7 +1583,7 @@ function opcoesDeTroca(w, x, r){
   return itensBiblioteca().filter(function(it){
     return it.grupo === x[0] && it.nome !== atual && !usados[ILLU[it.nome]];
   }).map(function(it){
-    var onde = WORKOUTS.filter(function(k){ return k.id !== w && k.ex.some(function(y){ return y[1] === it.nome; }); }).map(function(k){ return k.nome; });
+    var onde = WORKOUTS.filter(function(k){ return k.id !== w && k.ex.some(function(y){ return y[1] === it.nome; }); }).map(function(k){ return k.ref; });
     return { nome:it.nome, apa:it.apa, onde:onde, cuid:cuidadoDe(it.nome, r), orig:it.nome === x[6] };
   }).sort(function(a,b){ return (b.orig - a.orig) || (!!a.cuid - !!b.cuid) || (a.onde.length - b.onde.length) || ((b.apa === APARELHO[atual]) - (a.apa === APARELHO[atual])); });
 }
@@ -1892,8 +1921,9 @@ var viewEl = document.getElementById("view");
 function renderTabs(){
   var emTreino = !!wkById(state.view);
   document.getElementById("whoname").textContent = state.perfil || "quem treina?";
-  document.getElementById("tabs").innerHTML = WORKOUTS.map(function(w){
-    return '<button class="tab" data-go="'+w.id+'" aria-selected="'+(state.view===w.id)+'">'+esc(w.nome)+'</button>';
+  var plano = emTreino ? planoDaSemana() : [], sel = abaDoTreino(plano, state.view);
+  document.getElementById("tabs").innerHTML = plano.map(function(p){
+    return '<button class="tab" data-go="'+p.id+'" data-aba="'+p.d+'" aria-selected="'+(p === sel)+'" aria-label="'+DIAS[p.d]+'">'+DIAS[p.d].slice(0,3).toUpperCase()+'</button>';
   }).join("");
   document.body.classList.toggle("treinando", emTreino);
   document.body.classList.toggle("comdescanso", autoDescanso());
@@ -1934,7 +1964,7 @@ function renderWorkout(id, abrir){
   state.view = state.ultimo = id;
   state.sess = ensureSess(id);
   var wk = wkById(id), sessoes = allSess(), anam = respostas();
-  var html = '<div class="sechead"><h1>'+esc(wk.nome)+' &middot; '+esc(tituloTreino(wk))+'</h1><div class="sub" id="sub"></div></div>'+
+  var html = '<div class="sechead"><h1>'+esc(tituloTreino(wk))+'</h1><div class="sub" id="sub"></div></div>'+
     '<div class="ciclo">'+esc(cicloTxt(sessoes))+'</div>';
 
   wk.ex.forEach(function(x){
@@ -1964,7 +1994,7 @@ function renderWorkout(id, abrir){
         '<div class="lado"><div class="cmeta"><span class="pill grp">'+esc(grp)+'</span><span class="pill rir">RIR '+esc(rir)+'</span></div>'+
           '<div class="ultima">'+(ultimas.length ? 'Última vez ('+quando+')<br><b>'+esc(ultimas.join("  ·  "))+'</b>' : 'Sem registro anterior')+'</div>'+
         '</div></div>'+
-        (x[6] ? '<div class="lugar">No lugar de '+esc(x[6])+((lerTrocas().hoje[id]||{})[x[6]] ? ', só hoje' : ', fixo no '+esc(wk.nome))+'.</div>' : '')+
+        (x[6] ? '<div class="lugar">No lugar de '+esc(x[6])+((lerTrocas().hoje[id]||{})[x[6]] ? ', só hoje' : ', fixo neste treino')+'.</div>' : '')+
         '<div class="troca" hidden></div>'+
         (cuid ? '<div class="dica '+(cuid.forte ? 'evitar' : 'cuidado')+'">'+esc(cuid.txt)+'</div>' : '')+
         (dica ? '<div class="dica '+dica.tipo+'">'+esc(dica.txt)+'</div>' : '')+
@@ -2060,7 +2090,7 @@ function acaoTroca(bt){
   if(acao === "escolher"){
     var antes = painel.querySelector(".tacoes"); if(antes) antes.parentNode.removeChild(antes);
     Array.prototype.forEach.call(painel.querySelectorAll(".topt"), function(o){ o.setAttribute("aria-pressed", o === bt); });
-    bt.insertAdjacentHTML("afterend", '<div class="tacoes"><button class="btn" data-exs="hoje">Só hoje</button><button class="btn cheio" data-exs="fixar">Fixar no '+esc(wkById(state.view).nome)+'</button></div>');
+    bt.insertAdjacentHTML("afterend", '<div class="tacoes"><button class="btn" data-exs="hoje">Só hoje</button><button class="btn cheio" data-exs="fixar">Fixar no treino</button></div>');
     bt.nextSibling.scrollIntoView({ block:"nearest" });
     return;
   }
@@ -2320,11 +2350,11 @@ function renderIA(erro){
       html += '<section class="ini"><div class="rot" style="font-size:16px;line-height:1.5;color:var(--fg)">'+esc(v.res.resumo)+'</div></section>';
       itensIA(v).forEach(function(k){
         var s = k.s, dito = (v.feito || {})[k.id], x = exDe(s);
-        html += '<section class="ini"><div class="rot">'+esc(s.treino)+' &middot; '+(k.tipo === "troca" ? "trocar exercício" : "ajustar carga")+'</div>'+
+        html += '<section class="ini"><div class="rot">'+esc((wkById(s.treino) || { nome:"" }).nome)+' &middot; '+(k.tipo === "troca" ? "trocar exercício" : "ajustar carga")+'</div>'+
           '<h2 style="font-size:18px">'+(k.tipo === "troca" ? esc(s.exercicio)+' &rarr; '+esc(s.novo) : esc(s.exercicio)+': '+fmtKg(s.carga)+' kg &times; '+s.reps)+'</h2>'+
           '<div class="rot">'+esc(s.motivo)+'</div>'+
           (dito ? '<div class="nota">'+(dito === "sim" ? "Aceita." : "Ignorada.")+'</div>'
-            : !x ? '<div class="nota">Este exercício não está mais no '+esc(s.treino)+'.</div>'
+            : !x ? '<div class="nota">Este exercício não está mais neste treino.</div>'
             : '<div class="acoes"><button class="btn" data-ia="nao" data-id="'+k.id+'">Ignorar</button><button class="btn cheio" data-ia="sim" data-id="'+k.id+'">Aceitar</button></div>')+'</section>';
       });
       if(!itensIA(v).length) html += '<section class="ini"><h2>Nada para mudar agora</h2><div class="rot">Continue com o treino como está.</div></section>';
@@ -2437,18 +2467,18 @@ function renderInicio(trocando){
   html += '<section class="ini">';
   if(wk){
     var c = contarSeries(wk, loadSess(state.date, wk.id)), pronto = c.total > 0 && c.feitas >= c.total;
-    html += '<div class="rot">Treino de hoje</div><h2>'+esc(wk.nome)+' &middot; '+esc(gruposDe(wk))+'</h2>'+
+    html += '<div class="rot">Treino de hoje</div><h2>'+esc(gruposDe(wk))+'</h2>'+
       '<div class="rot">'+plural(wk.ex.length,"exercício","exercícios")+' &middot; '+(c.feitas ? c.feitas+" de "+c.total : c.total)+' séries</div>'+
       (c.feitas ? '<div class="inibar"><i style="width:'+Math.round(c.feitas/c.total*100)+'%"></i></div>' : '');
     if(h.agenda && h.agenda !== wk.id) html += '<div class="nota">'+(h.rodizio
-      ? 'No lugar do '+esc(wkById(h.agenda).nome)+', que fica para o próximo dia de treino.' : h.feitos[h.agenda]
-      ? 'No lugar do '+esc(wkById(h.agenda).nome)+', que você já fez nesta semana.'
-      : 'No lugar do '+esc(wkById(h.agenda).nome)+', que continua pendente nesta semana.')+'</div>';
+      ? 'No lugar do '+esc(wkById(h.agenda).ref)+', que fica para o próximo dia.' : h.feitos[h.agenda]
+      ? 'É o '+esc(wk.ref)+'. O de hoje você já fez nesta semana.'
+      : 'É o '+esc(wk.ref)+'. O de hoje continua pendente nesta semana.')+'</div>';
     html += '<div class="acoes"><button class="btn cheio" data-go="'+wk.id+'">'+(pronto ? "Ver treino" : c.feitas ? "Continuar treino" : "Começar treino")+'</button>'+
       '<button class="btn" data-trocar="'+(trocando ? "" : "abrir")+'" aria-expanded="'+!!trocando+'">Trocar treino</button></div>';
   } else {
     html += '<div class="rot">Hoje é '+DIAS[diaSemana(state.date)]+'</div><h2>'+(h.pendentes.length || (h.rodizio && h.feitas < h.meta) ? "Descanso / cardio" : "Semana completa")+'</h2>'+
-      '<div class="rot">'+(h.rodizio ? 'O próximo treino é o '+esc(wkById(h.proximo).nome)+', de '+esc(gruposDe(wkById(h.proximo)))+'.' : h.pendentes.length && h.pendentes.length < WORKOUTS.length
+      '<div class="rot">'+(h.rodizio ? 'O próximo treino é de '+esc(gruposDe(wkById(h.proximo)))+'.' : h.pendentes.length && h.pendentes.length < WORKOUTS.length
         ? 'Nesta semana ainda falta: '+esc(h.pendentes.map(function(id){ return wkById(id).nome; }).join(", "))+'.'
         : h.pendentes.length ? 'Não há treino de força programado.' : 'Você fez todos os treinos. Aproveite o descanso.')+'</div>'+
       '<div class="acoes"><button class="btn" data-trocar="'+(trocando ? "" : "abrir")+'" aria-expanded="'+!!trocando+'">Treinar mesmo assim</button></div>';
@@ -2476,8 +2506,8 @@ function renderInicio(trocando){
     ["S","T","Q","Q","S","S","D"].map(function(d){ return '<span aria-hidden="true">'+d+'</span>'; }).join("");
   for(var i=0;i<28;i++){
     var dia = somarDias(ini, i), fez = porDia[dia];
-    html += '<i class="'+(fez ? "fez" : dia > state.date ? "futuro" : "")+(dia === state.date ? " hoje" : "")+'" aria-label="'+brDate(dia)+(fez ? ", treino "+esc(fez) : "")+'">'+
-      (fez ? esc(fez) : +dia.slice(8))+'</i>';
+    html += '<i class="'+(fez ? "fez" : dia > state.date ? "futuro" : "")+(dia === state.date ? " hoje" : "")+'" aria-label="'+brDate(dia)+(fez ? ", treino feito" : "")+'">'+
+      (fez ? "✓" : +dia.slice(8))+'</i>';
   }
   html += '</div></section>';
 
@@ -2737,7 +2767,7 @@ function renderHist(){
       var order = wk ? wk.ex.map(function(x){ return x[1]; }) : [];
       Object.keys(s.e).forEach(function(k){ if(order.indexOf(k) < 0) order.push(k); });
       html += '<div class="hitem" data-open="0"><button class="hhead" data-h="1">'+
-        '<span>'+brDate(s.d,true)+' &middot; '+esc(s.w)+'</span><span class="hs">'+plural(nsets,"série","séries")+' &#9662;</span>'+
+        '<span>'+DIAS[diaSemana(s.d)].slice(0,3)+', '+brDate(s.d,true)+(wk ? '<small class="hg">'+esc(gruposDe(wk))+'</small>' : '')+'</span><span class="hs">'+plural(nsets,"série","séries")+' &#9662;</span>'+
       '</button><div class="hbody">';
       order.forEach(function(name){
         var arr = s.e[name]; if(!arr) return;
@@ -2773,7 +2803,7 @@ function semAcento(s){ return String(s).toLowerCase().normalize("NFD").replace(/
 function ondeNoPrograma(nome){
   var out = [];
   WORKOUTS.forEach(function(w){
-    w.ex.forEach(function(x){ if(x[1] === nome) out.push(w.nome+(w.dia ? " ("+w.dia+")" : "")+": "+x[2]+" × "+x[3]+(x[5] ? ", opcional" : "")); });
+    w.ex.forEach(function(x){ if(x[1] === nome) out.push(w.ref+", "+x[2]+" × "+x[3]+(x[5] ? ", opcional" : "")); });
   });
   return out;
 }
@@ -2982,6 +3012,7 @@ document.addEventListener("click", function(ev){
     return trocarTreino(nova);
   }
 
+  if(t.hasAttribute("data-go")) state.aba = t.hasAttribute("data-aba") ? +t.getAttribute("data-aba") : null;
   if(t.hasAttribute("data-go")) return go(t.getAttribute("data-go"));
 
   if(t.hasAttribute("data-perfil")) return entrar(t.getAttribute("data-perfil"));
@@ -3015,7 +3046,7 @@ document.addEventListener("click", function(ev){
   }
 
   if(t.id === "reset"){
-    if(confirm("Zerar todos os dados da sessão de hoje (" + state.view + ")?\nO histórico de outros dias não é afetado.")){
+    if(confirm("Zerar todos os dados da sessão de hoje?\nO histórico de outros dias não é afetado.")){
       clearTimeout(saveTid);                       /* gravação pendente não pode trazer a sessão de volta */
       LS.del(sKey(state.date, state.view));
       renderWorkout(state.view);

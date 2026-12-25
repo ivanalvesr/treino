@@ -102,6 +102,8 @@ no treino do dia. `WORKOUTS` já vem com as trocas aplicadas.
 **Dias de treino** (`tw1:dias:<nome>`): 1 a 7. Com 4, cada treino tem seu dia; com
 outro número é rodízio (entra o que está há mais tempo sem fazer). Acima de 4, as
 séries por treino caem (`seriesNaSemana`) para não estourar o volume calibrado.
+Na tela os treinos têm o nome do dia (SEG, TER...); `A1`, `B1`... são só o id
+interno, usado na chave do histórico: não mudar.
 
 **Personal com IA** (`servidor/`, Node + SDK oficial): a chave fica só no servidor.
 `servidor/regras.js` confere cada sugestão (opção oferecida, um passo de carga, dor,
