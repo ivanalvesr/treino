@@ -114,6 +114,8 @@ main{padding:12px 10px 0}
 .dica{margin-top:8px;padding:8px 10px;border-radius:8px;font-size:14px;line-height:1.35;background:var(--card2);color:var(--fg2)}
 .dica.subir{background:var(--amber-bg);color:var(--amber);font-weight:600}
 .dica.inicio{color:var(--fg)}
+.dica.cuidado{background:var(--amber-bg);color:var(--fg)}
+.dica.evitar{background:var(--danger-bg);color:var(--danger);font-weight:600}
 /* exercício opcional: card com borda tracejada, título um tom abaixo */
 .card.opc{border-style:dashed}
 .card.opc .cname{color:var(--fg2)}
@@ -329,6 +331,20 @@ body.treinando.comdescanso,body.descansando{padding-bottom:calc(158px + env(safe
 .cal i.fez{background:var(--done);color:var(--sobre-done);font-weight:700}
 .cal i.futuro{background:transparent}
 .cal i.hoje{outline:2px solid var(--accent);outline-offset:1px}
+.aviso{margin:8px 2px 0;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.4;background:var(--card2);color:var(--fg2)}
+.aviso b{display:block;font-size:15px;color:var(--fg)}
+.aviso.medio{background:var(--amber-bg);color:var(--fg)} .aviso.medio b{color:var(--amber)}
+.aviso.alto{background:var(--danger-bg);color:var(--fg);border:1px solid var(--danger-line)} .aviso.alto b{color:var(--danger)}
+.anota{margin:10px 2px;font-size:14px;line-height:1.4;color:var(--fg2)}
+.perg{margin:4px 2px 8px;font-size:21px;line-height:1.3;outline:none}
+.opcoes{display:grid;gap:8px;margin:12px 2px 0}
+.opcao{min-height:52px;padding:8px 14px;text-align:left;font-size:16px;font-weight:600;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.opcao[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+.campo{display:block;margin:12px 2px 0;font-size:14px;color:var(--fg2)}
+.campo[hidden]{display:none}
+.campo .fld,.campo textarea{margin-top:6px}
+.campo textarea{display:block;width:100%;padding:10px 12px;font:inherit;font-size:16px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;resize:vertical}
+.erro{min-height:20px;margin:8px 2px 0;font-size:14px;color:var(--danger)}
 .subir{padding:8px 0;border-top:1px solid var(--line);font-size:14px;color:var(--fg2)}
 .subir:first-of-type{border-top:0}
 .subir b{display:block;font-size:16px;color:var(--fg)}
@@ -1167,6 +1183,57 @@ var GRUPO_FORA = {
   "Prancha":"Core", "Abdominal supra no solo":"Core", "Elevação de pernas no solo":"Core"
 };
 
+/* ======================= ANAMNESE =======================
+   Cada pergunta: [id, texto, ajuda, opções, várias?, condição, extras].
+   extras: opcional (dá para pular), campos ([id, rótulo, unidade, mín, máx]) e
+   texto ([id, rótulo, só aparece com esta resposta]).
+   Opção: [id, texto]. Em pergunta de várias respostas, "nao" e "nr" limpam
+   as outras. Os ids vão para o armazenamento: mudar o texto é seguro, mudar o
+   id desconecta a resposta. Os avisos que saem daqui estão em avisosDe().   */
+var ANAMNESE = [
+  ["obj", "Qual é o seu objetivo principal?", "", [["massa","Ganhar massa muscular"],["emag","Emagrecer"],["forca","Ganhar força"],["saude","Saúde e disposição"]]],
+  ["exp", "Qual é a sua experiência com musculação?", "", [["nunca","Nunca treinei"],["ini","Treino há menos de 6 meses"],["inter","De 6 meses a 2 anos"],["avan","Mais de 2 anos"],["volta","Estou voltando depois de parar"]]],
+  ["dias", "Quantos dias por semana você consegue treinar?", "Conte só os dias que cabem mesmo na sua rotina.", [["2","2 dias ou menos"],["3","3 dias"],["4","4 dias"],["5","5 dias ou mais"]]],
+  ["ativ", "Faz outra atividade física?", "Pode marcar mais de uma.", [["nao","Não"],["corrida","Caminhada ou corrida"],["bike","Bicicleta"],["esporte","Futebol ou outro esporte"],["luta","Luta ou dança"],["trabalho","Meu trabalho exige esforço"]], true],
+  ["medidas", "Qual é o seu peso e a sua altura?", "", [], false, null, { opcional:true, campos:[["peso","Peso","kg",25,300],["altura","Altura","cm",100,230]] }],
+  ["idade", "Qual é a sua faixa de idade?", "", [["m18","Menos de 18 anos"],["a39","18 a 39 anos"],["a59","40 a 59 anos"],["m60","60 anos ou mais"]]],
+  ["dor", "Sente dor em alguma região?", "Pode marcar mais de uma.", [["nao","Não sinto dor"],["ombro","Ombro"],["cotovelo","Cotovelo ou punho"],["lombar","Lombar"],["quadril","Quadril"],["joelho","Joelho"],["tornozelo","Tornozelo ou pé"],["pescoco","Pescoço"]], true],
+  ["nivel", "Como é essa dor?", "Se forem várias, pense na pior.", [["leve","Incômodo leve, que passa"],["media","Atrapalha alguns movimentos"],["forte","Forte ou constante"]], false,
+    function(r){ return (r.dor||[]).length > 0 && r.dor[0] !== "nao"; }],
+  ["sinal", "Já sentiu algo assim ao fazer esforço?", "Pode marcar mais de uma.", [["nao","Nada disso"],["peito","Dor ou aperto no peito"],["ar","Falta de ar fora do normal"],["tontura","Tontura ou desmaio"],["palpita","Coração disparado ou irregular"],["nr","Prefiro não responder"]], true],
+  ["cond", "Tem alguma destas condições?", "Pode marcar mais de uma.", [["nao","Nenhuma"],["pressao","Pressão alta"],["coracao","Problema no coração"],["diabetes","Diabetes"],["asma","Asma ou bronquite"],["coluna","Hérnia de disco ou problema na coluna"],["osso","Osteoporose"],["gest","Gestação ou pós-parto recente"],["outra","Outra condição em tratamento"],["nr","Prefiro não responder"]], true],
+  ["cirurgia", "Teve cirurgia ou lesão nos últimos 12 meses?", "", [["nao","Não"],["liberado","Sim, e já fui liberado para treinar"],["semlib","Sim, e ainda não fui liberado"]], false, null, { texto:["lesaotxt","Quer descrever a lesão ou a limitação?"] }],
+  ["remedio", "Toma algum remédio todos os dias?", "", [["nao","Não"],["sim","Sim"],["nr","Prefiro não responder"]], false, null, { texto:["remediotxt","Quais? (se quiser contar)","sim"] }],
+  ["medico", "Passou por avaliação médica no último ano?", "", [["sim","Sim"],["nao","Não"]]],
+  ["sono", "Como você tem dormido?", "", [["pouco","Menos de 6 horas"],["medio","De 6 a 7 horas"],["bom","Mais de 7 horas"],["mal","Durmo o bastante, mas acordo cansado"]], false, null, { opcional:true }],
+  ["energia", "E a disposição durante o dia?", "", [["baixa","Quase sempre sem energia"],["varia","Varia bastante"],["boa","Boa na maior parte dos dias"]], false, null, { opcional:true }],
+  ["alim", "Como está a sua alimentação?", "", [["boa","Boa na maioria dos dias"],["varia","Varia muito"],["ruim","Preciso melhorar bastante"]], false, null, { opcional:true }],
+  ["refeic", "Quantas vezes você come por dia?", "Conte também os lanches.", [["2","1 ou 2"],["3","3"],["5","4 ou 5"],["6","6 ou mais"]], false, null, { opcional:true }],
+  ["dieta", "Segue algum plano alimentar?", "", [["nao","Não"],["conta","Sim, por conta própria"],["nutri","Sim, com nutricionista"]], false, null, { opcional:true }],
+  ["restr", "Há algo que você não pode ou não quer comer?", "Pode marcar mais de uma.", [["nao","Não"],["leite","Leite e derivados"],["gluten","Glúten"],["veg","Carne (vegetariano ou vegano)"],["alergia","Tenho alergia alimentar"],["outra","Outra restrição"]], true, null, { opcional:true, texto:["restrtxt","Quer detalhar?"] }],
+  ["agua", "Quanta água você bebe por dia?", "", [["1","Menos de 1 litro"],["2","De 1 a 2 litros"],["3","Mais de 2 litros"]], false, null, { opcional:true }],
+  ["alcool", "Bebe álcool?", "", [["nao","Não"],["raro","De vez em quando"],["semana","Toda semana"],["dia","Quase todo dia"]], false, null, { opcional:true }],
+  ["supl", "Usa algum suplemento?", "Pode marcar mais de um.", [["nao","Nenhum"],["whey","Whey ou outra proteína"],["creatina","Creatina"],["pre","Pré-treino ou cafeína"],["vit","Vitaminas"],["outro","Outro"]], true, null, { opcional:true }],
+  ["livre", "Quer contar mais alguma coisa?", "Algo que ajude a adaptar o treino a você.", [], false, null, { opcional:true, texto:["obs","Observações"] }]
+];
+/* região com dor -> cuidado e exercícios que mais exigem dela */
+var CUIDADO = {
+  ombro:    ["ombro", "Desça só até onde não dói e não eleve os ombros.",
+    ["Supino inclinado com halteres","Supino reto com halteres","Supino reto com barra","Supino máquina","Supino inclinado máquina","Mergulho nas paralelas","Crucifixo na máquina (peck deck)","Desenvolvimento máquina","Elevação lateral","Elevação lateral na polia","Elevação lateral máquina","Tríceps acima da cabeça","Puxada frontal pronada"]],
+  cotovelo: ["cotovelo ou punho", "Mantenha o punho reto e não estique o cotovelo com tranco.",
+    ["Tríceps testa com barra","Tríceps acima da cabeça","Tríceps na polia","Tríceps corda","Rosca direta","Rosca Scott","Rosca inclinada"]],
+  lombar:   ["lombar", "Mantenha a coluna firme e diminua a descida se ela arredondar.",
+    ["Stiff com halteres","Stiff na barra ou Smith","Hiperextensão no banco 45°","Agachamento no Smith","Hack squat","Leg press","Remada baixa neutra","Abdominal máquina"]],
+  quadril:  ["quadril", "Desça só até onde não dói.",
+    ["Leg press","Hack squat","Agachamento no Smith","Agachamento búlgaro","Afundo com halteres","Elevação pélvica (hip thrust)","Cadeira abdutora","Coice na polia (extensão de quadril)"]],
+  joelho:   ["joelho", "Desça devagar, só até onde não dói, com o joelho na linha do pé.",
+    ["Hack squat","Agachamento no Smith","Leg press","Cadeira extensora","Agachamento búlgaro","Afundo com halteres"]],
+  tornozelo:["tornozelo ou pé", "Faça devagar e com o pé todo apoiado ao descer.",
+    ["Panturrilha em pé","Panturrilha sentada","Agachamento no Smith","Agachamento búlgaro","Afundo com halteres"]],
+  pescoco:  ["pescoço", "Mantenha o queixo neutro e os ombros longe das orelhas.",
+    ["Desenvolvimento máquina","Elevação lateral","Elevação lateral na polia","Elevação lateral máquina","Abdominal máquina"]]
+};
+
 /* ======================= FIM DO BLOCO DE DADOS ======================= */
 
 
@@ -1185,6 +1252,7 @@ function setsOf(wk, name){ for(var i=0;i<wk.ex.length;i++){ if(wk.ex[i][1]===nam
      tw1:perfis                       lista JSON com os nomes
      tw1:perfil                       nome ativo no momento
      tw1:s:<nome>:AAAA-MM-DD:TREINO   uma sessão
+     tw1:anam:<nome>                  respostas da anamnese (dados de saúde)
    valor da sessão: { d:data, w:treino, t:timestamp,
             e:{ "Nome do exercício":[{l:carga, r:reps, c:feito}, ...] } }
    <nome> vai codificado (encodeURIComponent) para nunca conflitar com ":".
@@ -1308,7 +1376,7 @@ function addPerfil(nome, prog){
   list.push(nome); savePerfis(list);
   return nome;
 }
-function setPerfil(nome){ state.perfil = nome; LS.set(PREFIX+"perfil", nome); usarPrograma(progDe(nome)); }
+function setPerfil(nome){ state.perfil = nome; state.anam = null; LS.set(PREFIX+"perfil", nome); usarPrograma(progDe(nome)); }
 
 /* programa de cada perfil (chave tw1:prog:<nome>) */
 function progDe(nome){ return LS.get(PREFIX+"prog:"+encodeURIComponent(nome)) || PROGRAMA_PADRAO; }
@@ -1324,6 +1392,7 @@ function delPerfil(nome){
   var pre = perfilKey(nome);
   LS.keys().forEach(function(k){ if(k && k.indexOf(pre)===0) LS.del(k); });
   LS.del(trocaKey(nome));
+  LS.del(anamKey(nome));
   savePerfis(perfis().filter(function(p){ return p!==nome; }));
   if(state.perfil===nome){ state.perfil = null; LS.del(PREFIX+"perfil"); }
 }
@@ -1377,6 +1446,8 @@ function lerBackup(){
 /* devolve false quando se recusa a sobrescrever uma cópia maior */
 function fazerBackup(motivo){
   var atual = coletarDados(), b = lerBackup();
+  /* respostas de saúde ficam fora: apagar o perfil tem que apagar de verdade */
+  Object.keys(atual).forEach(function(k){ if(k.indexOf(PREFIX+"anam:") === 0) delete atual[k]; });
   if(b && contarSessoes(atual) < contarSessoes(b.dados)) return false;
   LS.set(PREFIX+"backup", JSON.stringify({ t:Date.now(), v:SCHEMA, motivo:motivo||"", dados:atual }));
   return true;
@@ -1467,7 +1538,7 @@ function importarJSON(texto){
 }
 
 /* ---------------------- estado ---------------------- */
-var state = { date: isoDate(new Date()), view: null, sess: null, perfil: null, programa: null, histAba: "progresso", ultimo: null };
+var state = { date: isoDate(new Date()), view: null, sess: null, perfil: null, programa: null, histAba: "progresso", ultimo: null, anam: null };
 
 function ensureSess(w){
   var s = loadSess(state.date, w);
@@ -1685,13 +1756,13 @@ function renderProgress(){
 function renderWorkout(id){
   state.view = state.ultimo = id;
   state.sess = ensureSess(id);
-  var wk = wkById(id), sessoes = allSess();
+  var wk = wkById(id), sessoes = allSess(), anam = respostas();
   var html = '<div class="sechead"><h1>'+esc(wk.nome)+' &middot; '+esc(wk.dia)+'</h1><div class="sub" id="sub"></div></div>'+
     '<div class="ciclo">'+esc(cicloTxt(sessoes))+'</div>';
 
   wk.ex.forEach(function(x){
     var grp=x[0], name=x[1], sets=x[2], reps=x[3], rir=x[4], opc=!!x[5];
-    var faixa = faixaReps(reps), dica = progressao(id, x, sessoes);
+    var faixa = faixaReps(reps), dica = dicaDe(id, x, sessoes, anam), cuid = cuidadoDe(name, anam);
     var arr = state.sess.e[name] || [];
     var allDone = true;
     for(var i=0;i<sets;i++){ if(!(arr[i] && arr[i].c)) allDone = false; }
@@ -1704,6 +1775,7 @@ function renderWorkout(id){
         (APARELHO[name] ? '<span class="pill apa">'+esc(APARELHO[name])+'</span>' : '')+
         (opc ? '<span class="pill opc">opcional</span>' : '')+
       '</div>'+
+      (cuid ? '<div class="dica '+(cuid.forte ? 'evitar' : 'cuidado')+'">'+esc(cuid.txt)+'</div>' : '')+
       (dica ? '<div class="dica '+dica.tipo+'">'+esc(dica.txt)+'</div>' : '')+
       '</div>'+
       '<button class="illu" data-open="0" data-illu="1" aria-expanded="false">'+
@@ -1733,6 +1805,192 @@ function renderWorkout(id){
   renderTabs();
   renderProgress();
   window.scrollTo(0,0);
+}
+
+/* ==================== ANAMNESE ====================
+   tw1:anam:<nome> = { t:timestamp, r:{id da pergunta: id da opção ou lista} }
+   ou { t, adiada:true } para quem tocou em "Agora não". São dados de saúde:
+   ficam só no aparelho e fora da cópia automática, para que apagar as
+   respostas (ou o perfil) apague mesmo. Vão no arquivo que a pessoa exporta. */
+function anamKey(nome){ return PREFIX+"anam:"+encodeURIComponent(nome === undefined ? state.perfil : nome); }
+function lerAnam(){ try{ var v = JSON.parse(LS.get(anamKey())); return v && typeof v === "object" ? v : null; }catch(e){ return null; } }
+function respostas(){ var a = lerAnam(); return a && a.r && typeof a.r === "object" ? a.r : null; }
+function marcou(r, campo, id){ return Array.isArray(r[campo]) ? r[campo].indexOf(id) >= 0 : r[campo] === id; }
+function extrasDe(p){ return p[6] || {}; }
+/* ids de tudo o que a pergunta grava além da própria resposta */
+function camposDe(p){ var x = extrasDe(p); return (x.campos || []).map(function(c){ return c[0]; }).concat(x.texto ? [x.texto[0]] : []); }
+function respostaTxt(p, r){
+  var x = extrasDe(p), t = p[3].filter(function(o){ return marcou(r, p[0], o[0]); }).map(function(o){ return o[1]; });
+  (x.campos || []).forEach(function(c){ if(r[c[0]]) t.push(r[c[0]]+" "+c[2]); });
+  if(x.texto && r[x.texto[0]]) t.push(r[x.texto[0]]);
+  return t.join(", ");
+}
+function perguntasDe(r){ return ANAMNESE.filter(function(p){ return !p[5] || p[5](r); }); }
+
+/* avisos gerais; nivel "alto" = falar com médico antes, "medio" = cuidado, "info" = orientação */
+function avisosDe(r){
+  var a = [];
+  function poe(nivel, tit, txt){ a.push({ nivel:nivel, tit:tit, txt:txt }); }
+  function tem(campo, id){ return marcou(r, campo, id); }
+  if(["peito","ar","tontura","palpita"].some(function(s){ return tem("sinal", s); }))
+    poe("alto", "Fale com um médico antes de treinar", "Você marcou um sintoma durante o esforço. Se ele aparecer no treino, pare na hora e procure atendimento.");
+  if(tem("cond","coracao")) poe("alto", "Peça liberação do cardiologista", "Problema no coração exige liberação e limites definidos por quem acompanha você.");
+  if(tem("cond","gest")) poe("alto", "Peça liberação do obstetra", "Este programa não foi feito para gestação nem pós-parto.");
+  if(tem("cirurgia","semlib")) poe("alto", "Espere a liberação médica", "Você ainda não foi liberado depois da cirurgia ou lesão.");
+  if(tem("nivel","forte")) poe("alto", "Avalie essa dor antes", "Dor forte ou constante precisa de avaliação. Os exercícios que mais exigem a região estão marcados no treino.");
+  if(tem("cond","coluna")) poe("medio", "Cuidado com a coluna", "Confirme com médico ou fisioterapeuta os exercícios de agachar, inclinar o tronco e o abdominal.");
+  if(tem("cond","osso")) poe("medio", "Osteoporose", "Confirme o programa com seu médico, principalmente os exercícios que dobram a coluna. Evite trancos.");
+  if(tem("cond","pressao")) poe("medio", "Pressão alta", "Solte o ar ao fazer força, sem prender a respiração, e não vá até a falha. Não treine com a pressão descontrolada.");
+  if(tem("cond","diabetes")) poe("medio", "Diabetes", "Siga a orientação médica sobre medir a glicemia e tenha um carboidrato rápido por perto. Pare se sentir tremor ou suor frio.");
+  if(tem("cond","asma")) poe("medio", "Asma ou bronquite", "Deixe a bombinha à mão, se usa, e aumente o descanso quando faltar ar.");
+  if(tem("cond","outra")) poe("medio", "Condição em tratamento", "Mostre este programa a quem acompanha você antes de aumentar as cargas.");
+  if(tem("remedio","sim")) poe("medio", "Remédio de uso contínuo", "Pergunte ao médico se ele muda seus batimentos, a pressão ou a tolerância ao esforço.");
+  if(tem("idade","m18")) poe("medio", "Menos de 18 anos", "Treine com um profissional por perto e com o responsável de acordo.");
+  if(tem("medico","nao")) poe(tem("idade","m60") || tem("idade","a59") ? "medio" : "info", "Avaliação médica", "Vale fazer uma avaliação, ainda mais antes de aumentar bem as cargas.");
+  if(tem("exp","nunca") || tem("exp","ini") || tem("exp","volta"))
+    poe("info", "Comece com folga", "Nas primeiras 3 semanas, use carga leve e aprenda o movimento. Se ficar muito dolorido, faça 2 séries por exercício.");
+  if(tem("sono","pouco") || tem("sono","mal") || tem("energia","baixa"))
+    poe("info", "Descanso conta como treino", "Em dias de sono ruim ou pouca energia, mantenha a carga ou diminua. Não é dia de tentar subir.");
+  if(tem("agua","1")) poe("info", "Água", "Você bebe menos de 1 litro por dia. Leve uma garrafa para o treino e beba entre as séries.");
+  var n = WORKOUTS.length, dias = +r.dias;
+  if(n && dias && dias < n) poe("info", "Você tem menos dias que o programa", "São "+n+" treinos. Faça na ordem e, na semana seguinte, comece pelo que ficou de fora, usando Trocar treino no Início.");
+  if(n && dias > n) poe("info", "Dias a mais", "O programa tem "+n+" treinos. Use os outros dias para cardio leve ou descanso.");
+  var obj = { massa:"Busque chegar ao topo das repetições e só então subir a carga. Comer e dormir bem contam tanto quanto o treino.",
+    emag:"Mantenha as cargas para preservar músculo. Quem faz perder gordura é principalmente a alimentação; cardio ajuda.",
+    forca:"Dê prioridade aos primeiros exercícios do dia e descanse mais entre as séries deles.",
+    saude:"Constância vale mais que carga. Terminar bem disposto é um bom sinal." }[r.obj];
+  if(obj) poe("info", "Seu objetivo", obj);
+  var peso = { alto:0, medio:1, info:2 };
+  return a.map(function(x, i){ x.i = i; return x; }).sort(function(x, y){ return peso[x.nivel] - peso[y.nivel] || x.i - y.i; });
+}
+/* cuidado de um exercício por causa de dor marcada na anamnese */
+function cuidadoDe(nome, r){
+  if(!r || !Array.isArray(r.dor)) return null;
+  var regioes = r.dor.filter(function(d){ return CUIDADO.hasOwnProperty(d) && CUIDADO[d][2].indexOf(nome) >= 0; });
+  if(!regioes.length) return null;
+  var onde = regioes.map(function(d){ return CUIDADO[d][0]; }).join(" e ");
+  if(r.nivel === "forte") return { forte:true, txt:"Dor forte ("+onde+"): deixe este exercício de fora até passar por avaliação." };
+  return { forte:false, txt:"Você marcou dor ("+onde+"). "+regioes.map(function(d){ return CUIDADO[d][1]; }).join(" ")+" Pare se doer." };
+}
+/* a dica de carga não pode mandar subir quando a anamnese pede cuidado */
+function dicaDe(w, x, sessoes, r){
+  var d = progressao(w, x, sessoes);
+  if(!d || !r) return d;
+  var c = cuidadoDe(x[1], r);
+  if(c && c.forte) return null;
+  if(d.tipo !== "subir") return d;
+  if(avisosDe(r).some(function(a){ return a.nivel === "alto"; })) return { tipo:"manter", txt:"Você já bateu o topo das repetições. Peça liberação médica antes de subir a carga." };
+  return c ? { tipo:"manter", txt:d.txt+" Só suba se estiver sem dor." } : d;
+}
+
+function htmlAvisos(lista){
+  return lista.map(function(a){ return '<div class="aviso '+a.nivel+'"><b>'+esc(a.tit)+'</b>'+esc(a.txt)+'</div>'; }).join("");
+}
+/* cartão da tela Início */
+function cartaoAnam(){
+  var a = lerAnam(), r = respostas();
+  if(!r) return a && a.adiada ? "" : '<section class="ini"><div class="rot">Anamnese</div><h2>Conte sobre você</h2>'+
+    '<div class="rot">Objetivo, dores, saúde e rotina, em uns 3 minutos. Com as respostas, o app mostra os cuidados em cada exercício.</div>'+
+    '<div class="acoes"><button class="btn" data-anam="comecar">Responder</button><button class="btn" data-anam="adiar">Agora não</button></div></section>';
+  var altos = avisosDe(r).filter(function(x){ return x.nivel === "alto"; }), velha = Date.now() - (a.t||0) > 90*86400000;
+  if(!altos.length && !velha) return "";
+  return '<section class="ini"><div class="rot">Anamnese</div>'+htmlAvisos(altos)+
+    (velha ? '<div class="rot" style="margin-top:8px">Você respondeu há mais de 3 meses. Algo mudou?</div>' : '')+
+    '<div class="acoes"><button class="btn" data-go="ANAM">Ver anamnese</button></div></section>';
+}
+/* resumo, para quem já respondeu; senão, o questionário */
+function renderAnam(){
+  var r = respostas();
+  if(!r || state.anam) return renderPergunta();
+  state.view = "ANAM"; state.sess = null;
+  var a = lerAnam();
+  viewEl.innerHTML = '<div class="sechead"><h1>Anamnese</h1><div class="sub">'+brDate(isoDate(new Date(a.t||0)), true)+'</div></div>'+
+    htmlAvisos(avisosDe(r))+
+    '<p class="anota">Orientação geral, que não substitui médico nem profissional de educação física.</p>'+
+    '<section class="ini"><div class="rot" style="margin-bottom:4px">Suas respostas</div>'+perguntasDe(r).map(function(p){
+      return '<div class="subir">'+esc(p[1])+'<b>'+(esc(respostaTxt(p, r)) || "—")+'</b></div>';
+    }).join("")+'</section>'+
+    '<div class="actions"><button class="btn" data-anam="refazer">Refazer</button><button class="btn danger" data-anam="apagar">Apagar respostas</button></div>'+
+    '<p class="anota">Ficam só neste aparelho. O arquivo que você exportar em Evolução também leva estas respostas.</p>';
+  renderTabs(); renderProgress();
+  window.scrollTo(0,0);
+}
+/* uma pergunta por tela; só grava no fim, para não deixar anamnese pela metade */
+function renderPergunta(){
+  state.view = "ANAM"; state.sess = null;
+  var q = state.anam = state.anam || { i:0, r:{} }, lista = perguntasDe(q.r), p = lista[q.i], x = extrasDe(p);
+  viewEl.innerHTML = '<div class="sechead"><h1>Anamnese</h1><div class="sub">'+(q.i+1)+' de '+lista.length+'</div></div>'+
+    '<div class="inibar" style="margin:0 2px 14px"><i style="width:'+Math.round((q.i+1)/lista.length*100)+'%;background:var(--accent)"></i></div>'+
+    (q.i === 0 ? '<p class="anota">As respostas ficam só neste aparelho e servem para orientar os avisos do treino. Não substituem avaliação médica.</p>' : '')+
+    '<h2 class="perg" id="perg" tabindex="-1">'+esc(p[1])+'</h2>'+(p[2] || x.opcional ? '<p class="anota">'+esc(p[2])+(x.opcional ? (p[2] ? ' ' : '')+'Opcional: pode continuar sem responder.' : '')+'</p>' : '')+
+    '<div class="opcoes" role="group" aria-labelledby="perg">'+p[3].map(function(o){
+      return '<button class="opcao" data-op="'+o[0]+'" aria-pressed="'+marcou(q.r, p[0], o[0])+'">'+esc(o[1])+'</button>';
+    }).join("")+'</div>'+
+    (x.campos || []).map(function(c){
+      return '<label class="campo">'+esc(c[1])+'<span class="fld"><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="6" data-campo="'+c[0]+'" value="'+esc(q.r[c[0]] || "")+'"><span class="u">'+esc(c[2])+'</span></span></label>';
+    }).join("")+
+    (x.texto ? '<label class="campo" id="campotxt"'+(x.texto[2] && !marcou(q.r, p[0], x.texto[2]) ? ' hidden' : '')+'>'+esc(x.texto[1])+'<textarea rows="3" maxlength="300" data-campo="'+x.texto[0]+'">'+esc(q.r[x.texto[0]] || "")+'</textarea></label>' : '')+
+    '<div class="erro" id="erroanam" aria-live="polite"></div>'+
+    '<div class="actions"><button class="btn" data-anam="voltar">'+(q.i ? "Voltar" : respostas() ? "Cancelar" : "Agora não")+'</button>'+
+    '<button class="btn cheio" data-anam="continuar">'+(q.i === lista.length-1 ? "Concluir" : "Continuar")+'</button></div>';
+  renderTabs(); renderProgress();
+  window.scrollTo(0,0);
+  document.getElementById("perg").focus({ preventScroll:true });       /* leitor de tela anuncia a pergunta nova */
+}
+function marcarOpcao(id){
+  var q = state.anam, r = q.r, i = q.i, p = perguntasDe(r)[i], campo = p[0], x = extrasDe(p), nova = !r[campo];
+  if(!p[4]) r[campo] = id;
+  else {
+    var so = id === "nao" || id === "nr", l = (r[campo] || []).filter(function(x){ return so ? x === id : x !== "nao" && x !== "nr"; });
+    var j = l.indexOf(id);
+    if(j >= 0) l.splice(j, 1); else l.push(id);
+    r[campo] = l;
+  }
+  Array.prototype.forEach.call(viewEl.querySelectorAll(".opcao"), function(b){ b.setAttribute("aria-pressed", marcou(r, campo, b.getAttribute("data-op"))); });
+  document.getElementById("erroanam").textContent = "";
+  var ct = document.getElementById("campotxt");
+  if(ct && x.texto[2]) ct.hidden = !marcou(r, campo, x.texto[2]);
+  /* resposta única: segue sozinho, para ser um toque por pergunta */
+  if(!p[4] && !x.texto && nova && i < perguntasDe(r).length-1) setTimeout(function(){ if(state.anam === q && q.i === i && state.view === "ANAM") acaoAnam("continuar"); }, 260);
+}
+function acaoAnam(acao){
+  var q = state.anam;
+  if(acao === "comecar" || acao === "refazer"){
+    var antes = respostas();
+    state.anam = { i:0, r:antes ? JSON.parse(JSON.stringify(antes)) : {} };
+    return renderPergunta();
+  }
+  if(acao === "apagar"){
+    if(confirm("Apagar suas respostas da anamnese?\nO histórico de treino não é afetado.")){ LS.set(anamKey(), JSON.stringify({ t:Date.now(), adiada:true })); go("INICIO"); }
+    return;
+  }
+  if(acao === "voltar" && q && q.i){ q.i--; return renderPergunta(); }
+  if(acao === "adiar" || acao === "voltar"){
+    state.anam = null;
+    if(respostas()) return renderAnam();
+    LS.set(anamKey(), JSON.stringify({ t:Date.now(), adiada:true }));
+    return go("INICIO");
+  }
+  if(acao === "continuar" && q){
+    var lista = perguntasDe(q.r), p = lista[q.i], x = extrasDe(p), v = q.r[p[0]], erro = "";
+    if(!x.opcional && (!v || !v.length)) erro = "Escolha uma opção para continuar.";
+    (x.campos || []).forEach(function(c){
+      var t = String(q.r[c[0]] || "").trim(), n = /^\d+([.,]\d+)?$/.test(t) ? numKg(t) : null;
+      if(t && (n === null || n < c[3] || n > c[4])) erro = erro || c[1]+": use um número entre "+c[3]+" e "+c[4]+" "+c[2]+".";
+    });
+    if(erro){ document.getElementById("erroanam").textContent = erro; return; }
+    if(q.i < lista.length-1){ q.i++; return renderPergunta(); }
+    var r = {};
+    lista.forEach(function(p){ [p[0]].concat(camposDe(p)).forEach(function(k){
+      var v = q.r[k], t = extrasDe(p).texto;
+      if(typeof v === "string") v = v.trim();
+      if(t && k === t[0] && t[2] && !marcou(q.r, p[0], t[2])) return;      /* "quais?" sem o "sim" */
+      if(v && v.length) r[k] = v;
+    }); });        /* descarta resposta de pergunta que deixou de valer */
+    LS.set(anamKey(), JSON.stringify({ t:Date.now(), r:r }));
+    state.anam = null;
+    renderAnam();
+  }
 }
 
 /* ==================== INÍCIO ====================
@@ -1805,7 +2063,7 @@ function renderInicio(trocando){
         (quando ? "feito em "+brDate(quando) : w.id === h.agenda ? "é o de hoje na agenda" : "pendente na semana")+'</span></button>';
     }).join("")+'</div>';
   }
-  html += '</section>';
+  html += '</section>' + cartaoAnam();
 
   /* ---- números ---- */
   var feitas = Object.keys(h.feitos).length, ind = relatorio().indice;
@@ -1826,9 +2084,9 @@ function renderInicio(trocando){
   html += '</div></section>';
 
   /* ---- exercícios prontos para subir a carga ---- */
-  var subir = [];
+  var subir = [], anam = respostas();
   WORKOUTS.forEach(function(w){ w.ex.forEach(function(x){
-    var p = progressao(w.id, x, sessoes);
+    var p = dicaDe(w.id, x, sessoes, anam);
     if(p && p.tipo === "subir") subir.push({ nome:x[1], treino:w.nome, txt:p.txt });
   }); });
   if(subir.length) html += '<section class="ini"><div class="rot" style="margin-bottom:4px">Hora de subir a carga</div>'+
@@ -2194,6 +2452,7 @@ function renderPerfil(){
         '<button class="pdel" data-delperfil="'+esc(p)+'" aria-label="Remover '+esc(p)+'">&times;</button></div>';
     }).join("") + '</div>';
   }
+  if(state.perfil) html += '<div class="actions"><button class="btn" data-go="ANAM">Anamnese de '+esc(state.perfil)+'</button></div>';
   html += '<form class="pnew" id="pnew" autocomplete="off">'+
     '<input type="text" id="pnome" maxlength="30" placeholder="'+(list.length ? 'Outro nome' : 'Seu nome')+'" autocapitalize="words" aria-label="Nome">'+
     '<button type="submit" class="btn">Entrar</button></form>'+
@@ -2210,8 +2469,9 @@ function renderPerfil(){
 }
 /* entra com um nome (novo ou existente) e abre o treino do dia */
 function entrar(nome, prog){
-  var n = addPerfil(nome, prog); if(!n) return;
+  var antes = perfis().length, n = addPerfil(nome, prog); if(!n) return;
   setPerfil(n);
+  if(perfis().length > antes && WORKOUTS.length && !lerAnam()) return renderPergunta();      /* nome novo começa pela anamnese */
   abrirHoje();
 }
 /* treino em andamento abre direto nele; senão, a tela de início */
@@ -2273,6 +2533,7 @@ function go(id){
   if(!WORKOUTS.length) return renderVazio();
   if(id === "HIST") return renderHist();
   if(id === "BIB") return renderBib();
+  if(id === "ANAM") return renderAnam();
   if(id === "INICIO"){ renderInicio(); return window.scrollTo(0,0); }
   if(id === "TREINO") id = state.ultimo || treinoDeHoje(allSess().filter(temDado)).id || WORKOUTS[0].id;
   renderWorkout(id);
@@ -2280,7 +2541,7 @@ function go(id){
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-go],[data-trocar],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); return renderHist(); }
@@ -2295,6 +2556,9 @@ document.addEventListener("click", function(ev){
     inp.click();
     return;
   }
+
+  if(t.hasAttribute("data-op")) return marcarOpcao(t.getAttribute("data-op"));
+  if(t.hasAttribute("data-anam")) return acaoAnam(t.getAttribute("data-anam"));
 
   if(t.hasAttribute("data-trocar")){
     var nova = t.getAttribute("data-trocar");
@@ -2580,8 +2844,13 @@ window.addEventListener("scroll", function(){
   rolagem = y;
 }, { passive:true });
 
+document.addEventListener("input", function(ev){
+  var c = ev.target.getAttribute && ev.target.getAttribute("data-campo");
+  if(c && state.anam) state.anam.r[c] = ev.target.value;
+});
+
 /* teclado aberto: esconde menu e cronômetro, que cobririam o campo */
-function ehTexto(el){ return !!(el && el.matches && el.matches('input[type="text"],input[type="search"]')); }
+function ehTexto(el){ return !!(el && el.matches && el.matches('input[type="text"],input[type="search"],textarea')); }
 document.addEventListener("focusin", function(ev){ document.body.classList.toggle("digitando", ehTexto(ev.target)); });
 document.addEventListener("focusout", function(ev){ if(!ehTexto(ev.relatedTarget)) document.body.classList.remove("digitando"); });
 

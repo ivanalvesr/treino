@@ -84,6 +84,12 @@ isolamento em cabo +2/+2,5 kg) e voltar à base da faixa.
 60kg×9 → 60kg×11 é progresso. Usa a última marca e não o recorde, de forma
 que queda apareça como queda.
 
+**Anamnese**: perguntas em `ANAMNESE` e cuidados por região de dor em `CUIDADO`
+(usa o NOME do exercício), no bloco de dados; avisos em `avisosDe()`. Mudar o id
+de pergunta ou opção desconecta a resposta. São dados de saúde: não entram na
+cópia automática e não saem do aparelho, salvo no arquivo que a pessoa exporta.
+Programa e séries não mudam pela anamnese; ela só avisa e segura a dica de subir.
+
 ## Invariantes — quebrar isso estraga dados de verdade
 
 1. **Histórico é indexado pelo NOME do exercício.** Renomear exercício no
