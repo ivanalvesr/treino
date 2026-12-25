@@ -134,6 +134,16 @@ main{padding:12px 10px 0}
 .sup2 .campo{margin:12px 0 0}
 .med3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .med3 .campo{margin:12px 0 0}
+.medex{margin-top:12px;border-top:1px solid var(--line)}
+.medex summary{display:flex;align-items:center;justify-content:space-between;min-height:var(--tap);font-size:16px;font-weight:700;cursor:pointer;list-style:none}
+.medex summary::-webkit-details-marker{display:none}
+.medex summary::after{content:"+";font-size:22px;font-weight:400;color:var(--fg2)}
+.medex[open] summary::after{content:"−"}
+.medt{width:calc(100% - 4px);margin:0 2px;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.medt th,.medt td{padding:10px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.medt th:first-child{text-align:left;padding-left:10px}
+.medt thead th{border-top:0;font-size:14px;color:var(--fg2)}
+#meddia{padding-right:12px;text-align:left}
 .medaviso{margin:10px 0 0;font-size:15px;color:var(--fg)}
 .medaviso:empty{display:none}
 .medl{display:flex;align-items:center;gap:8px;min-height:56px;margin:0 2px;padding:6px 0 6px 10px;border-top:1px solid var(--line);font-size:15px;line-height:1.4;color:var(--fg2)}
@@ -3573,61 +3583,100 @@ function renderProgresso(){
   renderTabs(); renderProgress();
   window.scrollTo(0,0);
 }
-/* ---------------------- peso e medidas ----------------------
-   tw1:med:<nome> = { m:{ "AAAA-MM-DD":{ t, peso, cintura, braco } } }, números; um registro por dia.
-   Dia apagado fica só com t, para um arquivo antigo não trazê-lo de volta. Dado de saúde. */
-var MEDIDAS = [["peso","Peso","kg",25,300],["cintura","Cintura","cm",40,200],["braco","Braço","cm",15,70]];
+/* ---------------------- peso, medidas e bioimpedância ----------------------
+   tw1:med:<nome> = { m:{ "AAAA-MM-DD":{ t, peso, cintura, braco, gordura, musculo, visceral, tmb } } },
+   números; um registro por dia. Dia apagado fica só com t, para um arquivo antigo não trazê-lo
+   de volta. Dado de saúde.
+   Campo: [id, nome, unidade, mín, máx, vem do exame?, nome curto na tabela] */
+var MEDIDAS = [["peso","Peso","kg",25,300,false,"Peso"],["cintura","Cintura","cm",40,200],["braco","Braço","cm",15,70],
+  ["gordura","Gordura corporal","%",2,75,true,"Gord. %"],["musculo","Massa muscular","kg",5,100,true,"Músc."],
+  ["visceral","Gordura visceral","nível",1,60,true,"Visc."],["tmb","Metabolismo basal","kcal",500,5000,true]];
+var MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 function medKey(nome){ return PREFIX+"med:"+encodeURIComponent(nome === undefined ? state.perfil : nome); }
 function lerMed(){ var v = lerObj(medKey()); v.m = v.m || {}; return v; }
 function diasMed(v, id){ return Object.keys(v.m).filter(function(d){ return MEDIDAS.some(function(c){ return (!id || c[0] === id) && v.m[d][c[0]]; }); }).sort(); }
-function renderMedidas(aviso){
-  var v = lerMed(), dias = diasMed(v), hoje = v.m[state.date] || {}, r = respostas() || {};
-  var html = '<div class="sechead"><h1>Evolução</h1><div class="sub">'+plural(dias.length,"registro","registros")+'</div></div>'+abaHist()+
-    '<section class="ini"><h2>Medidas de hoje</h2><div class="rot">Preencha só o que você mediu.</div><div class="med3">'+MEDIDAS.map(function(c){
-      var ds = diasMed(v, c[0]), ult = ds.length ? v.m[ds[ds.length-1]][c[0]] : c[0] === "peso" ? numKg(r.peso) : null;
-      return '<label class="campo">'+c[1]+'<span class="fld"><input type="text" inputmode="decimal" enterkeyhint="done" data-med="'+c[0]+'" value="'+(hoje[c[0]] ? fmtKg(hoje[c[0]]) : "")+'" placeholder="'+(ult ? fmtKg(ult) : "")+'"><span class="u">'+c[2]+'</span></span></label>';
-    }).join("")+'</div><p class="medaviso" id="medaviso" role="status">'+(aviso || "")+'</p>'+
-    '<div class="acoes"><button class="btn cheio" data-medac="salvar">Salvar</button></div></section>';
-  MEDIDAS.forEach(function(c){
-    var ds = diasMed(v, c[0]); if(!ds.length) return;
-    var a = v.m[ds[0]][c[0]], b = v.m[ds[ds.length-1]][c[0]], dif = Math.round((b - a)*10)/10;
-    html += '<div class="pgitem"><div class="pgtop"><b>'+c[1]+'</b><span class="pgdelta flat">'+fmtKg(b)+' '+c[2]+'</span></div>'+
-      (ds.length < 2 ? '<div class="pgsub">Registre em outro dia para ver o gráfico.</div>' :
-        '<div class="pgsub">'+(dif ? (dif > 0 ? '+' : '−')+fmtKg(Math.abs(dif))+' '+c[2] : 'Sem mudança')+' desde '+brDate(ds[0], true)+'</div>'+
-        grafico(ds.map(function(d){ return { x:diasEntre(ds[0], d), y:v.m[d][c[0]] }; }), true)+
-        '<div class="pgeixo"><span>'+brDate(ds[0])+'</span><span>'+brDate(ds[ds.length-1])+'</span></div>')+'</div>';
+function difMed(c, de, ate){ var x = Math.round((ate - de)*10)/10; return x ? (x > 0 ? "+" : "−")+fmtKg(Math.abs(x))+(c[2] === "nível" ? "" : " "+(c[2] === "%" ? "pontos" : c[2])) : "sem mudança"; }
+/* último valor de cada mês, só de quem tem exame; mais novo em cima */
+function tabelaMeses(v){
+  var cols = MEDIDAS.filter(function(c){ return c[6]; }), meses = {};
+  diasMed(v).forEach(function(d){
+    var m = meses[d.slice(0,7)] = meses[d.slice(0,7)] || {};
+    MEDIDAS.forEach(function(c){ if(v.m[d][c[0]]){ m[c[0]] = v.m[d][c[0]]; if(c[5]) m.exame = true; } });
   });
+  var l = Object.keys(meses).filter(function(k){ return meses[k].exame; }).sort().reverse();
+  if(l.length < 2) return "";
+  return '<div class="pgsec">Exames mês a mês</div><table class="medt"><thead><tr><th scope="col">Mês</th>'+cols.map(function(c){ return '<th scope="col">'+c[6]+'</th>'; }).join("")+'</tr></thead><tbody>'+
+    l.map(function(k){ return '<tr><th scope="row">'+MESES[+k.slice(5)-1]+'/'+k.slice(2,4)+'</th>'+cols.map(function(c){ return '<td>'+(meses[k][c[0]] ? fmtKg(meses[k][c[0]]) : "—")+'</td>'; }).join("")+'</tr>'; }).join("")+'</tbody></table>';
+}
+function renderMedidas(aviso){
+  var v = lerMed(), dias = diasMed(v), dia = state.medD || state.date, reg = v.m[dia] || {}, r = respostas() || {};
+  function campo(c){
+    var ds = diasMed(v, c[0]), ult = ds.length ? v.m[ds[ds.length-1]][c[0]] : c[0] === "peso" ? numKg(r.peso) : null;
+    return '<label class="campo">'+c[1]+'<span class="fld"><input type="text" inputmode="decimal" enterkeyhint="done" data-med="'+c[0]+'" value="'+(reg[c[0]] ? fmtKg(reg[c[0]]) : "")+'" placeholder="'+(ult ? fmtKg(ult) : "")+'"><span class="u">'+c[2]+'</span></span></label>';
+  }
+  function graf(c){
+    var ds = diasMed(v, c[0]), n = ds.length; if(!n) return "";
+    var val = function(i){ return v.m[ds[i]][c[0]]; }, b = val(n-1);
+    return '<div class="pgitem"><div class="pgtop"><b>'+c[1]+'</b><span class="pgdelta flat">'+(c[2] === "nível" ? "nível "+fmtKg(b) : fmtKg(b)+(c[2] === "%" ? "" : " ")+c[2])+'</span></div>'+
+      (n < 2 ? '<div class="pgsub">Registre em outro dia para ver o gráfico.</div>' :
+        '<div class="pgsub">Desde '+brDate(ds[n-2], true)+': '+difMed(c, val(n-2), b)+(n > 2 ? '<br>Desde o início, '+brDate(ds[0], true)+': '+difMed(c, val(0), b) : '')+'</div>'+
+        grafico(ds.map(function(d, i){ return { x:diasEntre(ds[0], d), y:val(i) }; }), true)+
+        '<div class="pgeixo"><span>'+brDate(ds[0])+'</span><span>'+brDate(ds[n-1])+'</span></div>')+'</div>';
+  }
+  var exame = MEDIDAS.filter(function(c){ return c[5]; }), fita = MEDIDAS.filter(function(c){ return !c[5]; }), ge = exame.map(graf).join("");
+  var html = '<div class="sechead"><h1>Evolução</h1><div class="sub">'+plural(dias.length,"registro","registros")+'</div></div>'+abaHist()+
+    '<section class="ini"><h2>Novo registro</h2><div class="rot">Preencha só o que você tem.</div>'+
+    '<label class="campo">Data<span class="fld"><input type="date" id="meddia" value="'+dia+'" max="'+state.date+'"></span></label>'+
+    '<div class="med3">'+fita.map(campo).join("")+'</div>'+
+    '<details class="medex"'+(state.medEx || exame.some(function(c){ return reg[c[0]]; }) ? " open" : "")+'><summary>Bioimpedância</summary>'+
+      '<div class="rot">Copie do resultado do exame. O peso vai no campo acima.</div><div class="sup2">'+exame.map(campo).join("")+'</div></details>'+
+    '<p class="medaviso" id="medaviso" role="status">'+(aviso || "")+'</p>'+
+    '<div class="acoes"><button class="btn cheio" data-medac="salvar">Salvar</button></div></section>'+
+    fita.map(graf).join("")+(ge ? '<div class="pgsec">Bioimpedância</div>'+ge : '')+tabelaMeses(v);
   if(dias.length) html += '<div class="pgsec">Registros</div>'+dias.slice().reverse().map(function(d){
-    return '<div class="medl"><span><b>'+brDate(d, true)+'</b>'+MEDIDAS.filter(function(c){ return v.m[d][c[0]]; }).map(function(c){ return c[1]+' '+fmtKg(v.m[d][c[0]])+' '+c[2]; }).join(' &middot; ')+'</span>'+
+    return '<div class="medl"><span><b>'+brDate(d, true)+'</b>'+MEDIDAS.filter(function(c){ return v.m[d][c[0]]; }).map(function(c){ return c[1]+' '+(c[2] === "nível" ? "nível "+fmtKg(v.m[d][c[0]]) : fmtKg(v.m[d][c[0]])+(c[2] === "%" ? "" : " ")+c[2]); }).join(' &middot; ')+'</span>'+
       '<button data-medac="apagar" data-d="'+d+'" aria-label="Apagar registro de '+brDate(d, true)+'">&times;</button></div>'; }).join("");
-  html += '<div class="pgnota">Uma vez por semana basta. Meça sempre do mesmo jeito: de manhã, antes de comer, fita na altura do umbigo e braço relaxado. O peso varia de um dia para o outro; olhe a tendência.</div>'+
+  html += '<div class="pgnota">Peso e fita: uma vez por semana basta, de manhã, antes de comer, fita na altura do umbigo e braço relaxado.</div>'+
+    '<div class="pgnota">Bioimpedância é uma estimativa e muda com água, comida e treino. Compare exames do mesmo aparelho, feitos nas mesmas condições, e olhe a tendência de alguns meses.</div>'+
     '<div class="pgnota">Fica só neste aparelho e no arquivo que você salvar em Sessões.</div>';
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();
 }
+/* troca de data: mostra o que há naquele dia e mantém o que foi digitado e ainda não salvo */
+function diaMedOk(d){ return /^20\d\d-\d\d-\d\d$/.test(d) && d <= state.date; }
+function mudarDiaMed(el){
+  var novo = {}, ex = viewEl.querySelector(".medex");
+  if(!diaMedOk(el.value)) return;                      /* ano ainda sendo digitado; o Salvar confere */
+  Array.prototype.forEach.call(viewEl.querySelectorAll("[data-med]"), function(i){ if(i.value !== i.defaultValue) novo[i.getAttribute("data-med")] = i.value; });
+  state.medD = el.value; state.medEx = ex.open;
+  renderMedidas();
+  Object.keys(novo).forEach(function(k){ viewEl.querySelector('[data-med="'+k+'"]').value = novo[k]; });
+}
+document.addEventListener("change", function(ev){ if(ev.target.id === "meddia") mudarDiaMed(ev.target); });
 function acaoMedidas(t){
   var v = lerMed(), d = t.getAttribute("data-d");
   if(d){
     if(!confirm("Apagar o registro de "+brDate(d, true)+"?")) return;
-    v.m[d] = { t:Date.now() };
+    v.m[d] = { t:Date.now() }; state.medEx = false;
     LS.set(medKey(), JSON.stringify(v));
     return renderMedidas("Registro apagado.");
   }
-  var novo = { t:Date.now() }, erro = "";
+  var novo = { t:Date.now() }, dia = document.getElementById("meddia").value, erro = diaMedOk(dia) ? "" : "Data: escolha hoje ou um dia que já passou.";
   MEDIDAS.forEach(function(c){
     var el = viewEl.querySelector('[data-med="'+c[0]+'"]'), txt = el.value.trim(), n = numKg(txt);
     if(!txt) return;
     if(!/^\d+([.,]\d+)?$/.test(txt) || n < c[3] || n > c[4]){ erro = erro || c[1]+": use um número entre "+c[3]+" e "+c[4]+"."; return; }
     novo[c[0]] = Math.round(n*10)/10;
   });
-  if(!erro && Object.keys(novo).length < 2 && diasMed(v).indexOf(state.date) < 0) erro = "Preencha ao menos uma medida.";
+  if(!erro && Object.keys(novo).length < 2 && diasMed(v).indexOf(dia) < 0) erro = "Preencha ao menos uma medida.";
   if(erro){ document.getElementById("medaviso").textContent = erro; return; }
-  v.m[state.date] = novo;
+  v.m[dia] = novo;
   LS.set(medKey(), JSON.stringify(v));
   var usou = "", s = lerObj(supKey()), ds = diasMed(v, "peso");
   /* quem já calculou os suplementos passa a ter a conta pelo peso novo */
-  if(novo.peso && s.kg && ds[ds.length-1] === state.date && numKg(s.kg) !== novo.peso){ s.kg = fmtKg(novo.peso); gravarSup(s); usou = " A conta dos suplementos já usa este peso."; }
-  renderMedidas("Salvo."+usou);
+  if(novo.peso && s.kg && ds[ds.length-1] === dia && numKg(s.kg) !== novo.peso){ s.kg = fmtKg(novo.peso); gravarSup(s); usou = " A conta dos suplementos já usa este peso."; }
+  state.medEx = false; state.medD = null;
+  renderMedidas("Salvo em "+brDate(dia, true)+"."+usou);
 }
 function abaHist(){
   return '<div class="seg">'+
@@ -3862,7 +3911,7 @@ document.addEventListener("click", function(ev){
   if(!t) return;
 
   if(t.hasAttribute("data-medac")) return acaoMedidas(t);
-  if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); return renderHist(); }
+  if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); state.medD = null; state.medEx = false; return renderHist(); }
 
   if(t.id === "exportar") return exportarJSON();
   if(t.id === "importar"){
@@ -4091,7 +4140,7 @@ document.addEventListener("focusout", function(ev){
 });
 /* Enter fecha o teclado */
 document.addEventListener("keydown", function(ev){
-  if(ev.key === "Enter" && ev.target.hasAttribute && (ev.target.hasAttribute("data-f") || ev.target.hasAttribute("data-supc") || ev.target.id === "bibq")) ev.target.blur();
+  if(ev.key === "Enter" && ev.target.hasAttribute && (ev.target.hasAttribute("data-f") || ev.target.hasAttribute("data-supc") || ev.target.hasAttribute("data-med") || ev.target.id === "bibq")) ev.target.blur();
   if(ev.key === "Enter" && ev.target.className === "notaed"){ ev.preventDefault(); ev.target.blur(); }
 });
 

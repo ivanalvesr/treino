@@ -131,7 +131,8 @@ comenta: a dose vem sempre do app e `regras.js` corta frase da IA com quantidade
 
 **Peso e medidas** (`tw1:med:<nome>`, aba Medidas da Evolução): um registro por dia, com as
 regras da anamnese (dado de saúde, fora da cópia automática). Sem cor de bom ou ruim: subir
-ou descer depende do objetivo. Salvar o peso de hoje atualiza o peso dos suplementos.
+ou descer depende do objetivo. Salvar o peso mais recente atualiza o peso dos suplementos.
+A bioimpedância usa o mesmo registro (campos marcados em `MEDIDAS`) e aceita data passada.
 
 **Fase de adaptação** (`tw1:adap:<nome>`): 3 semanas com no máximo 2 séries por
 exercício, só na tela (`treinosComTrocas()`); o programa não muda. Oferecida no Início a
