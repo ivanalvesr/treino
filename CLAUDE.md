@@ -27,7 +27,8 @@ figura humana é `ferramentas/figura.js`. Depois de editar:
 
     node ferramentas/build.js
 
-**Movimento**: exercício com o campo `anim` em `exercicios.js` se move em
+**Movimento**: todos se movem; o campo `anim` fica em `exercicios.js` ou, para os
+mais antigos, em `ferramentas/movimentos.js` (perfil e corpo de frente). Anima em
 qualquer tamanho, enquanto está visível na tela; `ferramentas/anima.js` explica as opções. O corpo é montado com
 peças de `ferramentas/corpo.js`, guardadas uma vez no app. Conferir se os
 pés não deslizam e se o corpo acompanha o aparelho.

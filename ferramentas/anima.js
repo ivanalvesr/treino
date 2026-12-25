@@ -15,6 +15,8 @@
      face     : -1 = de brucos
      mao      : true — a mao anda em linha reta e o cotovelo acompanha
      mus      : {forte:[...], leve:[...]} musculos (nomes em ONDE, no corpo.js)
+     frente   : true — corpo visto de frente (costas:true = de costas); ver
+                movimentos.js
      fundo    : aparelho parado (SVG), atras de tudo
      eq       : (s, p) => ({atras, meio, frente}) aparelho que se move;
                 meio = entre o tronco e o braco da frente                    */
@@ -48,8 +50,9 @@ const dobraPerna = (a, b, f, c) => Math.abs(Math.sin((b[c] - b[f]) * RAD)) > 0.2
 const dobra = (a1, a2) => Math.sin((a2 - a1) * RAD) < 0 ? 1 : -1;
 
 function pose(e, t) {
-  const c = e.anim, a = Object.assign({}, e.ini, c.ini), b = Object.assign({}, e.fim, c.fim);
+  const c = e.anim, a = Object.assign({}, c.frente ? {} : e.ini, c.ini), b = Object.assign({}, c.frente ? {} : e.fim, c.fim);
   const p = mistura(a, b, t);
+  if (c.frente) return p;
   let pe = c.pe && entre(c.pe, t);
   if (c.ponta) {
     const x = F.dir(p.foot), y = F.dir(p.foot + 90);
@@ -80,7 +83,7 @@ function continuo(ps) {
 module.exports = function anima(e) {
   const c = e.anim, ps = [];
   for (let i = 0; i < QUADROS; i++) ps.push(pose(e, i / (QUADROS - 1)));
-  const qs = continuo(ps).map(p => (c.fundo || '') + C.corpo(p, c.mus, c.eq ? c.eq(F.skel(p), p) : {}, c.face));
+  const qs = continuo(ps).map(p => (c.fundo || '') + (c.frente ? C.corpoFrente(p, c.mus, c.eq(C.juntas(p), p), c.costas) : C.corpo(p, c.mus, c.eq ? c.eq(F.skel(p), p) : {}, c.face)));
   const nums = qs.map(q => q.match(NUM).map(Number));
   if (nums.some(x => x.length !== nums[0].length)) throw new Error('quadros com formatos diferentes: ' + e.id);
   const muda = nums[0].map((v, i) => nums.some(x => x[i] !== v));

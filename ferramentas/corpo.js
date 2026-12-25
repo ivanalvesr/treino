@@ -58,6 +58,25 @@ const PECAS = {
 /* em que osso cada musculo fica preso e depois de qual parte e pintado */
 const ONDE = { quadriceps: 'coxa', gluteo: 'quadril', isquios: 'coxa', panturrilha: 'perna', lombar: 'tronco', biceps: 'braco', flexores: 'antebraco', deltoidepost: 'braco', costas: 'tronco', peito: 'tronco', abdomen: 'tronco', deltoide: 'braco', triceps: 'braco' };
 
+/* ---- corpo visto de frente (ou de costas) ----
+   Tronco, cabeca e pe em coordenadas da tela, a partir do quadril ou tornozelo;
+   coxa e perna ao longo do osso; os bracos sao os mesmos do perfil. */
+const sim = P => P.concat(P.slice().reverse().filter(p => p[0]).map(p => [-p[0], p[1]]));
+Object.assign(PECAS, {
+  ftronco: forma(sim([[0,-49],[6,-51],[13,-48],[18.5,-43],[18.5,-34],[14.5,-22],[12,-11],[13,-2],[12,7],[0,10]])),
+  fcabeca: forma(sim([[0,-49],[5,-48],[5,-58],[8.6,-64],[9.3,-72],[7,-79],[0,-81.5]])).replace('81.5','81.5'),
+  fcabelo: forma(sim([[0,-73],[6,-73.5],[8.8,-68],[10,-73],[7.5,-81],[0,-83.5]])),
+  fnuca: forma(sim([[0,-59],[5,-60],[9,-66],[10,-73],[7.5,-81],[0,-83.5]])),
+  fbermuda: forma(sim([[0,-8],[12,-8],[13.4,-2],[13,7],[0,11]])),
+  fcoxa: forma([[-5,-6.5],[8,-8.5],[24,-7.5],[40,-5.5],[45,0],[40,5.5],[24,7],[8,7.5],[-5,6]]),
+  fbermudacoxa: forma([[-6,-7],[8,-9],[21,-8.6],[21,8],[8,8],[-6,6.5]]),
+  fperna: forma([[-4,-5],[6,-6],[14,-6.8],[28,-4.6],[41,-3.4],[41,3.4],[28,4.6],[13,6.6],[4,5.6],[-4,5]]),
+  fpe: forma(sim([[0,-5],[4.5,-3],[6.5,4],[6,9],[0,9.5]])),
+  fpeito: forma([[1,-43],[9,-45],[15,-42],[16,-35],[9,-30.5],[1.5,-32]]),
+  fcostas: forma([[1,-50],[8,-47],[14,-42],[13,-34],[7,-28],[1,-22]]),
+  fgluteo: forma([[10.5,-10],[14,-7],[17,0],[18,9],[14.5,11],[12.5,2]])
+});
+
 /* face -1 espelha as pecas (de brucos, por exemplo) */
 const T = (p, a, face) => `translate(${n(p[0])} ${n(p[1])})rotate(${n(a)})${face < 0 ? 'scale(1 -1)' : ''}`;
 const usa = (id, tr, cls) => `<use href="#c-${id}" class="${cls}" transform="${tr}"/>`;
@@ -88,6 +107,42 @@ function corpo(p, mus, eq, face) {
     + (eq.meio || '')
     + braco('cont') + braco('pele') + pinta('braco') + pinta('antebraco')
     + (eq.frente || '');
+}
+
+/* posicoes das juntas de frente; o final 2 e o lado esquerdo da tela */
+function juntas(p) {
+  const [cx, hy] = p.hip, o = { hip: p.hip, shoulder: [cx + 15.5, hy - 41], quadril: [cx + 7.5, hy + 4] };
+  const anda = (a, ang, l) => add(a, F.mul(F.dir(ang), l)), esp = q => [2 * cx - q[0], q[1]];
+  const kb = p.kb === undefined ? 1 : p.kb, kf = p.kf === undefined ? 1 : p.kf, k = p.k || 1;
+  o.elbow = anda(o.shoulder, p.arm, F.L.arm * kb); o.hand = anda(o.elbow, p.fore, F.L.fore * kf);
+  o.knee = anda(o.quadril, p.coxa, F.L.femur * k); o.ankle = anda(o.knee, p.perna, F.L.shin);
+  const solto = p.arm2 !== undefined;
+  o.cotovelo2 = solto ? anda(o.shoulder, p.arm2, F.L.arm) : o.elbow;         /* antes de espelhar */
+  o.hand2 = esp(solto ? anda(o.cotovelo2, p.fore2, F.L.fore) : o.hand);
+  o.elbow2 = esp(o.cotovelo2); o.knee2 = esp(o.knee);
+  return o;
+}
+function corpoFrente(p, mus, eq, costas) {
+  const s = juntas(p), esc = k => k === undefined ? '' : `scale(${k.toFixed(2)} 1)`;
+  const espelho = x => `<g transform="translate(${2 * p.hip[0]} 0)scale(-1 1)">${x}</g>`;
+  const centro = `translate(${n(p.hip[0])} ${n(p.hip[1])})`;
+  const pinta = (onde, tr) => ['leve', 'forte'].map(f => mus[f].filter(m => onde.indexOf(m) >= 0)
+    .map(m => usa(m, tr, f === 'forte' ? 'mus' : 'mus2')).join('')).join('');
+  const perna = () => ['cont', 'pele'].map(c => usa('fcoxa', T(s.quadril, p.coxa) + esc(p.k), c) + usa('fpe', T(s.ankle, 0), c === 'cont' ? c : c + ' tenis')
+    + (c === 'pele' ? usa('fbermudacoxa', T(s.quadril, p.coxa) + esc(p.k), 'roupa') : '') + usa('fperna', T(s.knee, p.perna), c)).join('');
+  const braco = lado => {
+    const solto = lado === 2 && p.arm2 !== undefined;
+    const b = T(s.shoulder, solto ? p.arm2 : p.arm) + esc(p.kb), a = T(solto ? s.cotovelo2 : s.elbow, solto ? p.fore2 : p.fore) + esc(p.kf);
+    return ['cont', 'pele'].map(c => usa('braco', b, c) + usa('antebraco', a, c)).join('') + (solto && mus.um ? '' : pinta(['deltoide', 'triceps', 'biceps'], b));
+  };
+  const pernas = perna() + espelho(perna()), bracos = braco(1) + espelho(braco(2)) + (eq.bracos || '');
+  const dorso = usa('fcabeca', centro, 'cont') + usa('fcabeca', centro, 'pele') + usa(costas ? 'fnuca' : 'fcabelo', centro, 'roupa')
+    + usa('ftronco', centro, 'cont') + usa('ftronco', centro, 'pele') + (costas ? '' : `<path class="lin" transform="${centro}" d="M0 -43V-8M-13 -44C-8 -46 -4 -45 0 -43C4 -45 8 -46 13 -44M-15 -33C-10 -29 -4 -30 0 -32C4 -30 10 -29 15 -33M-7 -25H7M-7 -18H7"/>`)
+    + (costas ? `<path class="lin" transform="${centro}" d="M0 -48V-10"/>` : '') + usa('fbermuda', centro, 'roupa');
+  const lados = q => { const x = pinta(q, centro); return x && x + espelho(x); };
+  return (eq.atras || '') + (costas
+    ? pernas + (eq.meio || '') + bracos + dorso + lados(['fcostas'])
+    : dorso + lados(['fpeito']) + pernas + lados(['fgluteo']) + (eq.meio || '') + bracos) + (eq.frente || '');
 }
 
 /* ---------- aparelhos ---------- */
@@ -123,4 +178,4 @@ const LINHAS = {
 };
 
 const defs = Object.keys(PECAS).map(k => `<g id="c-${k}">${PECAS[k]}${LINHAS[k] ? `<path class="lin" d="${LINHAS[k]}"/>` : ''}</g>`).join('\n');
-module.exports = { corpo, defs, T, g, em, aco, estofado, disco, halter, rolo, chao, add };
+module.exports = { corpo, corpoFrente, juntas, defs, T, g, em, aco, estofado, disco, halter, rolo, chao, add };

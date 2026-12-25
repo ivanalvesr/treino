@@ -624,4 +624,14 @@ function rope(p, anchor) {      // corda: duas pontas
 }
 function wheel(p) { return circ(p, 13) + circ(p, 3); }
 
+/* os demais movimentos ficam em movimentos.js */
+const MOV = require('./movimentos.js');
+EX.forEach(e => { if (MOV[e.id]) e.anim = MOV[e.id]; });
+/* mesma polia da puxada frontal, com o triangulo no lugar da barra */
+const frontal = EX.find(e => e.id === 'ex-puxada-frontal').anim;
+EX.find(e => e.id === 'ex-puxada-neutra').anim = Object.assign({}, frontal, { eq: s => {
+  const q = frontal.eq(s);
+  return Object.assign({}, q, { meio: A.aco(`M96 29L${F.n(s.hand[0])} ${F.n(s.hand[1]-10)}`, 2) + A.em(s.hand, A.aco('M0 -10L-8 3H8Z', 4)) });
+} });
+
 module.exports = EX;
