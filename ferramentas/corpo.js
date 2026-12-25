@@ -44,35 +44,42 @@ const PECAS = {
   quadriceps: forma([[8,-11.4],[18,-12],[30,-9.6],[40,-6.6],[41,-2],[32,0],[20,-1],[10,-4]]),
   gluteo: forma([[3,-9.8],[-4,-12.2],[-10,-7.6],[-10,-1],[-3,-2],[3,-5]]),
   biceps: forma([[4,-6.8],[12,-7.6],[20,-6.6],[26,-4.2],[24,-0.5],[14,0.8],[6,-1.5]]),
+  isquios: forma([[8,10.4],[18,9.9],[30,8],[40,5.8],[41,2],[30,2],[18,3],[9,5]]),
+  panturrilha: forma([[3,7],[12,9.4],[20,8],[28,5],[24,2],[12,1.5],[4,3]]),
+  lombar: forma([[5,-9],[13,-7.3],[22,-9],[27,-9],[24,-4],[12,-3],[6,-4]]),
   flexores: forma([[1,-4.6],[8,-5.6],[16,-4.4],[20,-2],[12,0],[3,-0.5]]),
   deltoidepost: forma([[-5,3],[0,6.4],[8,7],[12,5],[6,1.5],[-1,-0.5]]),
   costas: forma([[12,-7],[22,-9.5],[34,-12.4],[42,-11],[41,-4],[32,0],[22,-2],[14,-4]])
 };
 /* em que osso cada musculo fica preso e depois de qual parte e pintado */
-const ONDE = { quadriceps: 'coxa', gluteo: 'quadril', biceps: 'braco', flexores: 'antebraco', deltoidepost: 'braco', costas: 'tronco' };
+const ONDE = { quadriceps: 'coxa', gluteo: 'quadril', isquios: 'coxa', panturrilha: 'perna', lombar: 'tronco', biceps: 'braco', flexores: 'antebraco', deltoidepost: 'braco', costas: 'tronco' };
 
-const T = (p, a) => `translate(${n(p[0])} ${n(p[1])})rotate(${n(a)})`;
+/* face -1 espelha as pecas (de brucos, por exemplo) */
+const T = (p, a, face) => `translate(${n(p[0])} ${n(p[1])})rotate(${n(a)})${face < 0 ? 'scale(1 -1)' : ''}`;
 const usa = (id, tr, cls) => `<use href="#c-${id}" class="${cls}" transform="${tr}"/>`;
 
 /* p = pose; mus = {forte:[...], leve:[...]}; eq = {atras, meio, frente} */
-function corpo(p, mus, eq) {
+function corpo(p, mus, eq, face) {
   const s = F.skel(p), pe = p.foot || 0, LONGE = [5, -3];
+  const T = (o, a) => module.exports.T(o, a, face);
   const tr = {
     tronco: T(s.hip, p.torso), quadril: T(s.hip, p.torso), cabeca: T(s.shoulder, s.headA),
     coxa: T(s.hip, p.femur), perna: T(s.knee, p.shin), pe: T(s.ankle, pe),
     braco: T(s.shoulder, p.arm), antebraco: T(s.elbow, p.fore)
   };
+  /* o lado de tras acompanha o da frente, a nao ser que a pose diga outra coisa */
+  const tr2 = s.knee2 ? Object.assign({}, tr, { coxa: T(s.hip, p.femur2), perna: T(s.knee2, p.shin2), pe: T(s.ankle2, p.foot2 || 0) }) : tr;
   const pinta = osso => ['leve', 'forte'].map(f => ((mus && mus[f]) || []).filter(m => ONDE[m] === osso)
     .map(m => usa(m, tr[osso], f === 'forte' ? 'mus' : 'mus2')).join('')).join('');
-  const perna = cls => usa('pe', tr.pe, cls === 'cont' ? cls : cls + ' tenis') + usa('perna', tr.perna, cls) + usa('coxa', tr.coxa, cls);
+  const perna = (cls, t = tr) => usa('pe', t.pe, cls === 'cont' ? cls : cls + ' tenis') + usa('perna', t.perna, cls) + usa('coxa', t.coxa, cls);
   const braco = cls => usa('braco', tr.braco, cls) + usa('antebraco', tr.antebraco, cls);
   const longe = x => `<g transform="translate(${LONGE[0]} ${LONGE[1]})">${x}</g>`;
 
   return (eq.atras || '')
-    + longe(perna('longe') + braco('longe'))
+    + longe(perna('longe', tr2) + braco('longe'))
     + usa('cabeca', tr.cabeca, 'pele') + usa('tronco', tr.tronco, 'cont') + usa('tronco', tr.tronco, 'pele')
     + usa('bermuda', tr.tronco, 'roupa') + pinta('tronco')
-    + perna('cont') + perna('pele') + usa('bermudacoxa', tr.coxa, 'roupa') + pinta('coxa') + pinta('quadril')
+    + perna('cont') + perna('pele') + usa('bermudacoxa', tr.coxa, 'roupa') + pinta('coxa') + pinta('perna') + pinta('quadril')
     + (eq.meio || '')
     + braco('cont') + braco('pele') + pinta('braco') + pinta('antebraco')
     + (eq.frente || '');
@@ -83,6 +90,9 @@ const g = (tr, x) => `<g transform="${tr}">${x}</g>`;
 const aco = (d, w) => `<path class="aco" d="${d}"${w ? ` stroke-width="${w}"` : ''}/>`;
 const estofado = (x, y, w, h) => `<rect class="estof" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`;
 const disco = r => `<circle class="disco" r="${r}"/><circle class="aro" r="${n(r * 0.62)}"/><circle class="eixo" r="2.6"/>`;
+/* halter visto de lado, preso na mao */
+const halter = '<path class="aco" d="M-8 0H8" stroke-width="4"/><rect class="disco" x="-15" y="-7" width="8" height="14" rx="2"/><rect class="disco" x="7" y="-7" width="8" height="14" rx="2"/>';
+const rolo = '<circle class="estof" r="6"/>';
 const em = (p, x) => g(`translate(${n(p[0])} ${n(p[1])})`, x);
 const chao = aco('M14 184H186', 3);
 
@@ -104,4 +114,4 @@ const LINHAS = {
 };
 
 const defs = Object.keys(PECAS).map(k => `<g id="c-${k}">${PECAS[k]}${LINHAS[k] ? `<path class="lin" d="${LINHAS[k]}"/>` : ''}</g>`).join('\n');
-module.exports = { corpo, defs, T, g, em, aco, estofado, disco, chao, add };
+module.exports = { corpo, defs, T, g, em, aco, estofado, disco, halter, rolo, chao, add };

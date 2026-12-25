@@ -6,7 +6,13 @@
 
    Campo "anim" em exercicios.js (e o que liga a animacao):
      ini, fim : ajustes sobre as poses paradas, so para a animacao
-     pe       : [x,y] tornozelo fixo — a perna e resolvida pela posicao do pe
+     pe, pe2  : [x,y] tornozelo fixo (ou [[x,y],[x,y]] de ini a fim) — a perna
+                e resolvida pela posicao do pe; pe2 = perna de tras
+     ponta    : [x,y] ponta do pe fixa, com o calcanhar girando por "foot";
+                com sobe:true o corpo inteiro sobe junto
+     pesolto  : angulo do pe em relacao a canela (0 = pe a 90 graus); pesolto2
+     maoEm    : (s, p) => [x,y] onde a mao segura; ladoMao -1 troca o cotovelo
+     face     : -1 = de brucos
      mao      : true — a mao anda em linha reta e o cotovelo acompanha
      mus      : {forte:[...], leve:[...]} musculos (nomes em ONDE, no corpo.js)
      fundo    : aparelho parado (SVG), atras de tudo
@@ -35,13 +41,27 @@ function doisOssos(A, B, l1, l2, lado) {
   const a1 = F.ang(A, B) + lado * Math.acos(c) / RAD;
   return [a1, F.ang(F.add(A, F.mul(F.dir(a1), l1)), B)];
 }
+const entre = (P, t) => Array.isArray(P[0]) ? [mix(P[0][0], P[1][0], t), mix(P[0][1], P[1][1], t)] : P;
+/* perna quase reta numa das poses: quem diz o lado e a outra */
+const dobraPerna = (a, b, f, c) => Math.abs(Math.sin((b[c] - b[f]) * RAD)) > 0.2 ? dobra(b[f], b[c]) : dobra(a[f], a[c]);
 /* para que lado a articulacao dobra na pose */
 const dobra = (a1, a2) => Math.sin((a2 - a1) * RAD) < 0 ? 1 : -1;
 
 function pose(e, t) {
   const c = e.anim, a = Object.assign({}, e.ini, c.ini), b = Object.assign({}, e.fim, c.fim);
   const p = mistura(a, b, t);
-  if (c.pe) [p.femur, p.shin] = doisOssos(p.hip, c.pe, F.L.femur, F.L.shin, dobra(b.femur, b.shin));
+  let pe = c.pe && entre(c.pe, t);
+  if (c.ponta) {
+    const x = F.dir(p.foot), y = F.dir(p.foot + 90);
+    pe = F.sub(c.ponta, F.add(F.mul(x, 13), F.mul(y, 9)));
+    if (c.sobe) { p.hip = F.sub(pe, F.add(F.mul(F.dir(p.femur), F.L.femur), F.mul(F.dir(p.shin), F.L.shin))); pe = null; }
+  }
+  if (pe) [p.femur, p.shin] = doisOssos(p.hip, pe, F.L.femur, F.L.shin, dobraPerna(a, b, 'femur', 'shin'));
+  if (c.pe2) [p.femur2, p.shin2] = doisOssos(p.hip, entre(c.pe2, t), F.L.femur, F.L.shin, dobraPerna(a, b, 'femur2', 'shin2'));
+  const f = c.face || 1;
+  if (c.pesolto !== undefined) p.foot = p.shin - (90 - c.pesolto) * f;
+  if (c.pesolto2 !== undefined) p.foot2 = p.shin2 - (90 - c.pesolto2) * f;
+  if (c.maoEm) { const s = F.skel(p); [p.arm, p.fore] = doisOssos(s.shoulder, c.maoEm(s, p), F.L.arm, F.L.fore, c.ladoMao || 1); }
   if (c.mao) {
     const ha = F.skel(a).hand, hb = F.skel(b).hand;
     [p.arm, p.fore] = doisOssos(F.skel(p).shoulder, [mix(ha[0], hb[0], t), mix(ha[1], hb[1], t)], F.L.arm, F.L.fore, dobra(b.arm, b.fore));
@@ -50,7 +70,7 @@ function pose(e, t) {
 }
 /* evita que um angulo pule de 180 para -180 e a peca de uma volta inteira */
 function continuo(ps) {
-  for (let i = 1; i < ps.length; i++) ['femur', 'shin', 'arm', 'fore', 'torso', 'head'].forEach(k => {
+  for (let i = 1; i < ps.length; i++) ['femur', 'shin', 'foot', 'femur2', 'shin2', 'foot2', 'arm', 'fore', 'torso', 'head'].filter(k => ps[i][k] !== undefined).forEach(k => {
     while (ps[i][k] - ps[i - 1][k] > 180) ps[i][k] -= 360;
     while (ps[i][k] - ps[i - 1][k] < -180) ps[i][k] += 360;
   });
@@ -60,7 +80,7 @@ function continuo(ps) {
 module.exports = function anima(e) {
   const c = e.anim, ps = [];
   for (let i = 0; i < QUADROS; i++) ps.push(pose(e, i / (QUADROS - 1)));
-  const qs = continuo(ps).map(p => (c.fundo || '') + C.corpo(p, c.mus, c.eq ? c.eq(F.skel(p), p) : {}));
+  const qs = continuo(ps).map(p => (c.fundo || '') + C.corpo(p, c.mus, c.eq ? c.eq(F.skel(p), p) : {}, c.face));
   const nums = qs.map(q => q.match(NUM).map(Number));
   if (nums.some(x => x.length !== nums[0].length)) throw new Error('quadros com formatos diferentes: ' + e.id);
   const muda = nums[0].map((v, i) => nums.some(x => x[i] !== v));
