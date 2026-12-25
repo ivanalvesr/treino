@@ -129,6 +129,10 @@ amamentação e menor de 18 não recebem quantidade; pressão, coração ou sint
 esforço bloqueiam a cafeína. É dado de saúde, com as regras da anamnese. A IA só
 comenta: a dose vem sempre do app e `regras.js` corta frase da IA com quantidade.
 
+**Peso e medidas** (`tw1:med:<nome>`, aba Medidas da Evolução): um registro por dia, com as
+regras da anamnese (dado de saúde, fora da cópia automática). Sem cor de bom ou ruim: subir
+ou descer depende do objetivo. Salvar o peso de hoje atualiza o peso dos suplementos.
+
 **Fase de adaptação** (`tw1:adap:<nome>`): 3 semanas com no máximo 2 séries por
 exercício, só na tela (`treinosComTrocas()`); o programa não muda. Oferecida no Início a
 quem está começando; liga e desliga em Dias de treino.

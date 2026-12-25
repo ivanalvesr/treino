@@ -132,6 +132,14 @@ main{padding:12px 10px 0}
 .dias7 button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--sobre-accent)}
 .sup2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .sup2 .campo{margin:12px 0 0}
+.med3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.med3 .campo{margin:12px 0 0}
+.medaviso{margin:10px 0 0;font-size:15px;color:var(--fg)}
+.medaviso:empty{display:none}
+.medl{display:flex;align-items:center;gap:8px;min-height:56px;margin:0 2px;padding:6px 0 6px 10px;border-top:1px solid var(--line);font-size:15px;line-height:1.4;color:var(--fg2)}
+.medl span{flex:1;min-width:0}
+.medl b{display:block;color:var(--fg)}
+.medl button{flex:none;width:var(--tap);height:var(--tap);padding:0;background:transparent;border:0;color:var(--fg2);font-size:24px;cursor:pointer}
 .supl{display:flex;align-items:center;gap:8px;min-height:56px;border-top:1px solid var(--line)}
 .supl:first-of-type{margin-top:8px}
 .supl>span{flex:1;min-width:0;font-size:16px;line-height:1.25}
@@ -1764,6 +1772,7 @@ function setsOf(wk, name){ for(var i=0;i<wk.ex.length;i++){ if(wk.ex[i][1]===nam
      tw1:s:<nome>:AAAA-MM-DD:TREINO   uma sessão
      tw1:anam:<nome>                  respostas da anamnese (dados de saúde)
      tw1:sup:<nome>                   suplementos (dados de saúde)
+     tw1:med:<nome>                   peso e medidas (dados de saúde)
    valor da sessão: { d:data, w:treino, t:timestamp, i:início, f:última série concluída (i e f podem faltar),
             e:{ "Nome do exercício":[{l:carga, r:reps, c:feito}, ...] } }
    <nome> vai codificado (encodeURIComponent) para nunca conflitar com ":".
@@ -2050,6 +2059,7 @@ function supKey(nome){ return PREFIX+"sup:"+encodeURIComponent(nome === undefine
 function lerSup(){
   var s = lerObj(supKey()), r = respostas() || {};
   /* o que a anamnese já sabe vem preenchido */
+  if(!s.kg){ var md = lerMed(), dp = diasMed(md, "peso"); if(dp.length) s.kg = fmtKg(md.m[dp[dp.length-1]].peso); }
   if(!s.kg && r.peso) s.kg = String(r.peso);
   if(!s.cm && r.altura) s.cm = String(r.altura);
   if(!s.risco && marcou(r,"idade","m18")) s.risco = "m18";
@@ -2267,6 +2277,7 @@ function delPerfil(nome){
   LS.del(notaKey(nome));
   LS.del(descKey(nome));
   LS.del(supKey(nome));
+  LS.del(medKey(nome));
   LS.del(adapKey(nome));
   LS.del(iaKey(nome));
   LS.del(PREFIX+"prog:"+encodeURIComponent(nome));
@@ -2324,7 +2335,7 @@ function lerBackup(){
 function fazerBackup(motivo){
   var atual = coletarDados(), b = lerBackup();
   /* respostas de saúde ficam fora: apagar o perfil tem que apagar de verdade */
-  Object.keys(atual).forEach(function(k){ if(k.indexOf(PREFIX+"anam:") === 0 || k.indexOf(PREFIX+"ia:") === 0 || k.indexOf(PREFIX+"sup:") === 0) delete atual[k]; });
+  Object.keys(atual).forEach(function(k){ if(k.indexOf(PREFIX+"anam:") === 0 || k.indexOf(PREFIX+"ia:") === 0 || k.indexOf(PREFIX+"sup:") === 0 || k.indexOf(PREFIX+"med:") === 0) delete atual[k]; });
   if(b && contarSessoes(atual) < contarSessoes(b.dados)) return false;
   LS.set(PREFIX+"backup", JSON.stringify({ t:Date.now(), v:SCHEMA, motivo:motivo||"", dados:atual }));
   return true;
@@ -2421,6 +2432,13 @@ function importarJSON(texto){
       var minhas = lerObj(k), outras; try{ outras = JSON.parse(obj.dados[k]) || {}; }catch(e){ return; }
       Object.keys(outras).forEach(function(x){ if(outras[x] && !((minhas[x]||{}).t >= outras[x].t)) minhas[x] = outras[x]; });
       LS.set(k, JSON.stringify(minhas));
+      return;
+    }
+    if(k.indexOf(PREFIX+"med:") === 0){                  /* medidas: une por dia, fica a mais recente */
+      var meus = lerObj(k), vindos; try{ vindos = (JSON.parse(obj.dados[k]) || {}).m || {}; }catch(e){ return; }
+      meus.m = meus.m || {};
+      Object.keys(vindos).forEach(function(d){ if(vindos[d] && !((meus.m[d]||{}).t >= vindos[d].t)) meus.m[d] = vindos[d]; });
+      LS.set(k, JSON.stringify(meus));
       return;
     }
     if(k === PREFIX+"perfis"){                        /* une as listas de nomes */
@@ -3460,18 +3478,19 @@ function evolucaoPorGrupo(){
   return linha;
 }
 /* mini-gráfico de linha, SVG inline: eixo do tempo em dias, zero tracejado */
-function grafico(pontos){
+/* solto: escala só pelos valores, sem a linha do zero (peso e medidas) */
+function grafico(pontos, solto){
   if(pontos.length < 2) return "";
   var W = 320, H = 72, ML = 4, MR = 4, MT = 9, MB = 9;
   var x0 = pontos[0].x, xn = pontos[pontos.length-1].x, span = Math.max(1, xn - x0);
-  var vals = pontos.map(function(p){ return p.y; }).concat([0]);
+  var vals = pontos.map(function(p){ return p.y; }).concat(solto ? [] : [0]), menor = solto ? 2 : 5;
   var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
-  if(max - min < 5) max = min + 5;
+  if(max - min < menor){ if(solto) min -= (menor - max + min)/2; max = min + menor; }
   var px = function(x){ return Math.round((ML + (x - x0)/span*(W - ML - MR))*10)/10; };
   var py = function(y){ return Math.round((MT + (max - y)/(max - min)*(H - MT - MB))*10)/10; };
   var pts = pontos.map(function(p){ return px(p.x)+","+py(p.y); }).join(" ");
   return '<svg class="pgchart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+
-    '<line class="zero" x1="'+ML+'" y1="'+py(0)+'" x2="'+(W-MR)+'" y2="'+py(0)+'"/>'+
+    (solto ? '' : '<line class="zero" x1="'+ML+'" y1="'+py(0)+'" x2="'+(W-MR)+'" y2="'+py(0)+'"/>')+
     '<polyline class="linha" points="'+pts+'"/>'+
     pontos.map(function(p){ return '<circle cx="'+px(p.x)+'" cy="'+py(p.y)+'" r="3"/>'; }).join("")+
   '</svg>';
@@ -3554,15 +3573,73 @@ function renderProgresso(){
   renderTabs(); renderProgress();
   window.scrollTo(0,0);
 }
+/* ---------------------- peso e medidas ----------------------
+   tw1:med:<nome> = { m:{ "AAAA-MM-DD":{ t, peso, cintura, braco } } }, números; um registro por dia.
+   Dia apagado fica só com t, para um arquivo antigo não trazê-lo de volta. Dado de saúde. */
+var MEDIDAS = [["peso","Peso","kg",25,300],["cintura","Cintura","cm",40,200],["braco","Braço","cm",15,70]];
+function medKey(nome){ return PREFIX+"med:"+encodeURIComponent(nome === undefined ? state.perfil : nome); }
+function lerMed(){ var v = lerObj(medKey()); v.m = v.m || {}; return v; }
+function diasMed(v, id){ return Object.keys(v.m).filter(function(d){ return MEDIDAS.some(function(c){ return (!id || c[0] === id) && v.m[d][c[0]]; }); }).sort(); }
+function renderMedidas(aviso){
+  var v = lerMed(), dias = diasMed(v), hoje = v.m[state.date] || {}, r = respostas() || {};
+  var html = '<div class="sechead"><h1>Evolução</h1><div class="sub">'+plural(dias.length,"registro","registros")+'</div></div>'+abaHist()+
+    '<section class="ini"><h2>Medidas de hoje</h2><div class="rot">Preencha só o que você mediu.</div><div class="med3">'+MEDIDAS.map(function(c){
+      var ds = diasMed(v, c[0]), ult = ds.length ? v.m[ds[ds.length-1]][c[0]] : c[0] === "peso" ? numKg(r.peso) : null;
+      return '<label class="campo">'+c[1]+'<span class="fld"><input type="text" inputmode="decimal" enterkeyhint="done" data-med="'+c[0]+'" value="'+(hoje[c[0]] ? fmtKg(hoje[c[0]]) : "")+'" placeholder="'+(ult ? fmtKg(ult) : "")+'"><span class="u">'+c[2]+'</span></span></label>';
+    }).join("")+'</div><p class="medaviso" id="medaviso" role="status">'+(aviso || "")+'</p>'+
+    '<div class="acoes"><button class="btn cheio" data-medac="salvar">Salvar</button></div></section>';
+  MEDIDAS.forEach(function(c){
+    var ds = diasMed(v, c[0]); if(!ds.length) return;
+    var a = v.m[ds[0]][c[0]], b = v.m[ds[ds.length-1]][c[0]], dif = Math.round((b - a)*10)/10;
+    html += '<div class="pgitem"><div class="pgtop"><b>'+c[1]+'</b><span class="pgdelta flat">'+fmtKg(b)+' '+c[2]+'</span></div>'+
+      (ds.length < 2 ? '<div class="pgsub">Registre em outro dia para ver o gráfico.</div>' :
+        '<div class="pgsub">'+(dif ? (dif > 0 ? '+' : '−')+fmtKg(Math.abs(dif))+' '+c[2] : 'Sem mudança')+' desde '+brDate(ds[0], true)+'</div>'+
+        grafico(ds.map(function(d){ return { x:diasEntre(ds[0], d), y:v.m[d][c[0]] }; }), true)+
+        '<div class="pgeixo"><span>'+brDate(ds[0])+'</span><span>'+brDate(ds[ds.length-1])+'</span></div>')+'</div>';
+  });
+  if(dias.length) html += '<div class="pgsec">Registros</div>'+dias.slice().reverse().map(function(d){
+    return '<div class="medl"><span><b>'+brDate(d, true)+'</b>'+MEDIDAS.filter(function(c){ return v.m[d][c[0]]; }).map(function(c){ return c[1]+' '+fmtKg(v.m[d][c[0]])+' '+c[2]; }).join(' &middot; ')+'</span>'+
+      '<button data-medac="apagar" data-d="'+d+'" aria-label="Apagar registro de '+brDate(d, true)+'">&times;</button></div>'; }).join("");
+  html += '<div class="pgnota">Uma vez por semana basta. Meça sempre do mesmo jeito: de manhã, antes de comer, fita na altura do umbigo e braço relaxado. O peso varia de um dia para o outro; olhe a tendência.</div>'+
+    '<div class="pgnota">Fica só neste aparelho e no arquivo que você salvar em Sessões.</div>';
+  viewEl.innerHTML = html;
+  renderTabs(); renderProgress();
+}
+function acaoMedidas(t){
+  var v = lerMed(), d = t.getAttribute("data-d");
+  if(d){
+    if(!confirm("Apagar o registro de "+brDate(d, true)+"?")) return;
+    v.m[d] = { t:Date.now() };
+    LS.set(medKey(), JSON.stringify(v));
+    return renderMedidas("Registro apagado.");
+  }
+  var novo = { t:Date.now() }, erro = "";
+  MEDIDAS.forEach(function(c){
+    var el = viewEl.querySelector('[data-med="'+c[0]+'"]'), txt = el.value.trim(), n = numKg(txt);
+    if(!txt) return;
+    if(!/^\d+([.,]\d+)?$/.test(txt) || n < c[3] || n > c[4]){ erro = erro || c[1]+": use um número entre "+c[3]+" e "+c[4]+"."; return; }
+    novo[c[0]] = Math.round(n*10)/10;
+  });
+  if(!erro && Object.keys(novo).length < 2 && diasMed(v).indexOf(state.date) < 0) erro = "Preencha ao menos uma medida.";
+  if(erro){ document.getElementById("medaviso").textContent = erro; return; }
+  v.m[state.date] = novo;
+  LS.set(medKey(), JSON.stringify(v));
+  var usou = "", s = lerObj(supKey()), ds = diasMed(v, "peso");
+  /* quem já calculou os suplementos passa a ter a conta pelo peso novo */
+  if(novo.peso && s.kg && ds[ds.length-1] === state.date && numKg(s.kg) !== novo.peso){ s.kg = fmtKg(novo.peso); gravarSup(s); usou = " A conta dos suplementos já usa este peso."; }
+  renderMedidas("Salvo."+usou);
+}
 function abaHist(){
   return '<div class="seg">'+
-    '<button data-hab="sessoes" class="'+(state.histAba !== "progresso" ? "on" : "")+'">Sessões</button>'+
-    '<button data-hab="progresso" class="'+(state.histAba === "progresso" ? "on" : "")+'">Progressão</button></div>';
+    '<button data-hab="sessoes" class="'+(state.histAba === "sessoes" ? "on" : "")+'">Sessões</button>'+
+    '<button data-hab="progresso" class="'+(state.histAba === "progresso" ? "on" : "")+'">Progressão</button>'+
+    '<button data-hab="medidas" class="'+(state.histAba === "medidas" ? "on" : "")+'">Medidas</button></div>';
 }
 
 function renderHist(){
   state.view = "HIST"; state.sess = null;
   if(state.histAba === "progresso") return renderProgresso();
+  if(state.histAba === "medidas") return renderMedidas();
   var list = allSess().filter(temDado);
   var html = '<div class="sechead"><h1>Evolução</h1><div class="sub">'+plural(list.length,"sessão","sessões")+'</div></div>'+abaHist();
   if(!list.length){
@@ -3781,9 +3858,10 @@ function go(id){
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
+  if(t.hasAttribute("data-medac")) return acaoMedidas(t);
   if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); return renderHist(); }
 
   if(t.id === "exportar") return exportarJSON();
