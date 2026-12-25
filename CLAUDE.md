@@ -27,10 +27,19 @@ figura humana é `ferramentas/figura.js`. Depois de editar:
 
     node ferramentas/build.js
 
-Isso regenera os `<symbol>`, o mapa `ILLU` dentro do `index.html` e a folha de
+**Movimento**: exercício com o campo `anim` em `exercicios.js` se move em
+qualquer tamanho, enquanto está visível na tela; `ferramentas/anima.js` explica as opções. O corpo é montado com
+peças de `ferramentas/corpo.js`, guardadas uma vez no app. Conferir se os
+pés não deslizam e se o corpo acompanha o aparelho.
+
+O build regenera os `<symbol>`, os mapas `ANIM` e `ILLU` dentro do `index.html` e a folha de
 contato. Ícones do app: `node ferramentas/mkicons.js`. Página de demonstração
 com um mês de dados fictícios: `node ferramentas/mkexemplo.js` (fica em
 `ferramentas/`, não commitar).
+
+**Biblioteca de exercícios** (ícone de halter): lista tudo que está no `ILLU`,
+um card por desenho. Exercício desenhado que não está em nenhum programa
+precisa de grupamento em `GRUPO_FORA`, no bloco de dados.
 
 ## Decisões que não dá para inferir do código
 

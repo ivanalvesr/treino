@@ -2,6 +2,8 @@
 const fs = require('fs');
 const F = require('./figura.js');
 const EX = require('./exercicios.js');
+const anima = require('./anima.js');
+const CORPO = require('./corpo.js');
 
 const IDX = require('path').join(__dirname, '..', 'index.html');
 
@@ -39,12 +41,19 @@ const ini = html.indexOf('<svg id="illu-lib"');
 const abre = html.indexOf('>', ini) + 1;
 const fecha = html.indexOf('\n</svg>', abre);
 if (ini < 0 || fecha < 0) throw new Error('biblioteca nao localizada no index.html');
-html = html.slice(0, abre) + '\n' + symbols + html.slice(fecha + 1);
+html = html.slice(0, abre) + '\n' + symbols + '\n<!-- pecas do corpo usadas nas animacoes -->\n' + CORPO.defs + html.slice(fecha);
 
 const mi = html.indexOf('var ILLU = {');
 const mf = html.indexOf('};', mi) + 2;
 if (mi < 0) throw new Error('mapa ILLU nao localizado');
 html = html.slice(0, mi) + mapa + html.slice(mf);
+
+/* ---- movimento (exercicios com campo "anim") ---- */
+const comAnim = EX.filter(e => e.anim);
+const anim = 'var ANIM = {\n' + comAnim.map(e => '  ' + JSON.stringify(e.id) + ':' + JSON.stringify(anima(e))).join(',\n') + '\n};';
+const ai = html.indexOf('var ANIM = {');
+if (ai < 0) throw new Error('mapa ANIM nao localizado');
+html = html.slice(0, ai) + anim + html.slice(html.indexOf('\n};', ai) + 3);
 
 fs.writeFileSync(IDX, html);
 
@@ -81,4 +90,4 @@ h2{font-size:15px;color:var(--fg2);margin:26px 0 10px;border-bottom:1px solid va
 </body></html>`;
 
 fs.writeFileSync(require('path').join(__dirname, '..', 'teste-ilustracoes.html'), sheet);
-console.log('symbols:', EX.length, '| nomes mapeados:', pares.length, '| index.html e folha de contato atualizados');
+console.log('symbols:', EX.length, '| nomes mapeados:', pares.length, '| animados:', comAnim.length, '| index.html e folha de contato atualizados');

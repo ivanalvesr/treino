@@ -50,12 +50,13 @@ button,input{font-family:inherit;font-size:16px}
 #head .d{font-size:14px;color:var(--fg2)}
 #tabs{display:flex;gap:6px;padding:0 8px 8px}
 .tab{
-  flex:1 1 0;min-width:52px;min-height:var(--tap);
+  flex:1 1 0;min-width:var(--tap);padding:0;min-height:var(--tap);
   background:var(--card);color:var(--fg);border:1px solid var(--line);
   border-radius:10px;font-weight:700;font-size:16px;cursor:pointer;
 }
 .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#06121f}
-.tab.hist{flex:0 0 var(--tap);font-size:18px}
+.tab.hist{flex:0 0 var(--tap);min-width:0;padding:0;font-size:18px}
+.tab.hist svg{display:block;width:22px;height:22px;margin:auto}
 #progwrap{height:6px;background:#000}
 #progfill{height:100%;width:0;background:var(--done);transition:width .15s linear}
 
@@ -95,6 +96,19 @@ main{padding:12px 10px 0}
 .illu svg{width:88px;height:88px;flex:0 0 88px;color:var(--fg2)}
 .illu[data-open="1"]{flex-direction:column;align-items:center;gap:4px}
 .illu[data-open="1"] svg{width:min(240px,70vw);height:min(240px,70vw);flex:0 0 auto;color:var(--fg)}
+
+/* desenhos com movimento: corpo, músculos (principal e auxiliar) e aparelhos */
+.pele{fill:#e6ebf1} .longe{fill:#8f9bab} .roupa{fill:#4d596b} .tenis{fill:#aab5c3} .longe.tenis{fill:#6d7888}
+.somb{fill:#000;fill-opacity:.13}
+.lin{fill:none;stroke:#1a1e25;stroke-opacity:.42;stroke-width:.9;stroke-linecap:round}
+.mus{fill:#ff6a3d} .mus2{fill:#ffb08f}
+.cont{fill:var(--card);stroke:var(--card);stroke-width:3.5}   /* separa as partes de mesma cor */
+.aco{fill:none;stroke:#7d8a9c;stroke-linecap:round;stroke-linejoin:round}
+.estof{fill:#3d4a5e;stroke:#66758b;stroke-width:1.2}
+.disco{fill:#2c3542;stroke:#8895a7;stroke-width:2} .aro{fill:none;stroke:#566376;stroke-width:1.5} .eixo{fill:#b8c3d1}
+.legm{display:none;gap:14px;font-size:13px;color:var(--fg2)}
+.legm i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+[aria-expanded="true"]>.legm{display:flex}
 
 /* séries */
 .sets{padding:4px 8px 10px}
@@ -172,6 +186,22 @@ main{padding:12px 10px 0}
 .pgitem.up .pgchart .linha{stroke:var(--done)} .pgitem.up .pgchart circle{fill:var(--done)}
 .pgitem.down .pgchart .linha{stroke:var(--danger)} .pgitem.down .pgchart circle{fill:var(--danger)}
 .pgeixo{display:flex;justify-content:space-between;font-size:12px;color:var(--fg2);margin-top:2px}
+
+/* biblioteca de exercícios */
+.bibf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 2px 12px}
+.bibf input,.bibf select{width:100%;min-width:0;min-height:var(--tap);padding:0 8px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:16px}
+.bibf input{grid-column:1/-1;background:var(--bg)}
+.bibf input:focus,.bibf select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.bibgrid{display:grid;grid-auto-flow:dense;grid-template-columns:1fr 1fr;gap:8px;margin:0 2px 16px}
+.bibi{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:10px 8px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);font-size:15px;line-height:1.25;text-align:center;cursor:pointer}
+.bibi svg{width:min(120px,100%);height:120px;color:var(--fg2)}
+.bibi b{overflow-wrap:anywhere}
+.bibi .cmeta{justify-content:center;margin-top:0}
+.bibd{display:none;font-size:14px;line-height:1.5;color:var(--fg2)}
+.bibd .ult{color:var(--amber);font-weight:600}
+.bibi[aria-expanded="true"]{grid-column:1/-1;border-color:var(--accent)}
+.bibi[aria-expanded="true"] svg{width:min(240px,70vw);height:min(240px,70vw);color:var(--fg)}
+.bibi[aria-expanded="true"] .bibd{display:block}
 
 /* cópia de segurança */
 .backup{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 10px 12px;margin:14px 2px 0}
@@ -601,6 +631,23 @@ main{padding:12px 10px 0}
   <g><g fill="currentColor" stroke="none"><path d="M96.1 136.2Q85.8 119.7 67.8 102.4Q73 89.5 86.4 87.9Q100 108.6 112.7 123.2Q107.7 134.7 96.1 136.2Z"/><path d="M81.7 91L76 85.4L67.1 93.4L72.1 99.7Z"/><circle cx="76.9" cy="95.3" r="6.5"/><circle cx="71.6" cy="89.4" r="6"/><g transform="translate(65.5 82.7) rotate(-42)"><ellipse rx="9.5" ry="11"/></g><path d="M104 119L62 122L62 138L104 141Z"/><circle cx="104" cy="130" r="11"/><circle cx="62" cy="130" r="8"/><path d="M54 129.3L53 169.4L64 170.3L70 130.7Z"/><circle cx="62" cy="130" r="8"/><circle cx="58.5" cy="169.8" r="5.5"/><path d="M53.5 178.8L71.5 177.3L71.5 170.3L53.5 168.8Z"/><circle cx="53.5" cy="173.8" r="5"/><circle cx="71.5" cy="173.8" r="3.5"/><path d="M73.2 88.8L49.7 104.1L55.7 114.5L80.7 101.8Z"/><circle cx="76.9" cy="95.3" r="7.5"/><circle cx="52.7" cy="109.3" r="6"/><path d="M50.6 115L75.6 122.4L78.6 114L54.7 103.7Z"/><circle cx="52.7" cy="109.3" r="6"/><circle cx="77.1" cy="118.2" r="4.5"/><circle cx="77.1" cy="118.2" r="5"/></g><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(73 110) rotate(-38)"><rect x="-6" y="-15" width="12" height="30" rx="5"/></g><line x1="134" y1="124" x2="77" y2="113"/></g></g>
   <g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M66 52Q44 66 44 96"/><path d="M38 85L44 96L50 85"/></g>
 </symbol>
+
+<!-- pecas do corpo usadas nas animacoes -->
+<g id="c-coxa"><path d="M-6 -9C-3.2 -10.7 2 -11.4 6 -12C10 -12.6 14 -12.8 18 -12.5C22 -12.2 26.3 -10.8 30 -10C33.7 -9.2 37.3 -8.5 40 -7.5C42.7 -6.5 45 -5.9 46 -4C47 -2.1 47 2.2 46 4C45 5.8 43 6.2 40 7C37 7.8 32.3 8.3 28 9C23.7 9.7 18.7 10.6 14 11C9.3 11.4 3.8 12.3 0 11.5C-3.8 10.7 -7.2 8.3 -9 6C-10.8 3.8 -11.5 0.5 -11 -2C-10.5 -4.5 -8.8 -7.3 -6 -9Z"/><path class="somb" d="M4 11C3.7 11.9 10 11 14 10.6C18 10.2 23.7 9.3 28 8.6C32.3 7.9 39.7 7.3 40 6.6C40.3 5.9 34 4.7 30 4.5C26 4.3 20.3 4.4 16 5.5C11.7 6.6 4.3 10.2 4 11Z"/><path class="lin" d="M20 -5C27 -6 34 -4 40 -1M30 -9C36 -7.5 40 -4 39 -1M20 4C28 3.5 35 3 41 2.5M42 -5C45 -3 45 0 43 2"/></g>
+<g id="c-perna"><path d="M-5 -6C-3.7 -8.1 0.8 -7 4 -7C7.2 -7 10 -6.3 14 -6C18 -5.7 23.7 -5.3 28 -5C32.3 -4.7 37.3 -4.8 40 -4C42.7 -3.2 44 -1.3 44 0C44 1.3 42.3 3.2 40 4C37.7 4.8 33.3 4.3 30 5C26.7 5.8 23 7.7 20 8.5C17 9.3 14.7 10.1 12 10C9.3 9.9 6.7 8.8 4 8C1.3 7.3 -2.5 7.8 -4 5.5C-5.5 3.2 -6.3 -3.9 -5 -6Z"/><path class="somb" d="M4 7.4C4.3 8.4 9.3 9.3 12 9.4C14.7 9.5 17 8.8 20 8C23 7.2 30 5.4 30 4.6C30 3.8 23.3 3.2 20 3C16.7 2.8 12.7 2.8 10 3.5C7.3 4.2 3.7 6.4 4 7.4Z"/><path class="lin" d="M5 -3C14 -2.5 24 -2 34 -2M5 1.5C12 1.5 19 3 25 6.5M24 2.5C30 2 34 1.5 37 1"/></g>
+<g id="c-pe"><path d="M-7 -3C-5.5 -4.5 -2.2 -5.2 0 -5C2.2 -4.8 3.7 -3.2 6 -2C8.3 -0.8 12 0.8 14 2C16 3.2 17.3 3.9 18 5C18.7 6.1 20 7.8 18 8.5C16 9.2 10.2 8.9 6 9C1.8 9.1 -4.5 9.8 -7 9C-9.5 8.2 -9 6 -9 4C-9 2 -8.5 -1.5 -7 -3Z"/></g>
+<g id="c-braco"><path d="M-5 -6C-3.3 -7.6 0.2 -7.2 3 -7.5C5.8 -7.8 9.2 -8.1 12 -8C14.8 -7.9 17.5 -7.5 20 -7C22.5 -6.5 25.2 -5.8 27 -5C28.8 -4.2 30.3 -3.3 31 -2C31.7 -0.7 31.8 1.8 31 3C30.2 4.3 28.5 4.8 26 5.5C23.5 6.2 19.2 6.7 16 7C12.8 7.3 10 7.5 7 7.5C4 7.5 0.3 7.9 -2 7C-4.3 6.1 -6.5 4.2 -7 2C-7.5 -0.2 -6.7 -4.4 -5 -6Z"/><path class="somb" d="M5 7C6.3 7.6 12.5 6.9 16 6.6C19.5 6.3 25.7 5.7 26 5C26.3 4.3 21 2.8 18 2.5C15 2.2 10.2 2.3 8 3C5.8 3.8 3.7 6.4 5 7Z"/><path class="lin" d="M-1 -7C5 -4.5 10 -1.5 13 0C10 2 5 5 1 7M13 0C18 .4 23 .5 28 0M15 5.5C19 5 22 3.8 24 2"/></g>
+<g id="c-antebraco"><path d="M-4 -4.5C-2.5 -5.7 1.7 -5.7 4 -6C6.3 -6.2 7.7 -6.2 10 -6C12.3 -5.7 15.3 -5 18 -4.5C20.7 -4 24.3 -3.9 26 -3.2C27.7 -2.4 28 -1.1 28 0C28 1.1 28 2.5 26 3.2C24 4 19 4.1 16 4.5C13 4.9 10.7 5.4 8 5.5C5.3 5.6 2.2 5.8 0 5C-2.2 4.3 -4.3 2.6 -5 1C-5.7 -0.6 -5.5 -3.3 -4 -4.5Z"/><path d="M21 -4C22 -5.5 25.2 -5.7 27 -5.5C28.8 -5.3 31.2 -4.4 32 -3C32.8 -1.6 32.8 1.7 32 3C31.2 4.3 28.8 4.9 27 5C25.2 5.1 22 5 21 3.5C20 2 20 -2.5 21 -4Z"/><path class="lin" d="M2 1C8 0 14 -.5 21 -1M3 -3C8 -3.2 12 -2.8 17 -2M24 -3.5L24 3.5"/></g>
+<g id="c-tronco"><path d="M-7 6C-5.2 7.6 -3.2 9.1 0 9.5C3.2 9.9 8.3 8.6 12 8.5C15.7 8.4 18.7 8.3 22 9C25.3 9.8 29 12.3 32 13C35 13.7 37.5 13.8 40 13C42.5 12.2 45.3 9.8 47 8C48.7 6.2 49.7 4.3 50 2C50.3 -0.3 50.2 -3.7 49 -6C47.8 -8.2 45.5 -10.3 43 -11.5C40.5 -12.7 37.5 -13.2 34 -13C30.5 -12.7 25.7 -10.9 22 -10C18.3 -9.1 15 -7.5 12 -7.5C9 -7.5 6.7 -9.2 4 -10C1.3 -10.8 -1.7 -12.8 -4 -12.5C-6.3 -12.2 -8.8 -10.1 -10 -8C-11.2 -5.9 -11.5 -2.3 -11 0C-10.5 2.3 -8.8 4.4 -7 6Z"/><path class="somb" d="M30 11.5C30.3 10.8 28.7 7.8 29 6C29.3 4.3 32.2 1.3 32 1C31.8 0.7 28.8 2.5 28 4C27.2 5.5 26.7 8.8 27 10C27.3 11.3 29.7 12.2 30 11.5Z"/><path class="lin" d="M28.5 12C27 8 28 3 33 -1M9 5C16 4.2 22 4.6 28 6M13 4.6L13.5 8.5M18 4.4L18.5 8.5M23 4.8L23.6 9M23 2.5L27 0M19 1.5L23 -1M15 .5L19 -2M11 -6C18 -4 26 -2.5 38 -3M40 -10C42 -5 45 -1 49 1"/></g>
+<g id="c-cabeca"><path d="M0 -6C1.3 -7.8 5.7 -5.2 8 -5C10.3 -4.8 13 -6.7 14 -5C15 -3.3 15 3.4 14 5C13 6.6 10.3 4.3 8 4.5C5.7 4.7 1.3 7.8 0 6C-1.3 4.3 -1.3 -4.2 0 -6Z"/><path d="M28 0C28 2.2 27.3 5.5 26 7C24.7 8.6 21.5 8.7 20 9.3C18.5 9.9 18.2 10.9 17 10.8C15.8 10.8 14.4 9.5 13 9C11.6 8.5 9.3 9 8.5 8C7.7 7 7.8 5 8 3C8.3 1 9 -2 10 -4C11 -6 12.2 -8.1 14 -9C15.8 -9.9 19 -10 21 -9.5C23 -9 24.8 -7.6 26 -6C27.2 -4.4 28 -2.2 28 0Z"/><path class="roupa" d="M28.8 0C28.8 2.2 28 5.6 27 7C26 8.4 23.8 9.3 23 8.6C22.2 7.9 23 4.4 22 3C21 1.6 18.7 1.6 17 0C15.3 -1.6 12.3 -4.9 12 -6.5C11.7 -8.1 13.3 -9.2 15 -9.8C16.7 -10.4 20 -10.6 22 -10C24 -9.4 25.9 -7.7 27 -6C28.1 -4.3 28.8 -2.2 28.8 0Z"/><path class="lin" d="M2 -2.5C7 -.5 11 1.5 14 3"/></g>
+<g id="c-bermuda"><path d="M5 9.6C3.8 11.2 1 10.2 -1 9.6C-3 9 -5.3 7.6 -7 6C-8.7 4.4 -10.5 2.3 -11 0C-11.5 -2.3 -11.2 -5.9 -10 -8C-8.8 -10.1 -6.3 -12.3 -4 -12.6C-1.7 -12.9 2.3 -12.1 4 -10C5.7 -7.9 5.8 -3.3 6 0C6.2 3.3 6.2 8 5 9.6Z"/></g>
+<g id="c-bermudacoxa"><path d="M-6 -9.2C-3.2 -10.9 1.8 -11.7 6 -12.3C10.2 -12.9 16.7 -14.8 19 -12.8C21.3 -10.7 20.2 -3.9 20 0C19.8 3.9 20 8.9 18 10.8C16 12.7 11 11.4 8 11.6C5 11.8 2.8 12.7 0 11.8C-2.8 10.9 -7.2 8.3 -9 6C-10.8 3.7 -11.5 0.5 -11 -2C-10.5 -4.5 -8.8 -7.5 -6 -9.2Z"/></g>
+<g id="c-quadriceps"><path d="M8 -11.4C9.3 -12.7 14.3 -12.3 18 -12C21.7 -11.7 26.3 -10.5 30 -9.6C33.7 -8.7 38.2 -7.9 40 -6.6C41.8 -5.3 42.3 -3.1 41 -2C39.7 -0.9 35.5 -0.2 32 0C28.5 0.2 23.7 -0.3 20 -1C16.3 -1.7 12 -2.3 10 -4C8 -5.7 6.7 -10.1 8 -11.4Z"/><path class="lin" d="M10 -8C20 -8.6 30 -6.6 39 -4.4M22 -3.4C29 -3.4 35 -3.2 40 -3.6"/></g>
+<g id="c-gluteo"><path d="M3 -9.8C1.8 -11 -1.8 -12.6 -4 -12.2C-6.2 -11.8 -9 -9.5 -10 -7.6C-11 -5.7 -11.2 -1.9 -10 -1C-8.8 -0.1 -5.2 -1.3 -3 -2C-0.8 -2.7 2 -3.7 3 -5C4 -6.3 4.2 -8.6 3 -9.8Z"/><path class="lin" d="M1 -8C-4 -8 -7 -5 -8 -2"/></g>
+<g id="c-biceps"><path d="M4 -6.8C5 -7.8 9.3 -7.6 12 -7.6C14.7 -7.6 17.7 -7.2 20 -6.6C22.3 -6 25.3 -5.2 26 -4.2C26.7 -3.2 26 -1.3 24 -0.5C22 0.3 17 1 14 0.8C11 0.6 7.7 -0.2 6 -1.5C4.3 -2.8 3 -5.8 4 -6.8Z"/><path class="lin" d="M6 -4.4C13 -5 20 -4.4 25 -2.4"/></g>
+<g id="c-flexores"><path d="M1 -4.6C1.8 -5.4 5.5 -5.6 8 -5.6C10.5 -5.6 14 -5 16 -4.4C18 -3.8 20.7 -2.7 20 -2C19.3 -1.3 14.8 -0.2 12 0C9.2 0.3 4.8 0.3 3 -0.5C1.2 -1.3 0.2 -3.7 1 -4.6Z"/><path class="lin" d="M3 -2.6C8 -3.2 13 -2.6 18 -2"/></g>
+<g id="c-deltoidepost"><path d="M-5 3C-4.8 4.2 -2.2 5.7 0 6.4C2.2 7.1 6 7.2 8 7C10 6.8 12.3 5.9 12 5C11.7 4.1 8.2 2.4 6 1.5C3.8 0.6 0.8 -0.7 -1 -0.5C-2.8 -0.2 -5.2 1.9 -5 3Z"/><path class="lin" d="M-3 2.5C2 4 6 4.6 11 4.8"/></g>
+<g id="c-costas"><path d="M12 -7C13.3 -7.9 18.3 -8.6 22 -9.5C25.7 -10.4 30.7 -12.1 34 -12.4C37.3 -12.6 40.8 -12.4 42 -11C43.2 -9.6 42.7 -5.8 41 -4C39.3 -2.2 35.2 -0.3 32 0C28.8 0.3 25 -1.3 22 -2C19 -2.7 15.7 -3.2 14 -4C12.3 -4.8 10.7 -6.1 12 -7Z"/><path class="lin" d="M15 -6C24 -7 33 -9 41 -9M18 -3.6C26 -4 34 -5.4 41 -6.4"/></g>
 </svg>
 
 <header id="topbar">
@@ -838,6 +885,15 @@ var APARELHO = {
   "Supino reto com halteres":"halteres", "Abdominal máquina":"máquina"
 };
 
+/* Grupamento dos exercícios que têm desenho mas não estão em nenhum programa.
+   Os que estão em algum programa usam o grupamento de lá. */
+var GRUPO_FORA = {
+  "Supino inclinado máquina":"Peito", "Mergulho nas paralelas":"Peito",
+  "Chest press máquina":"Peito",
+  "Tríceps polia unilateral":"Tríceps", "Tríceps coice na polia":"Tríceps",
+  "Ab wheel":"Core", "Abdominal na polia":"Core"
+};
+
 /* ======================= FIM DO BLOCO DE DADOS ======================= */
 
 
@@ -989,6 +1045,7 @@ function usarPrograma(key){
   state.programa = key;
   WORKOUTS = PROGRAMAS[key].treinos || [];
   SCHEDULE = PROGRAMAS[key].dias || {};
+  filtroBib = { q:"", g:"", a:"" };      /* os grupamentos mudam de um programa para outro */
 }
 function delPerfil(nome){
   var pre = perfilKey(nome);
@@ -1181,6 +1238,75 @@ function illuPlaceholder(name){
     '</svg>';
 }
 
+/* ---------------- movimento ----------------
+   Gerado por ferramentas/build.js a partir das poses — não editar à mão.
+   m = molde do SVG com lacunas "~"; q = números de cada quadro-chave. */
+var ANIM = {
+  "ex-hack-squat":{"m":"<path class=\"aco\" d=\"M14 184H186\" stroke-width=\"3\"/><path class=\"aco\" d=\"M30 50L104 184\" stroke-width=\"5\"/><path class=\"aco\" d=\"M104 177H182\" stroke-width=\"6\"/><path class=\"aco\" d=\"M176 180V184M112 180V184\" stroke-width=\"4\"/><g transform=\"translate(~ ~)rotate(-119)\"><g transform=\"translate(12 -27)\"><circle class=\"disco\" r=\"12\"/><circle class=\"aro\" r=\"7.4\"/><circle class=\"eixo\" r=\"2.6\"/></g><rect class=\"estof\" x=\"-10\" y=\"-20\" width=\"66\" height=\"7\" rx=\"3\"/></g><g transform=\"translate(5 -3)\"><use href=\"#c-pe\" class=\"longe tenis\" transform=\"translate(148 165)rotate(0)\"/><use href=\"#c-perna\" class=\"longe\" transform=\"translate(~ ~)rotate(~)\"/><use href=\"#c-coxa\" class=\"longe\" transform=\"translate(~ ~)rotate(~)\"/><use href=\"#c-braco\" class=\"longe\" transform=\"translate(~ ~)rotate(50)\"/><use href=\"#c-antebraco\" class=\"longe\" transform=\"translate(~ ~)rotate(-80)\"/></g><use href=\"#c-cabeca\" class=\"pele\" transform=\"translate(~ ~)rotate(-114)\"/><use href=\"#c-tronco\" class=\"cont\" transform=\"translate(~ ~)rotate(-119)\"/><use href=\"#c-tronco\" class=\"pele\" transform=\"translate(~ ~)rotate(-119)\"/><use href=\"#c-bermuda\" class=\"roupa\" transform=\"translate(~ ~)rotate(-119)\"/><use href=\"#c-pe\" class=\"cont\" transform=\"translate(148 165)rotate(0)\"/><use href=\"#c-perna\" class=\"cont\" transform=\"translate(~ ~)rotate(~)\"/><use href=\"#c-coxa\" class=\"cont\" transform=\"translate(~ ~)rotate(~)\"/><use href=\"#c-pe\" class=\"pele tenis\" transform=\"translate(148 165)rotate(0)\"/><use href=\"#c-perna\" class=\"pele\" transform=\"translate(~ ~)rotate(~)\"/><use href=\"#c-coxa\" class=\"pele\" transform=\"translate(~ ~)rotate(~)\"/><use href=\"#c-bermudacoxa\" class=\"roupa\" transform=\"translate(~ ~)rotate(~)\"/><use href=\"#c-quadriceps\" class=\"mus\" transform=\"translate(~ ~)rotate(~)\"/><use href=\"#c-gluteo\" class=\"mus2\" transform=\"translate(~ ~)rotate(-119)\"/><use href=\"#c-braco\" class=\"cont\" transform=\"translate(~ ~)rotate(50)\"/><use href=\"#c-antebraco\" class=\"cont\" transform=\"translate(~ ~)rotate(-80)\"/><use href=\"#c-braco\" class=\"pele\" transform=\"translate(~ ~)rotate(50)\"/><use href=\"#c-antebraco\" class=\"pele\" transform=\"translate(~ ~)rotate(-80)\"/><g transform=\"translate(~ ~)rotate(-119)\"><path class=\"aco\" d=\"M51 2L38 23\" stroke-width=\"4\"/><rect class=\"estof\" x=\"48\" y=\"-14\" width=\"7\" height=\"20\" rx=\"3\"/></g>","q":[[88,112,124.6,132.5,54.3,88,112,29.3,66.7,73.5,84.7,95,66.7,73.5,88,112,88,112,88,112,124.6,132.5,54.3,88,112,29.3,124.6,132.5,54.3,88,112,29.3,88,112,29.3,88,112,29.3,88,112,66.7,73.5,84.7,95,66.7,73.5,84.7,95,88,112],[90.3,116.1,130.1,129.2,63.5,90.3,116.1,18.3,68.9,77.6,86.9,99,68.9,77.6,90.3,116.1,90.3,116.1,90.3,116.1,130.1,129.2,63.5,90.3,116.1,18.3,130.1,129.2,63.5,90.3,116.1,18.3,90.3,116.1,18.3,90.3,116.1,18.3,90.3,116.1,68.9,77.6,86.9,99,68.9,77.6,86.9,99,90.3,116.1],[92.5,120.1,133.8,127.6,69.2,92.5,120.1,10.3,71.2,81.6,89.2,103.1,71.2,81.6,92.5,120.1,92.5,120.1,92.5,120.1,133.8,127.6,69.2,92.5,120.1,10.3,133.8,127.6,69.2,92.5,120.1,10.3,92.5,120.1,10.3,92.5,120.1,10.3,92.5,120.1,71.2,81.6,89.2,103.1,71.2,81.6,89.2,103.1,92.5,120.1],[94.8,124.2,136.7,126.6,73.6,94.8,124.2,3.4,73.4,85.7,91.4,107.1,73.4,85.7,94.8,124.2,94.8,124.2,94.8,124.2,136.7,126.6,73.6,94.8,124.2,3.4,136.7,126.6,73.6,94.8,124.2,3.4,94.8,124.2,3.4,94.8,124.2,3.4,94.8,124.2,73.4,85.7,91.4,107.1,73.4,85.7,91.4,107.1,94.8,124.2],[97,128.2,138.9,126,76.9,97,128.2,-2.9,75.7,89.7,93.7,111.2,75.7,89.7,97,128.2,97,128.2,97,128.2,138.9,126,76.9,97,128.2,-2.9,138.9,126,76.9,97,128.2,-2.9,97,128.2,-2.9,97,128.2,-2.9,97,128.2,75.7,89.7,93.7,111.2,75.7,89.7,93.7,111.2,97,128.2],[99.3,132.3,140.7,125.7,79.5,99.3,132.3,-9,77.9,93.8,95.9,115.2,77.9,93.8,99.3,132.3,99.3,132.3,99.3,132.3,140.7,125.7,79.5,99.3,132.3,-9,140.7,125.7,79.5,99.3,132.3,-9,99.3,132.3,-9,99.3,132.3,-9,99.3,132.3,77.9,93.8,95.9,115.2,77.9,93.8,95.9,115.2,99.3,132.3],[101.5,136.3,142.1,125.4,81.5,101.5,136.3,-15,80.2,97.8,98.2,119.3,80.2,97.8,101.5,136.3,101.5,136.3,101.5,136.3,142.1,125.4,81.5,101.5,136.3,-15,142.1,125.4,81.5,101.5,136.3,-15,101.5,136.3,-15,101.5,136.3,-15,101.5,136.3,80.2,97.8,98.2,119.3,80.2,97.8,98.2,119.3,101.5,136.3],[103.8,140.4,143,125.3,82.8,103.8,140.4,-21,82.4,101.9,100.4,123.3,82.4,101.9,103.8,140.4,103.8,140.4,103.8,140.4,143,125.3,82.8,103.8,140.4,-21,143,125.3,82.8,103.8,140.4,-21,103.8,140.4,-21,103.8,140.4,-21,103.8,140.4,82.4,101.9,100.4,123.3,82.4,101.9,100.4,123.3,103.8,140.4],[106,144.4,143.4,125.3,83.4,106,144.4,-27.1,84.7,105.9,102.7,127.4,84.7,105.9,106,144.4,106,144.4,106,144.4,143.4,125.3,83.4,106,144.4,-27.1,143.4,125.3,83.4,106,144.4,-27.1,106,144.4,-27.1,106,144.4,-27.1,106,144.4,84.7,105.9,102.7,127.4,84.7,105.9,102.7,127.4,106,144.4]]},
+  "ex-puxada-frontal":{"m":"<path class=\"aco\" d=\"M14 184H186\" stroke-width=\"3\"/><path class=\"aco\" d=\"M84 14H168V184\" stroke-width=\"5\"/><path class=\"aco\" d=\"M76 150V184M62 184H92\" stroke-width=\"5\"/><rect class=\"estof\" x=\"48\" y=\"144\" width=\"56\" height=\"7\" rx=\"3\"/><path class=\"aco\" d=\"M157 24V180M177 24V180\" stroke-width=\"2\"/><g transform=\"translate(96 22)\"><circle class=\"disco\" r=\"7\"/><circle class=\"aro\" r=\"4.3\"/><circle class=\"eixo\" r=\"2.6\"/></g><g transform=\"translate(167 22)\"><circle class=\"disco\" r=\"7\"/><circle class=\"aro\" r=\"4.3\"/><circle class=\"eixo\" r=\"2.6\"/></g><path class=\"aco\" d=\"M157 142H177M157 150H177M157 158H177M157 166H177M157 174H177\" stroke-width=\"6\"/><g transform=\"translate(167 ~)\"><rect class=\"disco\" x=\"-11\" y=\"0\" width=\"22\" height=\"26\" rx=\"2\"/><path class=\"aco\" d=\"M-10 9H10M-10 17H10\" stroke-width=\"2\"/></g><path class=\"aco\" d=\"M167 22L167 ~\" stroke-width=\"2\"/><path class=\"aco\" d=\"M96 15H167\" stroke-width=\"2\"/><g transform=\"translate(5 -3)\"><use href=\"#c-pe\" class=\"longe tenis\" transform=\"translate(120.9 173.9)rotate(0)\"/><use href=\"#c-perna\" class=\"longe\" transform=\"translate(114 134.5)rotate(80)\"/><use href=\"#c-coxa\" class=\"longe\" transform=\"translate(72 133)rotate(2)\"/><use href=\"#c-braco\" class=\"longe\" transform=\"translate(79.6 89.7)rotate(~)\"/><use href=\"#c-antebraco\" class=\"longe\" transform=\"translate(~ ~)rotate(~)\"/></g><use href=\"#c-cabeca\" class=\"pele\" transform=\"translate(79.6 89.7)rotate(-84)\"/><use href=\"#c-tronco\" class=\"cont\" transform=\"translate(72 133)rotate(-80)\"/><use href=\"#c-tronco\" class=\"pele\" transform=\"translate(72 133)rotate(-80)\"/><use href=\"#c-bermuda\" class=\"roupa\" transform=\"translate(72 133)rotate(-80)\"/><use href=\"#c-costas\" class=\"mus\" transform=\"translate(72 133)rotate(-80)\"/><use href=\"#c-pe\" class=\"cont\" transform=\"translate(120.9 173.9)rotate(0)\"/><use href=\"#c-perna\" class=\"cont\" transform=\"translate(114 134.5)rotate(80)\"/><use href=\"#c-coxa\" class=\"cont\" transform=\"translate(72 133)rotate(2)\"/><use href=\"#c-pe\" class=\"pele tenis\" transform=\"translate(120.9 173.9)rotate(0)\"/><use href=\"#c-perna\" class=\"pele\" transform=\"translate(114 134.5)rotate(80)\"/><use href=\"#c-coxa\" class=\"pele\" transform=\"translate(72 133)rotate(2)\"/><use href=\"#c-bermudacoxa\" class=\"roupa\" transform=\"translate(72 133)rotate(2)\"/><path class=\"aco\" d=\"M96 29L~ ~\" stroke-width=\"2\"/><g transform=\"translate(~ ~)\"><path class=\"aco\" d=\"M-24 19L-17 9L17 -9L25 -7\" stroke-width=\"5\"/></g><use href=\"#c-braco\" class=\"cont\" transform=\"translate(79.6 89.7)rotate(~)\"/><use href=\"#c-antebraco\" class=\"cont\" transform=\"translate(~ ~)rotate(~)\"/><use href=\"#c-braco\" class=\"pele\" transform=\"translate(79.6 89.7)rotate(~)\"/><use href=\"#c-antebraco\" class=\"pele\" transform=\"translate(~ ~)rotate(~)\"/><use href=\"#c-biceps\" class=\"mus2\" transform=\"translate(79.6 89.7)rotate(~)\"/><use href=\"#c-deltoidepost\" class=\"mus2\" transform=\"translate(79.6 89.7)rotate(~)\"/><g transform=\"translate(104 117)\"><circle class=\"disco\" r=\"7\"/><circle class=\"aro\" r=\"4.3\"/><circle class=\"eixo\" r=\"2.6\"/></g>","q":[[111.9,111.9,-74,87.4,62.8,-80,91.9,37.1,91.9,37.1,-74,87.4,62.8,-80,-74,87.4,62.8,-80,-74,-74],[106.8,106.8,-46.5,98.9,69.4,-106.8,91.4,44.5,91.4,44.5,-46.5,98.9,69.4,-106.8,-46.5,98.9,69.4,-106.8,-46.5,-46.5],[101.6,101.6,-32.3,103.3,74.7,-118.4,90.9,51.8,90.9,51.8,-32.3,103.3,74.7,-118.4,-32.3,103.3,74.7,-118.4,-32.3,-32.3],[96.5,96.5,-20.1,105.9,80,-126.5,90.5,59.1,90.5,59.1,-20.1,105.9,80,-126.5,-20.1,105.9,80,-126.5,-20.1,-20.1],[91.4,91.4,-7.9,107.4,85.8,-131.9,90,66.5,90,66.5,-7.9,107.4,85.8,-131.9,-7.9,107.4,85.8,-131.9,-7.9,-7.9],[86.2,86.2,6.1,107.5,92.6,-133.6,89.5,73.8,89.5,73.8,6.1,107.5,92.6,-133.6,6.1,107.5,92.6,-133.6,6.1,6.1],[81.1,81.1,25.6,104.9,101.8,-127.4,89.1,81.1,89.1,81.1,25.6,104.9,101.8,-127.4,25.6,104.9,101.8,-127.4,25.6,25.6],[76,76,60.4,93.5,114,-100.8,88.6,88.5,88.6,88.5,60.4,93.5,114,-100.8,60.4,93.5,114,-100.8,60.4,60.4],[70.8,70.8,104,72.9,116.8,-54,88.1,95.8,88.1,95.8,104,72.9,116.8,-54,104,72.9,116.8,-54,104,104]]},
+  "ex-rosca-direta":{"m":"<path class=\"aco\" d=\"M14 184H186\" stroke-width=\"3\"/><g transform=\"translate(~ ~)\"><circle class=\"disco\" r=\"14\"/><circle class=\"aro\" r=\"8.7\"/><circle class=\"eixo\" r=\"2.6\"/></g><g transform=\"translate(5 -3)\"><use href=\"#c-pe\" class=\"longe tenis\" transform=\"translate(96.8 174)rotate(0)\"/><use href=\"#c-perna\" class=\"longe\" transform=\"translate(97.5 134)rotate(91)\"/><use href=\"#c-coxa\" class=\"longe\" transform=\"translate(96 92)rotate(88)\"/><use href=\"#c-braco\" class=\"longe\" transform=\"translate(97.5 48)rotate(~)\"/><use href=\"#c-antebraco\" class=\"longe\" transform=\"translate(~ ~)rotate(~)\"/></g><use href=\"#c-cabeca\" class=\"pele\" transform=\"translate(97.5 48)rotate(-90)\"/><use href=\"#c-tronco\" class=\"cont\" transform=\"translate(96 92)rotate(-88)\"/><use href=\"#c-tronco\" class=\"pele\" transform=\"translate(96 92)rotate(-88)\"/><use href=\"#c-bermuda\" class=\"roupa\" transform=\"translate(96 92)rotate(-88)\"/><use href=\"#c-pe\" class=\"cont\" transform=\"translate(96.8 174)rotate(0)\"/><use href=\"#c-perna\" class=\"cont\" transform=\"translate(97.5 134)rotate(91)\"/><use href=\"#c-coxa\" class=\"cont\" transform=\"translate(96 92)rotate(88)\"/><use href=\"#c-pe\" class=\"pele tenis\" transform=\"translate(96.8 174)rotate(0)\"/><use href=\"#c-perna\" class=\"pele\" transform=\"translate(97.5 134)rotate(91)\"/><use href=\"#c-coxa\" class=\"pele\" transform=\"translate(96 92)rotate(88)\"/><use href=\"#c-bermudacoxa\" class=\"roupa\" transform=\"translate(96 92)rotate(88)\"/><g transform=\"translate(~ ~)\"><circle class=\"disco\" r=\"14\"/><circle class=\"aro\" r=\"8.7\"/><circle class=\"eixo\" r=\"2.6\"/></g><use href=\"#c-braco\" class=\"cont\" transform=\"translate(97.5 48)rotate(~)\"/><use href=\"#c-antebraco\" class=\"cont\" transform=\"translate(~ ~)rotate(~)\"/><use href=\"#c-braco\" class=\"pele\" transform=\"translate(97.5 48)rotate(~)\"/><use href=\"#c-antebraco\" class=\"pele\" transform=\"translate(~ ~)rotate(~)\"/><use href=\"#c-biceps\" class=\"mus\" transform=\"translate(97.5 48)rotate(~)\"/><use href=\"#c-flexores\" class=\"mus2\" transform=\"translate(~ ~)rotate(~)\"/><g transform=\"translate(~ ~)\"><circle class=\"eixo\" r=\"2.6\"/></g>","q":[[105.5,96.9,94,95.6,76,88,96.5,101.9,94,95.6,76,88,94,95.6,76,88,94,95.6,76,88,96.5,101.9],[112.8,95.5,94.5,95.3,75.9,71,103.8,100.5,94.5,95.3,75.9,71,94.5,95.3,75.9,71,94.5,95.3,75.9,71,103.8,100.5],[119.4,92,95,95.1,75.9,54,110.4,97,95,95.1,75.9,54,95,95.1,75.9,54,95,95.1,75.9,54,110.4,97],[124.6,86.5,95.5,94.9,75.9,37,115.6,91.5,95.5,94.9,75.9,37,95.5,94.9,75.9,37,95.5,94.9,75.9,37,115.6,91.5],[128,79.8,96,94.6,75.9,20,119,84.8,96,94.6,75.9,20,96,94.6,75.9,20,96,94.6,75.9,20,119,84.8],[129.3,72.2,96.5,94.4,75.8,3,120.3,77.2,96.5,94.4,75.8,3,96.5,94.4,75.8,3,96.5,94.4,75.8,3,120.3,77.2],[128.4,64.5,97,94.1,75.8,-14,119.4,69.5,97,94.1,75.8,-14,97,94.1,75.8,-14,97,94.1,75.8,-14,119.4,69.5],[125.2,57.4,97.5,93.9,75.8,-31,116.2,62.4,97.5,93.9,75.8,-31,97.5,93.9,75.8,-31,97.5,93.9,75.8,-31,116.2,62.4],[120,51.4,98,93.6,75.8,-48,111,56.4,98,93.6,75.8,-48,98,93.6,75.8,-48,98,93.6,75.8,-48,111,56.4]]}
+};
+/* Os desenhos com movimento rodam em qualquer tamanho, mas só enquanto estão
+   visíveis na tela, para não gastar bateria à toa. O ciclo é vai, segura,
+   volta, segura. Quem pede menos movimento no sistema vê a posição final. */
+var ANIM_IDA = 1300, ANIM_VOLTA = 1900, ANIM_PAUSA = 350;
+var animados = [], animQuadro = null;      /* desenhos visíveis agora */
+function legendaMusculos(nome){
+  return ANIM[ILLU[nome]] ? '<span class="legm"><span><i style="background:#ff6a3d"></i>principal</span><span><i style="background:#ffb08f"></i>auxiliar</span></span>' : '';
+}
+/* monta o desenho uma vez e guarda quais atributos mudam; depois cada quadro
+   só troca esses atributos, o que é leve no celular */
+function montarMovimento(svg, a){
+  var n = 0, moveis = [];
+  svg.innerHTML = a.m.replace(/~/g, function(){ return a.q[0][n++]; });
+  var els = svg.querySelectorAll("*");
+  a.m.match(/<[a-z][^>]*>/g).forEach(function(tag, i){
+    tag.replace(/([\w-]+)="([^"]*~[^"]*)"/g, function(_, nome, molde){ moveis.push({ el:els[i], nome:nome, p:molde.split("~") }); });
+  });
+  svg._posicionar = function(p){
+    var x = p*(a.q.length - 1), i = Math.min(a.q.length - 2, Math.floor(x)), f = x - i;
+    var de = a.q[i], ate = a.q[i+1], k = 0;
+    moveis.forEach(function(m){
+      var v = m.p[0];
+      for(var j=1;j<m.p.length;j++, k++) v += (de[k] + (ate[k] - de[k])*f).toFixed(1) + m.p[j];
+      m.el.setAttribute(m.nome, v);
+    });
+  };
+}
+/* quanto do movimento já foi feito (0 a 1) naquele instante do ciclo */
+function faseMovimento(t){
+  function suave(x){ return x*x*(3 - 2*x); }
+  t = t % (ANIM_IDA + ANIM_VOLTA + 2*ANIM_PAUSA);
+  if(t < ANIM_PAUSA) return 0;
+  if((t -= ANIM_PAUSA) < ANIM_IDA) return suave(t/ANIM_IDA);
+  if((t -= ANIM_IDA) < ANIM_PAUSA) return 1;
+  return 1 - suave((t - ANIM_PAUSA)/ANIM_VOLTA);
+}
+function girarMovimento(agora){
+  animados = animados.filter(function(s){ return s.isConnected; });    /* a tela mudou */
+  animQuadro = animados.length ? requestAnimationFrame(girarMovimento) : null;
+  var p = faseMovimento(agora);
+  animados.forEach(function(s){ s._posicionar(p); });
+}
+var animVigia = window.IntersectionObserver ? new IntersectionObserver(function(lista){
+  lista.forEach(function(x){
+    animados = animados.filter(function(s){ return s !== x.target; });
+    if(x.isIntersecting) animados.push(x.target);
+  });
+  if(animados.length && !animQuadro) animQuadro = requestAnimationFrame(girarMovimento);
+}) : null;
+/* chamada depois de desenhar uma tela com ilustrações */
+function ligarMovimento(){
+  if(animVigia) animVigia.disconnect();
+  var parado = !animVigia || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  Array.prototype.forEach.call(viewEl.querySelectorAll("svg"), function(svg){
+    var use = svg.querySelector("use"), a = use && ANIM[use.getAttribute("href").slice(1)];
+    if(!a) return;
+    montarMovimento(svg, a);
+    if(parado) svg._posicionar(1); else animVigia.observe(svg);
+  });
+}
+
 /* ---------------------- render ---------------------- */
 var viewEl = document.getElementById("view");
 
@@ -1189,6 +1315,8 @@ function renderTabs(){
   var html = WORKOUTS.map(function(w){
     return '<button class="tab" data-go="'+w.id+'" aria-selected="'+(state.view===w.id)+'">'+esc(w.nome)+'</button>';
   }).join("");
+  html += '<button class="tab hist" data-go="BIB" aria-selected="'+(state.view==="BIB")+'" aria-label="Biblioteca de exercícios">'+
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/></svg></button>';
   html += '<button class="tab hist" data-go="HIST" aria-selected="'+(state.view==="HIST")+'" aria-label="Histórico">&#9202;</button>';
   document.getElementById("tabs").innerHTML = html;
 }
@@ -1234,7 +1362,7 @@ function renderWorkout(id){
       (dica ? '<div class="dica '+dica.tipo+'">'+esc(dica.txt)+'</div>' : '')+
       '</div>'+
       '<button class="illu" data-open="0" data-illu="1" aria-expanded="false">'+
-        illuSVG(name)+'<span class="cap">toque para ampliar</span>'+
+        illuSVG(name)+legendaMusculos(name)+'<span class="cap">toque para ampliar</span>'+
       '</button><div class="sets">';
 
     for(var i=0;i<sets;i++){
@@ -1255,6 +1383,7 @@ function renderWorkout(id){
 
   html += '<div class="actions"><button class="btn danger" id="reset">Zerar sessão de hoje</button></div>';
   viewEl.innerHTML = html;
+  ligarMovimento();
   renderTabs();
   renderProgress();
   window.scrollTo(0,0);
@@ -1347,7 +1476,7 @@ function grupoDe(nome){
       for(var k=0;k<ex.length;k++) if(ex[k][1] === nome) return ex[k][0];
     }
   }
-  return "Outros";
+  return GRUPO_FORA[nome] || "Outros";
 }
 /* linha do tempo do índice por grupamento: em cada data de treino, a marca
    mais recente de cada exercício é comparada com a primeira dele, e o grupo
@@ -1533,6 +1662,79 @@ function renderHist(){
   window.scrollTo(0,0);
 }
 
+/* ==================== BIBLIOTECA DE EXERCÍCIOS ====================
+   Consulta de tudo que tem desenho (mapa ILLU), esteja ou não no programa.
+   Um card por desenho: dois nomes do mesmo movimento viram um card só, com
+   o nome usado no programa ativo na frente. */
+var filtroBib = { q:"", g:"", a:"" };
+function semAcento(s){ return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+function ondeNoPrograma(nome){
+  var out = [];
+  WORKOUTS.forEach(function(w){
+    w.ex.forEach(function(x){ if(x[1] === nome) out.push(w.nome+" ("+w.dia+"): "+x[2]+" × "+x[3]+(x[5] ? ", opcional" : "")); });
+  });
+  return out;
+}
+function itensBiblioteca(){
+  var porId = {}, itens = [];
+  Object.keys(ILLU).forEach(function(nome){
+    var it = porId[ILLU[nome]];
+    if(!it){ it = porId[ILLU[nome]] = { nome:nome, outros:[] }; itens.push(it); return; }
+    if(ondeNoPrograma(nome).length && !ondeNoPrograma(it.nome).length){ it.outros.push(it.nome); it.nome = nome; }
+    else it.outros.push(nome);
+  });
+  itens.forEach(function(it){ it.grupo = grupoDe(it.nome); it.apa = APARELHO[it.nome] || ""; });
+  return itens.sort(function(a,b){ return a.grupo.localeCompare(b.grupo, "pt") || a.nome.localeCompare(b.nome, "pt"); });
+}
+function opcoesBib(campo, titulo){
+  var vistos = {};
+  itensBiblioteca().forEach(function(it){ if(it[campo]) vistos[it[campo]] = true; });
+  var atual = campo === "grupo" ? filtroBib.g : filtroBib.a;
+  return '<option value="">'+titulo+'</option>'+Object.keys(vistos).sort(function(a,b){ return a.localeCompare(b, "pt"); }).map(function(v){
+    return '<option'+(v === atual ? ' selected' : '')+'>'+esc(v)+'</option>';
+  }).join("");
+}
+function listarBib(){
+  var termos = semAcento(filtroBib.q).split(/\s+/).filter(Boolean);
+  var achados = itensBiblioteca().filter(function(it){
+    if(filtroBib.g && it.grupo !== filtroBib.g) return false;
+    if(filtroBib.a && it.apa !== filtroBib.a) return false;
+    var texto = semAcento([it.nome].concat(it.outros, it.grupo, it.apa).join(" "));
+    return termos.every(function(t){ return texto.indexOf(t) >= 0; });
+  });
+  document.getElementById("bibn").textContent = plural(achados.length, "exercício", "exercícios");
+  document.getElementById("bibres").innerHTML = achados.length ? '<div class="bibgrid">'+achados.map(function(it){
+    var onde = ondeNoPrograma(it.nome), u = lastFor(null, it.nome, 0, null);
+    return '<button class="bibi" data-bib="1" aria-expanded="false">'+illuSVG(it.nome)+legendaMusculos(it.nome)+
+      '<b>'+esc(it.nome)+'</b>'+
+      '<span class="cmeta"><span class="pill grp">'+esc(it.grupo)+'</span>'+(it.apa ? '<span class="pill apa">'+esc(it.apa)+'</span>' : '')+'</span>'+
+      '<span class="bibd">'+
+        (it.outros.length ? 'Também chamado de '+esc(it.outros.join(", "))+'<br>' : '')+
+        (onde.length ? 'No seu treino: '+esc(onde.join(" · ")) : 'Não está no seu treino')+
+        (u ? '<br><span class="ult">última: '+(u.l ? esc(u.l)+'kg' : '—')+' × '+(u.r ? esc(u.r) : '—')+' ('+brDate(u.d)+')</span>' : '')+
+      '</span></button>';
+  }).join("")+'</div>' : '<div class="empty">Nenhum exercício encontrado. Tente outro nome ou limpe os filtros.</div>';
+  ligarMovimento();
+}
+function renderBib(){
+  state.view = "BIB"; state.sess = null;
+  viewEl.innerHTML = '<div class="sechead"><h1>Exercícios</h1><div class="sub" id="bibn"></div></div>'+
+    '<div class="bibf">'+
+      '<input type="search" id="bibq" enterkeyhint="search" autocomplete="off" placeholder="Buscar exercício" aria-label="Buscar exercício" value="'+esc(filtroBib.q)+'">'+
+      '<select id="bibg" aria-label="Grupamento">'+opcoesBib("grupo", "Grupo: todos")+'</select>'+
+      '<select id="biba" aria-label="Aparelho">'+opcoesBib("apa", "Aparelho: todos")+'</select>'+
+    '</div><div id="bibres"></div>';
+  listarBib();
+  renderTabs(); renderProgress();
+  window.scrollTo(0,0);
+}
+document.addEventListener("input", function(ev){
+  var campo = { bibq:"q", bibg:"g", biba:"a" }[ev.target.id];
+  if(!campo) return;
+  filtroBib[campo] = ev.target.value;
+  listarBib();
+});
+
 function renderPerfil(){
   state.view = "PERFIL"; state.sess = null;
   var list = perfis();
@@ -1564,10 +1766,38 @@ function renderPerfil(){
 function entrar(nome, prog){
   var n = addPerfil(nome, prog); if(!n) return;
   setPerfil(n);
+  abrirHoje();
+}
+/* abre o treino programado para hoje, ou a tela de descanso */
+function abrirHoje(){
   if(!WORKOUTS.length) return renderVazio();
   var w = SCHEDULE[new Date().getDay()];
   if(w && wkById(w)) renderWorkout(w); else renderRest();
 }
+function pintarData(){
+  var d = new Date();
+  document.getElementById("today").textContent = DIAS[d.getDay()] + ", " + pad(d.getDate()) + "/" + pad(d.getMonth()+1);
+}
+/* O app instalado fica dias na memória sem recarregar. Sem isto, o treino de
+   hoje seria gravado por cima do último dia em que a página foi aberta.
+   Treino que passa da meia-noite continua na data em que começou: só vira o
+   dia depois de 3 h sem nenhum registro. Devolve true se a data mudou. */
+var PAUSA_VIRA_DIA = 3*3600000;
+function virarDia(){
+  var hoje = isoDate(new Date());
+  if(hoje === state.date) return false;
+  var emAndamento = allSess().some(function(s){ return s.d === state.date && Date.now() - (s.t||0) < PAUSA_VIRA_DIA; });
+  if(emAndamento) return false;
+  state.date = hoje;
+  pintarData();
+  return true;
+}
+function aoVoltar(){
+  if(document.hidden || !virarDia()) return;
+  if(state.perfil && (state.sess || state.view === "REST")) abrirHoje();
+}
+document.addEventListener("visibilitychange", aoVoltar);
+window.addEventListener("pageshow", aoVoltar);
 document.addEventListener("submit", function(ev){
   if(ev.target.id !== "pnew") return;
   ev.preventDefault();
@@ -1585,16 +1815,18 @@ function renderVazio(){
 }
 
 function go(id){
+  virarDia();
   if(id === "PERFIL" || !state.perfil) return renderPerfil();   /* sem perfil não há onde gravar */
   if(!WORKOUTS.length) return renderVazio();
   if(id === "HIST") return renderHist();
+  if(id === "BIB") return renderBib();
   if(id === "REST") return renderRest();
   renderWorkout(id);
 }
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-go],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-go],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); return renderHist(); }
@@ -1622,6 +1854,13 @@ document.addEventListener("click", function(ev){
     return;
   }
 
+  if(t.hasAttribute("data-bib")){
+    var aberto = document.querySelector('.bibi[aria-expanded="true"]');
+    if(aberto){ aberto.setAttribute("aria-expanded", "false"); }
+    if(aberto !== t){ t.setAttribute("aria-expanded", "true"); t.scrollIntoView({ block:"center" }); }
+    return;
+  }
+
   if(t.hasAttribute("data-illu")){
     var open = t.getAttribute("data-open") === "1" ? "0" : "1";
     t.setAttribute("data-open", open);
@@ -1638,6 +1877,7 @@ document.addEventListener("click", function(ev){
 
   if(t.id === "reset"){
     if(confirm("Zerar todos os dados da sessão de hoje (" + state.view + ")?\nO histórico de outros dias não é afetado.")){
+      clearTimeout(saveTid);                       /* gravação pendente não pode trazer a sessão de volta */
       LS.del(sKey(state.date, state.view));
       renderWorkout(state.view);
     }
@@ -1659,6 +1899,7 @@ document.addEventListener("click", function(ev){
     var i = +t.getAttribute("data-chk");
     var e = entry(state.sess, name, sets, i);
     e.c = !e.c;
+    if(e.c) preencherDaUltima(card, name, i, e); else desfazerPreenchido(card, i, e);
     saveSess(state.sess);
     t.setAttribute("aria-pressed", e.c ? "true" : "false");
     t.innerHTML = e.c ? "&#10003;" : (i+1);
@@ -1670,6 +1911,31 @@ document.addEventListener("click", function(ev){
     return;
   }
 });
+
+/* Marcar uma série vazia repete a última vez (o mesmo valor mostrado em
+   "última: ..."), para registrar com um toque; o que já está digitado fica.
+   Se a carga de hoje é outra, as reps ficam em branco: repetir as antigas
+   seria inventar resultado. Desmarcar limpa só o que veio daqui. */
+function campoSerie(card, f, i){ return card.querySelector('input[data-f="'+f+'"][data-i="'+i+'"]'); }
+function preencherDaUltima(card, name, i, e){
+  if(e.l && e.r) return;
+  var u = lastFor(state.view, name, i, state.date);
+  if(!u || (e.l && numKg(e.l) !== numKg(u.l))) return;
+  ["l","r"].forEach(function(f){
+    var el = campoSerie(card, f, i);
+    if(e[f] || !u[f] || !el) return;
+    e[f] = el.value = u[f];
+    el.setAttribute("data-ultima", "1");
+  });
+}
+function desfazerPreenchido(card, i, e){
+  ["l","r"].forEach(function(f){
+    var el = campoSerie(card, f, i);
+    if(!el || el.getAttribute("data-ultima") !== "1") return;
+    e[f] = el.value = "";
+    el.removeAttribute("data-ultima");
+  });
+}
 
 /* campos de carga / reps */
 var saveTid = null;
@@ -1690,6 +1956,7 @@ function propagarParaBaixo(card, campo, desde){
     var alvo   = card.querySelector('input[data-f="'+campo+'"][data-i="'+i+'"]');
     if(!origem || !alvo) continue;
     if(alvo.value.trim() && alvo.getAttribute("data-auto") !== "1") continue;  /* digitado à mão: respeita e vira origem */
+    if(alvo.value.trim() && entry(state.sess, name, sets, i).c) continue;      /* série já concluída não muda sozinha */
     var v = origem.value.trim();
     if(!v || alvo.value === v) continue;
     alvo.value = v;
@@ -1704,28 +1971,44 @@ document.addEventListener("input", function(ev){
   var el = ev.target;
   if(!el.getAttribute || !el.hasAttribute("data-f") || !state.sess) return;
   el.setAttribute("data-auto", "0");            /* digitou: passa a valer como manual */
+  el.removeAttribute("data-ultima");
   var name = el.closest(".card").getAttribute("data-ex");
   var sets = setsOf(wkById(state.view), name);
   var e = entry(state.sess, name, sets, +el.getAttribute("data-i"));
   e[el.getAttribute("data-f")] = el.value.trim();
   clearTimeout(saveTid);
-  saveTid = setTimeout(function(){ saveSess(state.sess); }, 250);
+  var sess = state.sess;                        /* a tela pode mudar antes de gravar */
+  saveTid = setTimeout(function(){ saveSess(sess); }, 250);
 });
 document.addEventListener("change", function(ev){
   var el = ev.target;
   if(!el.hasAttribute || !el.hasAttribute("data-f") || !state.sess) return;
+  clearTimeout(saveTid);
   saveSess(state.sess);
   propagarParaBaixo(el.closest(".card"), el.getAttribute("data-f"), +el.getAttribute("data-i"));
 });
 /* Enter fecha o teclado */
 document.addEventListener("keydown", function(ev){
-  if(ev.key === "Enter" && ev.target.hasAttribute && ev.target.hasAttribute("data-f")) ev.target.blur();
+  if(ev.key === "Enter" && ev.target.hasAttribute && (ev.target.hasAttribute("data-f") || ev.target.id === "bibq")) ev.target.blur();
 });
 
 /* ---------------------- timer de descanso ---------------------- */
 var tEnd = 0, tTick = null, lastPreset = 90, audioCtx = null;
 var clockEl = document.getElementById("tclock");
 var stopBtn = document.getElementById("tstop");
+
+/* mantém a tela acesa durante o descanso: com a tela apagada o Android
+   congela a página e o aviso sonoro não toca na hora */
+var trava = null;
+function segurarTela(){
+  if(trava || !navigator.wakeLock || document.hidden) return;
+  navigator.wakeLock.request("screen").then(function(l){
+    if(!tTick || trava){ l.release(); return; }     /* o descanso acabou antes da resposta */
+    trava = l;
+    l.addEventListener("release", function(){ if(trava === l) trava = null; });
+  }).catch(function(){});
+}
+function soltarTela(){ if(trava){ var l = trava; trava = null; l.release().catch(function(){}); } }
 
 function fmt(sec){ sec = Math.max(0, sec); return pad(Math.floor(sec/60))+":"+pad(sec%60); }
 function paintTimer(){
@@ -1741,15 +2024,16 @@ function startTimer(sec){
   stopBtn.hidden = false;
   clearInterval(tTick);
   tTick = setInterval(paintTimer, 200);
+  segurarTela();
   unlockAudio();
 }
 function stopTimer(){
-  clearInterval(tTick); tTick = null; tEnd = 0;
+  clearInterval(tTick); tTick = null; soltarTela(); tEnd = 0;
   clockEl.className = ""; clockEl.textContent = "--:--";
   stopBtn.hidden = true;
 }
 function finishTimer(){
-  clearInterval(tTick); tTick = null;
+  clearInterval(tTick); tTick = null; soltarTela();
   clockEl.className = "done"; clockEl.textContent = "00:00";
   stopBtn.hidden = true;
   beep(); vibrate();
@@ -1785,7 +2069,7 @@ document.getElementById("trow").addEventListener("click", function(ev){
   if(b.hasAttribute("data-sec")) startTimer(+b.getAttribute("data-sec"));
 });
 /* corrige a contagem ao voltar do bloqueio de tela */
-document.addEventListener("visibilitychange", function(){ if(!document.hidden && tTick) paintTimer(); });
+document.addEventListener("visibilitychange", function(){ if(!document.hidden && tTick){ paintTimer(); if(tTick) segurarTela(); } });
 
 /* preferência do auto-descanso */
 var autoChk = document.getElementById("autochk");
@@ -1813,8 +2097,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
 
 /* ---------------------- boot ---------------------- */
 (function(){
-  var d = new Date();
-  document.getElementById("today").textContent = DIAS[d.getDay()] + ", " + pad(d.getDate()) + "/" + pad(d.getMonth()+1);
+  pintarData();
   protegerDados();          /* versiona o formato, mantém cópia, oferece restauro */
   if(!LS.ok){
     var warn = document.createElement("div");
@@ -1828,9 +2111,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   if(salvo && perfis().indexOf(salvo) >= 0) state.perfil = salvo;
   if(!state.perfil){ renderPerfil(); return; }
   usarPrograma(progDe(state.perfil));
-  if(!WORKOUTS.length){ renderVazio(); return; }
-  var w = SCHEDULE[d.getDay()];
-  if(w && wkById(w)) renderWorkout(w); else renderRest();
+  abrirHoje();
 })();
 </script>
 </body>

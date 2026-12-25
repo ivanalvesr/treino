@@ -1,6 +1,7 @@
 'use strict';
 const F = require('./figura.js');
 const { ln, rct, circ, bar, db, cable, arrow, pth } = F;
+const A = require('./corpo.js');   // aparelhos e corpo detalhado das animacoes
 
 const CHAO = ln([22, 182], [178, 182]);
 
@@ -13,7 +14,8 @@ const BANCO_INC = ln([98,132],[58,84]) + ln([104,136],[64,88]) + ln([96,130],[13
    eq    : equipamento estatico (linha fina)
    ini   : pose inicial (opacidade reduzida) + iniEq(skel)
    fim   : pose final + fimEq(skel)
-   seta  : [de, controle, para]                                              */
+   seta  : [de, controle, para]
+   anim  : movimento do desenho; opcoes em anima.js                          */
 const EX = [
 
 /* ================= PERNAS: agachar / empurrar ================= */
@@ -22,7 +24,16 @@ const EX = [
   ini:{hip:[74,112], torso:-128, head:-124, femur:14, shin:66, arm:36, fore:70},
   fim:{hip:[104,144], torso:-128, head:-124, femur:-40, shin:74, arm:36, fore:70},
   iniEq: s => ln([58,96],[80,82]), fimEq: s => ln([88,128],[110,114]),
-  seta:[[148,44],[178,60],[172,100]] },
+  seta:[[148,44],[178,60],[172,100]],
+  /* o corpo desliza paralelo ao encosto (61 graus) com os pes parados */
+  anim:{ mus:{forte:['quadriceps'], leve:['gluteo']}, pe:[148,165],
+    ini:{hip:[88,112], torso:-119, head:-114, arm:50, fore:-80},
+    fim:{hip:[106,144.4], torso:-119, head:-114, arm:50, fore:-80},
+    fundo: A.chao + A.aco('M30 50L104 184', 5) + A.aco('M104 177H182', 6) + A.aco('M176 180V184M112 180V184', 4),
+    /* o carrinho (encosto, ombreira, anilha) anda junto com o tronco */
+    eq: (s, p) => { const tr = A.T(s.hip, p.torso); return {
+      atras: A.g(tr, A.g('translate(12 -27)', A.disco(12)) + A.estofado(-10,-20,66,7)),
+      frente: A.g(tr, A.aco('M51 2L38 23', 4) + A.estofado(48,-14,7,20)) }; } } },
 
 { id:'ex-agacho-smith', title:'Agachamento no Smith', names:['Agachamento no Smith'],
   eq: ln([50,16],[50,184]) + ln([150,16],[150,184]) + ln([30,184],[170,184]),
@@ -124,7 +135,17 @@ const EX = [
   fim:{hip:[72,128], torso:-80, head:-84, femur:2, shin:80, arm:104, fore:-54},
   iniEq: s => bar(s.hand,0,26) + cable([[s.hand[0],s.hand[1]],[96,29]]),
   fimEq: s => bar(s.hand,0,26) + cable([[s.hand[0],s.hand[1]],[96,29]]),
-  seta:[[150,46],[168,72],[150,98]] },
+  seta:[[150,46],[168,72],[150,98]],
+  anim:{ mus:{forte:['costas'], leve:['biceps','deltoidepost']}, mao:true,
+    ini:{hip:[72,133]}, fim:{hip:[72,133]},
+    fundo: A.chao + A.aco('M84 14H168V184', 5) + A.aco('M76 150V184M62 184H92', 5) + A.estofado(48,144,56,7)
+      + A.aco('M157 24V180M177 24V180', 2) + A.em([96,22], A.disco(7)) + A.em([167,22], A.disco(7)),
+    eq: s => { const sobe = (s.hand[1] - 37) * 0.7, y = 112 - sobe; return {
+      atras: A.aco('M157 142H177M157 150H177M157 158H177M157 166H177M157 174H177', 6)
+        + A.em([167, y], '<rect class="disco" x="-11" y="0" width="22" height="26" rx="2"/>' + A.aco('M-10 9H10M-10 17H10', 2))
+        + A.aco(`M167 22L167 ${F.n(y)}`, 2) + A.aco('M96 15H167', 2),
+      meio: A.aco(`M96 29L${F.n(s.hand[0])} ${F.n(s.hand[1])}`, 2) + A.em(s.hand, A.aco('M-24 19L-17 9L17 -9L25 -7', 5)),
+      frente: A.em([104,117], A.disco(7)) }; } } },
 
 { id:'ex-puxada-neutra', title:'Puxada neutra', names:['Puxada neutra'],
   eq: ln([30,14],[150,14]) + circ([96,22],7) + ln([48,132],[110,132]) + ln([48,132],[40,96]) + rct(86,118,30,10) + CHAO,
@@ -201,7 +222,10 @@ const EX = [
   ini:{hip:[96,92], torso:-88, head:-90, femur:88, shin:91, arm:94, fore:88},
   fim:{hip:[96,92], torso:-88, head:-90, femur:88, shin:91, arm:98, fore:-48},
   iniEq: s => bar(s.hand,0,24), fimEq: s => bar(s.hand,0,24),
-  seta:[[148,112],[168,88],[152,62]] },
+  seta:[[148,112],[168,88],[152,62]],
+  anim:{ mus:{forte:['biceps'], leve:['flexores']}, fundo: A.chao,
+    eq: s => ({ atras: A.em(F.add(s.hand,[9,-5]), A.disco(14)),
+      meio: A.em(s.hand, A.disco(14)), frente: A.em(s.hand, '<circle class="eixo" r="2.6"/>') }) } },
 
 { id:'ex-rosca-martelo', title:'Rosca martelo', names:['Rosca martelo'],
   eq: CHAO,

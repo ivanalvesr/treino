@@ -1,0 +1,107 @@
+'use strict';
+/* Corpo detalhado das animacoes. Cada parte e uma PECA rigida, desenhada uma
+   vez no index.html (<g id="c-...">) e so posicionada (translate + rotate) em
+   cada quadro: da para ter forma e musculos sem pesar.
+
+   Coordenadas das pecas: x anda ao longo do osso, a partir da articulacao de
+   cima (no tronco e na cabeca, do quadril/ombro para cima).
+   Bracos e pernas: y negativo = frente. Tronco e cabeca: y positivo = frente. */
+const F = require('./figura.js');
+const { n, add } = F;
+
+/* contorno fechado e suave passando pelos pontos (Catmull-Rom -> Bezier) */
+function suave(P) {
+  const N = P.length, at = i => P[(i + N) % N];
+  let d = `M${n(P[0][0])} ${n(P[0][1])}`;
+  for (let i = 0; i < N; i++) {
+    const a = at(i - 1), b = at(i), c = at(i + 1), e = at(i + 2);
+    d += `C${[b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6, c[0], c[1]].map(n).join(' ')}`;
+  }
+  return d + 'Z';
+}
+const forma = (P, cls) => `<path${cls ? ` class="${cls}"` : ''} d="${suave(P)}"/>`;
+
+const PECAS = {
+  /* ---- corpo ---- */
+  coxa: forma([[-6,-9],[6,-12],[18,-12.5],[30,-10],[40,-7.5],[46,-4],[46,4],[40,7],[28,9],[14,11],[0,11.5],[-9,6],[-11,-2]])
+    + forma([[4,11],[14,10.6],[28,8.6],[40,6.6],[30,4.5],[16,5.5]], 'somb'),
+  perna: forma([[-5,-6],[4,-7],[14,-6],[28,-5],[40,-4],[44,0],[40,4],[30,5],[20,8.5],[12,10],[4,8],[-4,5.5]])
+    + forma([[4,7.4],[12,9.4],[20,8],[30,4.6],[20,3],[10,3.5]], 'somb'),
+  pe: forma([[-7,-3],[0,-5],[6,-2],[14,2],[18,5],[18,8.5],[6,9],[-7,9],[-9,4]]),
+  braco: forma([[-5,-6],[3,-7.5],[12,-8],[20,-7],[27,-5],[31,-2],[31,3],[26,5.5],[16,7],[7,7.5],[-2,7],[-7,2]])
+    + forma([[5,7],[16,6.6],[26,5],[18,2.5],[8,3]], 'somb'),
+  antebraco: forma([[-4,-4.5],[4,-6],[10,-6],[18,-4.5],[26,-3.2],[28,0],[26,3.2],[16,4.5],[8,5.5],[0,5],[-5,1]])
+    + forma([[21,-4],[27,-5.5],[32,-3],[32,3],[27,5],[21,3.5]]),
+  tronco: forma([[-7,6],[0,9.5],[12,8.5],[22,9],[32,13],[40,13],[47,8],[50,2],[49,-6],[43,-11.5],[34,-13],[22,-10],[12,-7.5],[4,-10],[-4,-12.5],[-10,-8],[-11,0]])
+    + forma([[30,11.5],[29,6],[32,1],[28,4],[27,10]], 'somb'),
+  cabeca: forma([[0,-6],[8,-5],[14,-5],[14,5],[8,4.5],[0,6]])
+    + forma([[28,0],[26,7],[20,9.3],[17,10.8],[13,9],[8.5,8],[8,3],[10,-4],[14,-9],[21,-9.5],[26,-6]])
+    + forma([[28.8,0],[27,7],[23,8.6],[22,3],[17,0],[12,-6.5],[15,-9.8],[22,-10],[27,-6]], 'roupa'),
+  /* ---- roupa ---- */
+  bermuda: forma([[5,9.6],[-1,9.6],[-7,6],[-11,0],[-10,-8],[-4,-12.6],[4,-10],[6,0]]),
+  bermudacoxa: forma([[-6,-9.2],[6,-12.3],[19,-12.8],[20,0],[18,10.8],[8,11.6],[0,11.8],[-9,6],[-11,-2]]),
+  /* ---- musculos ---- */
+  quadriceps: forma([[8,-11.4],[18,-12],[30,-9.6],[40,-6.6],[41,-2],[32,0],[20,-1],[10,-4]]),
+  gluteo: forma([[3,-9.8],[-4,-12.2],[-10,-7.6],[-10,-1],[-3,-2],[3,-5]]),
+  biceps: forma([[4,-6.8],[12,-7.6],[20,-6.6],[26,-4.2],[24,-0.5],[14,0.8],[6,-1.5]]),
+  flexores: forma([[1,-4.6],[8,-5.6],[16,-4.4],[20,-2],[12,0],[3,-0.5]]),
+  deltoidepost: forma([[-5,3],[0,6.4],[8,7],[12,5],[6,1.5],[-1,-0.5]]),
+  costas: forma([[12,-7],[22,-9.5],[34,-12.4],[42,-11],[41,-4],[32,0],[22,-2],[14,-4]])
+};
+/* em que osso cada musculo fica preso e depois de qual parte e pintado */
+const ONDE = { quadriceps: 'coxa', gluteo: 'quadril', biceps: 'braco', flexores: 'antebraco', deltoidepost: 'braco', costas: 'tronco' };
+
+const T = (p, a) => `translate(${n(p[0])} ${n(p[1])})rotate(${n(a)})`;
+const usa = (id, tr, cls) => `<use href="#c-${id}" class="${cls}" transform="${tr}"/>`;
+
+/* p = pose; mus = {forte:[...], leve:[...]}; eq = {atras, meio, frente} */
+function corpo(p, mus, eq) {
+  const s = F.skel(p), pe = p.foot || 0, LONGE = [5, -3];
+  const tr = {
+    tronco: T(s.hip, p.torso), quadril: T(s.hip, p.torso), cabeca: T(s.shoulder, s.headA),
+    coxa: T(s.hip, p.femur), perna: T(s.knee, p.shin), pe: T(s.ankle, pe),
+    braco: T(s.shoulder, p.arm), antebraco: T(s.elbow, p.fore)
+  };
+  const pinta = osso => ['leve', 'forte'].map(f => ((mus && mus[f]) || []).filter(m => ONDE[m] === osso)
+    .map(m => usa(m, tr[osso], f === 'forte' ? 'mus' : 'mus2')).join('')).join('');
+  const perna = cls => usa('pe', tr.pe, cls === 'cont' ? cls : cls + ' tenis') + usa('perna', tr.perna, cls) + usa('coxa', tr.coxa, cls);
+  const braco = cls => usa('braco', tr.braco, cls) + usa('antebraco', tr.antebraco, cls);
+  const longe = x => `<g transform="translate(${LONGE[0]} ${LONGE[1]})">${x}</g>`;
+
+  return (eq.atras || '')
+    + longe(perna('longe') + braco('longe'))
+    + usa('cabeca', tr.cabeca, 'pele') + usa('tronco', tr.tronco, 'cont') + usa('tronco', tr.tronco, 'pele')
+    + usa('bermuda', tr.tronco, 'roupa') + pinta('tronco')
+    + perna('cont') + perna('pele') + usa('bermudacoxa', tr.coxa, 'roupa') + pinta('coxa') + pinta('quadril')
+    + (eq.meio || '')
+    + braco('cont') + braco('pele') + pinta('braco') + pinta('antebraco')
+    + (eq.frente || '');
+}
+
+/* ---------- aparelhos ---------- */
+const g = (tr, x) => `<g transform="${tr}">${x}</g>`;
+const aco = (d, w) => `<path class="aco" d="${d}"${w ? ` stroke-width="${w}"` : ''}/>`;
+const estofado = (x, y, w, h) => `<rect class="estof" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`;
+const disco = r => `<circle class="disco" r="${r}"/><circle class="aro" r="${n(r * 0.62)}"/><circle class="eixo" r="2.6"/>`;
+const em = (p, x) => g(`translate(${n(p[0])} ${n(p[1])})`, x);
+const chao = aco('M14 184H186', 3);
+
+/* divisoes musculares: linhas finas por cima de cada peca */
+const LINHAS = {
+  coxa: 'M20 -5C27 -6 34 -4 40 -1M30 -9C36 -7.5 40 -4 39 -1M20 4C28 3.5 35 3 41 2.5M42 -5C45 -3 45 0 43 2',
+  perna: 'M5 -3C14 -2.5 24 -2 34 -2M5 1.5C12 1.5 19 3 25 6.5M24 2.5C30 2 34 1.5 37 1',
+  braco: 'M-1 -7C5 -4.5 10 -1.5 13 0C10 2 5 5 1 7M13 0C18 .4 23 .5 28 0M15 5.5C19 5 22 3.8 24 2',
+  antebraco: 'M2 1C8 0 14 -.5 21 -1M3 -3C8 -3.2 12 -2.8 17 -2M24 -3.5L24 3.5',
+  tronco: 'M28.5 12C27 8 28 3 33 -1M9 5C16 4.2 22 4.6 28 6M13 4.6L13.5 8.5M18 4.4L18.5 8.5M23 4.8L23.6 9'
+    + 'M23 2.5L27 0M19 1.5L23 -1M15 .5L19 -2M11 -6C18 -4 26 -2.5 38 -3M40 -10C42 -5 45 -1 49 1',
+  cabeca: 'M2 -2.5C7 -.5 11 1.5 14 3',
+  quadriceps: 'M10 -8C20 -8.6 30 -6.6 39 -4.4M22 -3.4C29 -3.4 35 -3.2 40 -3.6',
+  gluteo: 'M1 -8C-4 -8 -7 -5 -8 -2',
+  biceps: 'M6 -4.4C13 -5 20 -4.4 25 -2.4',
+  flexores: 'M3 -2.6C8 -3.2 13 -2.6 18 -2',
+  deltoidepost: 'M-3 2.5C2 4 6 4.6 11 4.8',
+  costas: 'M15 -6C24 -7 33 -9 41 -9M18 -3.6C26 -4 34 -5.4 41 -6.4'
+};
+
+const defs = Object.keys(PECAS).map(k => `<g id="c-${k}">${PECAS[k]}${LINHAS[k] ? `<path class="lin" d="${LINHAS[k]}"/>` : ''}</g>`).join('\n');
+module.exports = { corpo, defs, T, g, em, aco, estofado, disco, chao, add };
