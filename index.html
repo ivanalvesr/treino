@@ -204,6 +204,13 @@ main{padding:12px 10px 0}
 
 /* séries */
 .sets{margin-top:12px}
+.aquece{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:14px;line-height:1.4;color:var(--fg2)}
+.aquece[hidden]{display:none}
+.aquece b{display:block;font-size:16px;color:var(--fg)}
+.fimnum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.fimnum span{font-size:14px;line-height:1.25;color:var(--fg2)}
+.fimnum b{display:block;font-size:22px;line-height:1.2;color:var(--fg)}
+.selo{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;background:var(--amber-bg);color:var(--amber);font-size:13px;font-weight:700}
 .setrow input::placeholder{color:var(--fg2);opacity:.75}
 .setrow{display:grid;grid-template-columns:22px 1fr 1fr var(--tap);gap:8px;align-items:center;padding:4px 0}
 .setrow .num{font-size:15px;font-weight:700;color:var(--fg2);text-align:center}
@@ -1359,7 +1366,7 @@ function setsOf(wk, name){ for(var i=0;i<wk.ex.length;i++){ if(wk.ex[i][1]===nam
      tw1:s:<nome>:AAAA-MM-DD:TREINO   uma sessão
      tw1:anam:<nome>                  respostas da anamnese (dados de saúde)
      tw1:sup:<nome>                   suplementos (dados de saúde)
-   valor da sessão: { d:data, w:treino, t:timestamp,
+   valor da sessão: { d:data, w:treino, t:timestamp, i:início, f:última série concluída (i e f podem faltar),
             e:{ "Nome do exercício":[{l:carga, r:reps, c:feito}, ...] } }
    <nome> vai codificado (encodeURIComponent) para nunca conflitar com ":".
    Não há senha: é separação de dados, não sigilo.                         */
@@ -1386,7 +1393,7 @@ function sKey(date,w){ return perfilKey()+date+":"+w; }
 function loadSess(date,w){
   try{ var v = JSON.parse(LS.get(sKey(date,w))); return (v && v.e) ? v : null; }catch(e){ return null; }
 }
-function saveSess(s){ s.t = Date.now(); LS.set(sKey(s.d,s.w), JSON.stringify(s)); }
+function saveSess(s){ if(!s.t) s.i = Date.now(); s.t = Date.now(); LS.set(sKey(s.d,s.w), JSON.stringify(s)); }
 function allSess(){
   var out=[], ks = LS.keys(), pre = perfilKey();
   for(var i=0;i<ks.length;i++){
@@ -1463,6 +1470,9 @@ function progressao(w, x, sessoes){
 }
 /* dia do programa e próxima revisão de cargas (ciclos de 15 dias) */
 function cicloTxt(sessoes){
+  var fim = fimAdaptacao();
+  if(emAdaptacao()) return "Adaptação: 2 séries por exercício até "+brDate(somarDias(fim, -1))+". Use carga leve e capriche no movimento.";
+  if(fim && diasEntre(fim, state.date) < 7) return "Adaptação concluída: o treino voltou às séries completas. Se pesar, mantenha a carga.";
   var primeira = null;
   (sessoes || allSess()).forEach(function(s){ if(!primeira || s.d < primeira) primeira = s.d; });
   if(!primeira || primeira > state.date) return "Dia 1 do programa · anote carga e reps de cada série; a cada 15 dias eu sugiro o ajuste.";
@@ -1576,6 +1586,8 @@ function renderDias(sel){
     '<section class="ini"><div class="rot">Toque nos dias em que você treina.</div><div class="dias7">'+[1,2,3,4,5,6,0].map(function(d){
       return '<button data-dia="'+d+'" aria-pressed="'+(sel.indexOf(d) >= 0)+'" aria-label="'+DIAS[d]+'">'+DIAS[d].slice(0,3)+'</button>';
     }).join("")+'</div><div class="rot">'+texto+'</div></section>'+htmlAvisos(avisos)+
+    '<section class="ini" style="margin-top:12px"><h2>Fase de adaptação</h2><div class="rot">'+(emAdaptacao() ? 'Ligada até '+brDate(somarDias(fimAdaptacao(), -1))+': 2 séries por exercício.' : 'São 3 semanas com 2 séries por exercício, para quem está começando ou voltando.')+'</div>'+
+      '<div class="acoes"><button class="btn" data-adap="'+(emAdaptacao() ? 'nao' : 'sim')+'">'+(emAdaptacao() ? 'Voltar às séries completas' : 'Ligar por 3 semanas')+'</button></div></section>'+
     '<div class="actions"><button class="btn" data-go="INICIO">Cancelar</button><button class="btn cheio" id="salvardias"'+(n ? '' : ' disabled')+'>Salvar</button></div>'+
     '<p class="anota">O histórico não muda.</p>';
   renderTabs(); renderProgress();
@@ -1605,7 +1617,9 @@ function notaHTML(ex){
 }
 function descansoDe(ex){
   var meu = (lerObj(descKey()).s || {})[ex];
-  if(meu) return meu;
+  return meu || descansoPadrao(ex);
+}
+function descansoPadrao(ex){
   for(var s in DESCANSO) if(DESCANSO[s].indexOf(ex) >= 0) return +s;
   return 90;
 }
@@ -1765,6 +1779,28 @@ function cartaoSup(){
     '<div class="acoes"><button class="btn" data-go="SUP">Calcular</button><button class="btn" data-sup="adiar">Agora não</button></div></section>';
 }
 
+/* ---------------------- fase de adaptação ----------------------
+   tw1:adap:<nome> = { t, ini:"AAAA-MM-DD" } ligada; ini vazio = recusou ou desligou.
+   Por 3 semanas o treino mostra no máximo 2 séries por exercício. O programa não muda. */
+var ADAP_DIAS = 21;
+function adapKey(nome){ return PREFIX+"adap:"+encodeURIComponent(nome === undefined ? state.perfil : nome); }
+function fimAdaptacao(){ var a = lerObj(adapKey()); return a.ini ? somarDias(a.ini, ADAP_DIAS) : ""; }
+function emAdaptacao(){ return !!state.perfil && state.date < fimAdaptacao(); }
+function primeiraSessao(){ return allSess().filter(temDado).reduce(function(m, s){ return !m || s.d < m ? s.d : m; }, ""); }
+function mudarAdaptacao(ligar){
+  var p = primeiraSessao(), recente = p && diasEntre(p, state.date) < ADAP_DIAS;
+  LS.set(adapKey(), JSON.stringify({ t:Date.now(), ini:ligar ? (recente ? p : state.date) : "" }));
+  montarSemana();
+}
+/* só oferece a quem está no começo e ainda não respondeu */
+function cartaoAdaptacao(){
+  var a = lerObj(adapKey()), r = respostas() || {}, p = primeiraSessao();
+  if(a.t || marcou(r,"exp","inter") || marcou(r,"exp","avan") || (p && diasEntre(p, state.date) >= ADAP_DIAS)) return "";
+  return '<section class="ini"><div class="rot">Começando agora?</div><h2>Primeiras 3 semanas mais leves</h2>'+
+    '<div class="rot">São 2 séries por exercício, para aprender o movimento e não ficar tão dolorido. Depois o treino volta sozinho às séries completas.</div>'+
+    '<div class="acoes"><button class="btn" data-adap="nao">Séries completas</button><button class="btn" data-adap="sim">Começar leve</button></div></section>';
+}
+
 /* ---------------------- trocas de exercício ----------------------
    O programa em PROGRAMAS nunca muda: a troca é uma camada por perfil, em
    tw1:exs:<nome> = { t, fixas:{A1:{original:novo}}, d:"AAAA-MM-DD", hoje:{A1:{...}} }.
@@ -1778,7 +1814,7 @@ function lerTrocas(){
 }
 function treinosComTrocas(semHoje){
   var t = state.perfil ? lerTrocas() : { fixas:{}, hoje:{} };
-  var base = PROGRAMAS[state.programa].treinos || [], dias = diasDeTreino(), n = dias.length;
+  var base = PROGRAMAS[state.programa].treinos || [], dias = diasDeTreino(), n = dias.length, leve = emAdaptacao();
   return base.map(function(w, i){
     var fixas = t.fixas[w.id] || {}, hoje = semHoje ? {} : t.hoje[w.id] || {}, usados = {};
     var ex = w.ex.map(function(x){
@@ -1786,6 +1822,7 @@ function treinosComTrocas(semHoje){
       if(!ILLU[novo] || usados[novo]) novo = x[1];
       usados[novo] = true;
       var sets = seriesNaSemana(x[2], n, base.length);
+      if(leve) sets = Math.min(2, sets);
       return novo === x[1] && sets === x[2] ? x : novo === x[1] ? [x[0], novo, sets, x[3], x[4], x[5]] : [x[0], novo, sets, EM_SEGUNDOS[novo] || x[3], x[4], x[5], x[1]];
     });
     /* o rótulo acompanha os dias escolhidos: "Segunda · glúteos" vira "Sexta · glúteos" ou só "Glúteos" */
@@ -1827,6 +1864,7 @@ function delPerfil(nome){
   LS.del(notaKey(nome));
   LS.del(descKey(nome));
   LS.del(supKey(nome));
+  LS.del(adapKey(nome));
   LS.del(iaKey(nome));
   LS.del(PREFIX+"prog:"+encodeURIComponent(nome));
   savePerfis(perfis().filter(function(p){ return p!==nome; }));
@@ -2230,6 +2268,7 @@ function renderWorkout(id, abrir){
   var html = '<div class="sechead"><h1>'+esc(tituloTreino(wk))+'</h1><div class="sub" id="sub"></div></div>'+
     '<div class="ciclo">'+esc(cicloTxt(sessoes))+'</div>';
 
+  var pesado = wk.ex.filter(function(x){ return !x[5] && descansoPadrao(x[1]) >= 120 && APARELHO[x[1]] !== "peso do corpo"; })[0], aquecer = pesado ? pesado[1] : null;
   wk.ex.forEach(function(x){
     var grp=x[0], name=x[1], sets=x[2], reps=x[3], rir=x[4], opc=!!x[5];
     var faixa = faixaReps(reps), dica = dicaDe(id, x, sessoes, anam), cuid = cuidadoDe(name, anam);
@@ -2261,9 +2300,10 @@ function renderWorkout(id, abrir){
         '<div class="troca" hidden></div>'+notaHTML(name)+
         (cuid ? '<div class="dica '+(cuid.forte ? 'evitar' : 'cuidado')+'">'+esc(cuid.txt)+'</div>' : '')+
         (dica ? '<div class="dica '+dica.tipo+'">'+esc(dica.txt)+'</div>' : '')+
+        (name === aquecer ? '<div class="aquece" hidden></div>' : '')+
         '<div class="sets">'+linhas+'</div></div></section>';
   });
-  html += '<section class="ini" id="fim" hidden><h2>Treino concluído</h2><div class="rot">Tudo registrado neste aparelho.</div>'+
+  html += '<section class="ini" id="fim" hidden><h2>Treino concluído</h2><div></div>'+
     '<div class="acoes"><button class="btn cheio" data-go="INICIO">Voltar ao Início</button></div></section>';
 
   html += '<label class="auto"><input type="checkbox" id="autochk"'+(autoDescanso() ? ' checked' : '')+'> iniciar descanso ao marcar a série</label>';
@@ -2285,6 +2325,65 @@ function campoSerieHTML(f, i, valor, dica, un, rotulo){
 }
 function cardsDoTreino(){ return Array.prototype.slice.call(viewEl.querySelectorAll(".card")); }
 /* contador, série da vez e estado de cada linha, a partir da sessão */
+/* Aquecimento só no primeiro exercício pesado do dia, até a 1ª série ser feita.
+   Sai da carga digitada ou da sugerida: 50% x 10 e, se a carga for alta, 70% x 5. */
+function aquecimento(kg, x){
+  var inc = incremento(x[0], x[1]), um = Math.round(kg*0.5/inc)*inc, dois = Math.round(kg*0.7/inc)*inc;
+  function txt(p, reps){ return (p <= 0 ? "sem carga" : APARELHO[x[1]] === "barra" && p < 20 ? "só a barra" : fmtKg(p)+"\u00a0kg")+"\u00a0×\u00a0"+reps; }
+  return kg >= 20 && dois > um && dois < kg ? [txt(um, 10), txt(dois, 5)] : [txt(um < kg ? um : 0, 10)];
+}
+function pintarAquecimento(card){
+  var el = card.querySelector(".aquece"); if(!el) return;
+  var name = card.getAttribute("data-ex"), x = wkById(state.view).ex.filter(function(y){ return y[1] === name; })[0];
+  var campo = campoSerie(card, "l", 0), kg = numKg(campo.value); if(kg === null) kg = numKg(campo.placeholder);
+  el.hidden = (state.sess.e[name] || []).some(function(e){ return e && e.c; });
+  el.innerHTML = kg > 0 ? '<b>Aqueça antes: '+aquecimento(kg, x).join(", depois ")+'</b>Séries leves, que não contam no treino. Descanse 1 minuto e comece.'
+    : '<b>Aqueça antes: 10 repetições bem leves</b>Use cerca de metade da carga que pretende fazer. Não conta como série.';
+}
+
+/* ---- resumo ao terminar ---- */
+function melhorSerie(arr){
+  var m = null;
+  (arr || []).forEach(function(k){
+    var R = k ? parseInt(k.r, 10) : 0; if(!R) return;
+    var L = numKg(k.l), e = L > 0 ? e1rm(k.l, k.r) : null, v = { c:e !== null, v:e !== null ? e : R, l:L, r:R };
+    if(!m || (v.c && !m.c) || (v.c === m.c && v.v > m.v)) m = v;
+  });
+  return m;
+}
+/* compara a melhor série de hoje com a última vez e com todas as outras vezes.
+   Só compara carga com carga e reps com reps. */
+function resumoTreino(s){
+  var antes = allSess().filter(function(o){ return o.d < s.d; }), o = { series:0, volume:0, min:0, sobe:[], novos:0 };
+  Object.keys(s.e).forEach(function(nome){
+    var feitas = s.e[nome].filter(function(k){ return k && k.c; });
+    if(!feitas.length) return;
+    o.series += feitas.length;
+    feitas.forEach(function(k){ o.volume += (numKg(k.l) || 0)*(parseInt(k.r, 10) || 0); });
+    var hoje = melhorSerie(feitas); if(!hoje) return;
+    var outras = antes.map(function(a){ return melhorSerie(a.e[nome]); }).filter(function(m){ return m && m.c === hoje.c; });
+    if(!outras.length){ o.novos++; return; }
+    if(hoje.v <= outras[0].v + 0.01) return;
+    function txt(m){ return m.c ? fmtKg(m.l)+" kg × "+m.r : m.r+(EM_SEGUNDOS[nome] ? " s" : " reps"); }
+    o.sobe.push({ nome:nome, de:txt(outras[0]), para:txt(hoje), recorde:outras.every(function(m){ return hoje.v > m.v + 0.01; }) });
+  });
+  o.sobe.sort(function(a, b){ return b.recorde - a.recorde; });
+  var min = s.i && s.f ? Math.round((s.f - s.i)/60000) : 0;
+  o.min = min >= 10 && min <= 240 ? min : 0;                    /* anotado de uma vez ou esquecido aberto não é duração */
+  return o;
+}
+function pintarFim(){
+  var fim = document.getElementById("fim");
+  fim.hidden = cardsDoTreino().some(function(c){ return !c.classList.contains("full") && !c.classList.contains("opc"); });
+  if(fim.hidden) return;
+  var o = resumoTreino(state.sess), rec = o.sobe.filter(function(x){ return x.recorde; }).length;
+  fim.querySelector("div").innerHTML = '<div class="fimnum"><span><b>'+o.series+'</b>séries</span>'+
+      (o.volume ? '<span><b>'+Math.round(o.volume).toLocaleString("pt-BR")+'</b>kg somados</span>' : '')+(o.min ? '<span><b>'+o.min+'</b>minutos</span>' : '')+'</div>'+
+    (o.sobe.length ? '<div class="rot" style="margin-bottom:4px">'+(rec ? plural(rec,"recorde","recordes")+' hoje' : 'Melhor que da última vez')+'</div>'+o.sobe.map(function(x){
+        return '<div class="subir"><b>'+esc(x.nome)+(x.recorde ? '<span class="selo">recorde</span>' : '')+'</b>'+esc(x.de)+' &rarr; '+esc(x.para)+'</div>'; }).join("")
+      : '<div class="rot">'+(o.novos ? 'Primeiras marcas registradas. Na próxima vez o app compara com hoje.' : 'As marcas ficaram parecidas com as da última vez. Manter também faz parte.')+'</div>')+
+    (o.sobe.length && o.novos ? '<div class="rot" style="margin-top:8px">'+plural(o.novos,"exercício ganhou","exercícios ganharam")+' a primeira marca.</div>' : '');
+}
 function pintarCard(card){
   var name = card.getAttribute("data-ex"), arr = state.sess.e[name] || [], feitas = 0, vez = -1;
   var linhas = card.querySelectorAll(".setrow"), n = linhas.length;
@@ -2300,7 +2399,8 @@ function pintarCard(card){
   });
   card.classList.toggle("full", feitas === n);
   card.querySelector(".cnt").textContent = feitas === n ? "✓" : feitas+"/"+n;
-  document.getElementById("fim").hidden = cardsDoTreino().some(function(c){ return !c.classList.contains("full") && !c.classList.contains("opc"); });
+  pintarAquecimento(card);
+  pintarFim();
 }
 /* o próximo que falta, seguindo a ordem; se acabou, volta ao que ficou para trás */
 function proximoCard(depois){
@@ -2771,7 +2871,7 @@ function renderInicio(trocando){
     }).join("")+'</div>';
   }
   html += '<button class="linkdias" data-go="DIAS">Dias de treino: '+(diasDeTreino().length === 7 ? "todos" : nomeDias(diasDeTreino()))+'. Mudar</button>';
-  html += '</section>' + cartaoSup() + cartaoAnam() + cartaoCopia() + cartaoIA();
+  html += '</section>' + cartaoAdaptacao() + cartaoSup() + cartaoAnam() + cartaoCopia() + cartaoIA();
 
   /* ---- números ---- */
   var ind = relatorio().indice;
@@ -3253,7 +3353,7 @@ function go(id){
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-sup],[data-nota],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-adap],[data-sup],[data-nota],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); return renderHist(); }
@@ -3272,6 +3372,12 @@ document.addEventListener("click", function(ev){
   if(t.hasAttribute("data-abrir")){
     var dono = t.closest(".card");
     return dono.classList.contains("aberto") ? abrirCard(null) : abrirCard(dono, true);
+  }
+  if(t.hasAttribute("data-adap")){
+    var escolhidos = state.dias, volta = state.view;
+    mudarAdaptacao(t.getAttribute("data-adap") === "sim");
+    if(volta === "DIAS") return renderDias(escolhidos);          /* não perde os dias marcados e ainda não salvos */
+    return renderInicio();
   }
   if(t.hasAttribute("data-sup")) return acaoSup(t);
   if(t.hasAttribute("data-nota")){
@@ -3363,6 +3469,7 @@ document.addEventListener("click", function(ev){
     var e = entry(state.sess, name, sets, i);
     e.c = !e.c;
     if(e.c) preencherDaUltima(card, name, i, e); else desfazerPreenchido(card, i, e);
+    if(e.c) state.sess.f = Date.now();
     saveSess(state.sess);
     pintarCard(card);
     renderProgress();
@@ -3442,6 +3549,7 @@ document.addEventListener("input", function(ev){
   var sets = setsOf(wkById(state.view), name);
   var e = entry(state.sess, name, sets, +el.getAttribute("data-i"));
   e[el.getAttribute("data-f")] = el.value.trim();
+  pintarAquecimento(el.closest(".card"));
   clearTimeout(saveTid);
   var sess = state.sess;                        /* a tela pode mudar antes de gravar */
   saveTid = setTimeout(function(){ saveSess(sess); }, 250);
@@ -3452,6 +3560,7 @@ document.addEventListener("change", function(ev){
   clearTimeout(saveTid);
   saveSess(state.sess);
   propagarParaBaixo(el.closest(".card"), el.getAttribute("data-f"), +el.getAttribute("data-i"));
+  pintarFim();
 });
 /* a anotação grava enquanto digita e volta a ser texto ao sair do campo */
 document.addEventListener("input", function(ev){

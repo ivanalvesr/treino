@@ -119,6 +119,14 @@ amamentação e menor de 18 não recebem quantidade; pressão, coração ou sint
 esforço bloqueiam a cafeína. É dado de saúde, com as regras da anamnese. A IA só
 comenta: a dose vem sempre do app e `regras.js` corta frase da IA com quantidade.
 
+**Fase de adaptação** (`tw1:adap:<nome>`): 3 semanas com no máximo 2 séries por
+exercício, só na tela (`treinosComTrocas()`); o programa não muda. Oferecida no Início a
+quem está começando; liga e desliga em Dias de treino.
+
+**Aquecimento e resumo**: o aquecimento aparece só no primeiro exercício pesado do dia e
+não conta como série. O resumo do fim (`resumoTreino()`) compara pela melhor série (1RM
+estimado); a duração usa `i` e `f` da sessão, que sessões antigas não têm.
+
 **Personal com IA** (`servidor/`, Node + SDK oficial): a chave fica só no servidor.
 `servidor/regras.js` confere cada sugestão (opção oferecida, um passo de carga, dor,
 liberação médica) e nada muda sem a pessoa aceitar. O pedido vai sem o nome da
@@ -154,5 +162,4 @@ automática.
 ## Pendências combinadas e não feitas
 
 - Subir panturrilha de 4 para 6 séries e deltoide posterior de 4 para 6.
-- "Modo adaptação": mostrar 2 séries por exercício nas primeiras 3 semanas.
 - Trocar o programa de um perfil já criado (hoje só na criação).
