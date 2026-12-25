@@ -39,6 +39,10 @@ contato. Ícones do app: `node ferramentas/mkicons.js`. Página de demonstraçã
 com um mês de dados fictícios: `node ferramentas/mkexemplo.js` (fica em
 `ferramentas/`, não commitar).
 
+**Aparelhos de academia grande**: ficam em `ferramentas/aparelhos.js`, descritos só
+pelo movimento; as poses paradas saem dele. "Crucifixo inverso" já é o da máquina.
+A adutora tem grupamento próprio ("Adutores") para não virar troca da abdutora.
+
 **Biblioteca de exercícios** (menu "Exercícios"): lista tudo que está no `ILLU`,
 um card por desenho. Exercício desenhado que não está em nenhum programa
 precisa de grupamento em `GRUPO_FORA` e de aparelho em `APARELHO`, no bloco

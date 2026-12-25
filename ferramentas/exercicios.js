@@ -634,4 +634,5 @@ EX.find(e => e.id === 'ex-puxada-neutra').anim = Object.assign({}, frontal, { eq
   return Object.assign({}, q, { meio: A.aco(`M96 29L${F.n(s.hand[0])} ${F.n(s.hand[1]-10)}`, 2) + A.em(s.hand, A.aco('M0 -10L-8 3H8Z', 4)) });
 } });
 
-module.exports = EX;
+/* aparelhos que so estao na biblioteca */
+module.exports = EX.concat(require('./aparelhos.js')(require('./anima.js').pose));

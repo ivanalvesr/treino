@@ -74,6 +74,7 @@ Object.assign(PECAS, {
   fpe: forma(sim([[0,-5],[4.5,-3],[6.5,4],[6,9],[0,9.5]])),
   fpeito: forma([[1,-43],[9,-45],[15,-42],[16,-35],[9,-30.5],[1.5,-32]]),
   fcostas: forma([[1,-50],[8,-47],[14,-42],[13,-34],[7,-28],[1,-22]]),
+  fadutor: forma([[3,1.5],[5,7],[16,8],[30,6.6],[41,4.8],[38,1.6],[22,0]]),
   fgluteo: forma([[10.5,-10],[14,-7],[17,0],[18,9],[14.5,11],[12.5,2]])
 });
 
@@ -129,7 +130,7 @@ function corpoFrente(p, mus, eq, costas) {
   const pinta = (onde, tr) => ['leve', 'forte'].map(f => mus[f].filter(m => onde.indexOf(m) >= 0)
     .map(m => usa(m, tr, f === 'forte' ? 'mus' : 'mus2')).join('')).join('');
   const perna = () => ['cont', 'pele'].map(c => usa('fcoxa', T(s.quadril, p.coxa) + esc(p.k), c) + usa('fpe', T(s.ankle, 0), c === 'cont' ? c : c + ' tenis')
-    + (c === 'pele' ? usa('fbermudacoxa', T(s.quadril, p.coxa) + esc(p.k), 'roupa') : '') + usa('fperna', T(s.knee, p.perna), c)).join('');
+    + (c === 'pele' ? usa('fbermudacoxa', T(s.quadril, p.coxa) + esc(p.k), 'roupa') + pinta(['fadutor'], T(s.quadril, p.coxa) + esc(p.k)) : '') + usa('fperna', T(s.knee, p.perna), c)).join('');
   const braco = lado => {
     const solto = lado === 2 && p.arm2 !== undefined;
     const b = T(s.shoulder, solto ? p.arm2 : p.arm) + esc(p.kb), a = T(solto ? s.cotovelo2 : s.elbow, solto ? p.fore2 : p.fore) + esc(p.kf);

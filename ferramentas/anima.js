@@ -7,7 +7,8 @@
    Campo "anim" em exercicios.js (e o que liga a animacao):
      ini, fim : ajustes sobre as poses paradas, so para a animacao
      pe, pe2  : [x,y] tornozelo fixo (ou [[x,y],[x,y]] de ini a fim) — a perna
-                e resolvida pela posicao do pe; pe2 = perna de tras
+                e resolvida pela posicao do pe (ou p => [x,y]); pe2 = perna de tras
+     quadril  : p => [x,y] caminho do quadril, quando nao e em linha reta
      ponta    : [x,y] ponta do pe fixa, com o calcanhar girando por "foot";
                 com sobe:true o corpo inteiro sobe junto
      pesolto  : angulo do pe em relacao a canela (0 = pe a 90 graus); pesolto2
@@ -43,7 +44,7 @@ function doisOssos(A, B, l1, l2, lado) {
   const a1 = F.ang(A, B) + lado * Math.acos(c) / RAD;
   return [a1, F.ang(F.add(A, F.mul(F.dir(a1), l1)), B)];
 }
-const entre = (P, t) => Array.isArray(P[0]) ? [mix(P[0][0], P[1][0], t), mix(P[0][1], P[1][1], t)] : P;
+const entre = (P, t, p) => typeof P === 'function' ? P(p) : Array.isArray(P[0]) ? [mix(P[0][0], P[1][0], t), mix(P[0][1], P[1][1], t)] : P;
 /* perna quase reta numa das poses: quem diz o lado e a outra */
 const dobraPerna = (a, b, f, c) => Math.abs(Math.sin((b[c] - b[f]) * RAD)) > 0.2 ? dobra(b[f], b[c]) : dobra(a[f], a[c]);
 /* para que lado a articulacao dobra na pose */
@@ -53,7 +54,8 @@ function pose(e, t) {
   const c = e.anim, a = Object.assign({}, c.frente ? {} : e.ini, c.ini), b = Object.assign({}, c.frente ? {} : e.fim, c.fim);
   const p = mistura(a, b, t);
   if (c.frente) return p;
-  let pe = c.pe && entre(c.pe, t);
+  if (c.quadril) p.hip = c.quadril(p);
+  let pe = c.pe && entre(c.pe, t, p);
   if (c.ponta) {
     const x = F.dir(p.foot), y = F.dir(p.foot + 90);
     pe = F.sub(c.ponta, F.add(F.mul(x, 13), F.mul(y, 9)));
@@ -80,7 +82,7 @@ function continuo(ps) {
   return ps;
 }
 
-module.exports = function anima(e) {
+function anima(e) {
   const c = e.anim, ps = [];
   for (let i = 0; i < QUADROS; i++) ps.push(pose(e, i / (QUADROS - 1)));
   const qs = continuo(ps).map(p => (c.fundo || '') + (c.frente ? C.corpoFrente(p, c.mus, c.eq(C.juntas(p), p), c.costas) : C.corpo(p, c.mus, c.eq ? c.eq(F.skel(p), p) : {}, c.face)));
@@ -91,3 +93,5 @@ module.exports = function anima(e) {
   const molde = qs[0].replace(NUM, v => muda[i++] ? '~' : v);
   return { m: molde, q: nums.map(x => x.filter((_, k) => muda[k])) };
 };
+
+module.exports = Object.assign(anima, { pose });
