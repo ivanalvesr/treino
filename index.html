@@ -425,14 +425,40 @@ body.treinando.comdescanso,body.descansando{padding-bottom:calc(158px + env(safe
 .trocas{display:grid;gap:8px;margin-top:10px}
 .trocas button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:var(--tap);padding:8px 12px;text-align:left;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer}
 .trocas span{font-size:14px;font-weight:400;color:var(--fg2);text-align:right}
-.ininum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 2px 12px}
-.ininum button{padding:12px;text-align:left;background:var(--card);color:var(--fg2);border:1px solid var(--line);border-radius:var(--radius);font-size:14px;cursor:pointer}
-.ininum b{display:block;font-size:24px;line-height:1.2;color:var(--fg)}
-.ininum b.up{color:var(--done)} .ininum b.down{color:var(--danger)}
+.ini.hoje{padding:18px 16px 14px;margin-top:4px}
+.ini.hoje h1{margin:4px 0;font-size:28px;line-height:1.15;text-wrap:balance}
+.ini.hoje .acoes{flex-direction:column;gap:4px;margin-top:14px}
+.ini.hoje .btn{flex:none;width:100%;min-height:54px;font-size:18px}
+.linkini{min-height:var(--tap);padding:0 4px;background:transparent;border:0;color:var(--accent);font-size:15px;font-weight:600;cursor:pointer}
+.previa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.previa span{border-radius:10px;background:var(--card2);overflow:hidden}
+.previa svg{display:block;width:100%;height:auto;color:var(--fg2)}
+.ini .initop{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.initop span{font-size:15px;color:var(--fg2);white-space:nowrap}
+.initop h2,.ini.lista h2,.ini.carga h2{font-size:18px}
+.calpe{position:relative;margin-top:6px;margin-bottom:-8px}
+.calpe summary{display:inline-flex;align-items:center;min-height:var(--tap);font-size:15px;font-weight:600;color:var(--accent);cursor:pointer;list-style:none}
+.calpe summary::-webkit-details-marker{display:none}
+.calpe .linkini{position:absolute;top:0;right:0}
+.calpe .cal{margin:2px 0 12px}
+.ini.lista{padding-bottom:4px}
+.pend{display:block;width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:var(--fg);text-align:left}
+h2+.pend{border-top:0}
+button.pend,.pend summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:8px 0;cursor:pointer;list-style:none}
+.pend summary::-webkit-details-marker{display:none}
+.pend b{display:block;font-size:16px;line-height:1.3}
+.pend small{display:block;font-size:14px;font-weight:400;color:var(--fg2)}
+button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border:solid var(--fg2);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.pend summary::after{transform:rotate(135deg);margin-top:-5px}
+.pend[open] summary::after{transform:rotate(-45deg);margin-top:5px}
+.pend p{margin:0;font-size:15px;line-height:1.45;color:var(--fg2)}
+.pend .acoes{margin-bottom:14px}
+.iniprog{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 4px);min-height:60px;margin:0 2px 12px;padding:10px 14px;text-align:left;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);font-size:16px;cursor:pointer}
+.iniprog b{font-size:22px} .iniprog b.up{color:var(--done)} .iniprog b.down{color:var(--danger)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px;text-align:center;font-size:12px;color:var(--fg2)}
-.cal i{display:flex;align-items:center;justify-content:center;height:30px;border-radius:7px;background:var(--card2);font-style:normal}
+.cal i{display:flex;align-items:center;justify-content:center;height:36px;border-radius:8px;background:var(--card2);font-style:normal}
 .cal i.fez{background:var(--done);color:var(--sobre-done);font-weight:700}
-.cal i.futuro{background:transparent}
+.cal i.plano{background:transparent;border:2px solid var(--fg2);color:var(--fg);font-weight:700}
 .cal i.hoje{outline:2px solid var(--accent);outline-offset:1px}
 .aviso{margin:8px 2px 0;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.4;background:var(--card2);color:var(--fg2)}
 .aviso b{display:block;font-size:15px;color:var(--fg)}
@@ -2197,9 +2223,9 @@ function cartaoSup(){
       return '<button class="supok" data-sup="feito" data-v="'+x[0]+'" aria-pressed="'+ok+'"><i aria-hidden="true">'+(ok ? "✓" : "")+'</i><span>'+x[1]+'<small>'+x[2]+'</small></span></button>';
     }).join("")+'<button class="linkdias" data-go="SUP">Ver quantidades</button></section>';
   if(s.adiada) return "";
-  if(s.t) return '<section class="ini"><div class="rot">Suplementos</div><button class="linkdias" style="margin-top:0" data-go="SUP">Ver quantidades</button></section>';
-  return '<section class="ini"><div class="rot">Suplementos</div><h2>Quanto tomar?</h2><div class="rot">Calcule a sua quantidade de whey e creatina pelo peso e pelo que você come.</div>'+
-    '<div class="acoes"><button class="btn" data-go="SUP">Calcular</button><button class="btn" data-sup="adiar">Agora não</button></div></section>';
+  if(s.t) return linhaIr("Suplementos", "Ver suas quantidades", "SUP");
+  return linhaIni("Calcular whey e creatina", "Quanto tomar por dia", "A conta usa o seu peso e o que você come.",
+    '<button class="btn" data-sup="adiar">Agora não</button><button class="btn cheio" data-go="SUP">Calcular</button>');
 }
 
 /* ---------------------- fase de adaptação ----------------------
@@ -2215,13 +2241,17 @@ function mudarAdaptacao(ligar){
   LS.set(adapKey(), JSON.stringify({ t:Date.now(), ini:ligar ? (recente ? p : state.date) : "" }));
   montarSemana();
 }
+/* linha da lista "Para você" do Início: fechada mostra só o título; aberta, o texto e os botões */
+function linhaIni(tit, sub, txt, botoes){
+  return '<details class="pend"><summary><span><b>'+tit+'</b><small>'+sub+'</small></span></summary><p>'+txt+'</p><div class="acoes">'+botoes+'</div></details>';
+}
+function linhaIr(tit, sub, id){ return '<button class="pend" data-go="'+id+'"><span><b>'+tit+'</b><small>'+sub+'</small></span></button>'; }
 /* só oferece a quem está no começo e ainda não respondeu */
 function cartaoAdaptacao(){
   var a = lerObj(adapKey()), r = respostas() || {}, p = primeiraSessao();
   if(a.t || marcou(r,"exp","inter") || marcou(r,"exp","avan") || (p && diasEntre(p, state.date) >= ADAP_DIAS)) return "";
-  return '<section class="ini"><div class="rot">Começando agora?</div><h2>Primeiras 3 semanas mais leves</h2>'+
-    '<div class="rot">São 2 séries por exercício, para aprender o movimento e não ficar tão dolorido. Depois o treino volta sozinho às séries completas.</div>'+
-    '<div class="acoes"><button class="btn" data-adap="nao">Séries completas</button><button class="btn" data-adap="sim">Começar leve</button></div></section>';
+  return linhaIni("Começar com 3 semanas leves", "Para quem está começando", "São 2 séries por exercício, para aprender o movimento e não ficar tão dolorido. Depois o treino volta sozinho às séries completas.",
+    '<button class="btn" data-adap="nao">Séries completas</button><button class="btn cheio" data-adap="sim">Começar leve</button>');
 }
 
 /* ---------------------- trocas de exercício ----------------------
@@ -2423,9 +2453,9 @@ function cartaoCopia(){
   if(datas.length < 3) return "";
   var desde = c.t || new Date(datas.sort()[0]+"T12:00:00").getTime();
   if(Date.now() - desde < 14*dia || Date.now() - (c.adia || 0) < 5*dia) return "";
-  return '<section class="ini"><div class="rot">Cópia de segurança</div><h2>Salve seu histórico</h2>'+
-    '<div class="rot">'+(c.t ? 'A última cópia foi em '+brDate(isoDate(new Date(c.t)))+'.' : 'Você ainda não salvou uma cópia.')+' Os treinos ficam só neste aparelho: se ele se perder, tudo se perde. Guarde o arquivo fora dele, no Drive ou no e-mail. Ele leva os dados de todos os nomes, com a anamnese e os suplementos.</div>'+
-    '<div class="acoes"><button class="btn" data-copia="depois">Depois</button><button class="btn cheio" id="exportar">Salvar cópia</button></div></section>';
+  return linhaIni("Salvar uma cópia do histórico", c.t ? "Última em "+brDate(isoDate(new Date(c.t))) : "Você ainda não salvou",
+    "Os treinos ficam só neste aparelho: se ele se perder, tudo se perde. Guarde o arquivo fora dele, no Drive ou no e-mail. Ele leva os dados de todos os nomes, com a anamnese, os suplementos e as medidas.",
+    '<button class="btn" data-copia="depois">Depois</button><button class="btn cheio" id="exportar">Salvar cópia</button>');
 }
 /* importar UNE com o que já existe: sessão nova entra, sessão repetida só
    substitui se a do arquivo for mais recente. Nada é apagado. */
@@ -3003,14 +3033,14 @@ function htmlAvisos(lista){
 /* cartão da tela Início */
 function cartaoAnam(){
   var a = lerAnam(), r = respostas();
-  if(!r) return a && a.adiada ? "" : '<section class="ini"><div class="rot">Anamnese</div><h2>Conte sobre você</h2>'+
-    '<div class="rot">Objetivo, dores, saúde e rotina, em uns 3 minutos. Com as respostas, o app mostra os cuidados em cada exercício.</div>'+
-    '<div class="acoes"><button class="btn" data-anam="comecar">Responder</button><button class="btn" data-anam="adiar">Agora não</button></div></section>';
+  if(!r) return a && a.adiada ? "" : linhaIni("Responder a anamnese", "Uns 3 minutos", "São perguntas sobre objetivo, dores, saúde e rotina. Com as respostas, o app mostra os cuidados em cada exercício.",
+    '<button class="btn" data-anam="adiar">Agora não</button><button class="btn cheio" data-anam="comecar">Responder</button>');
   var altos = avisosDe(r).filter(function(x){ return x.nivel === "alto"; }), velha = Date.now() - (a.t||0) > 90*86400000;
-  if(!altos.length && !velha) return "";
-  return '<section class="ini"><div class="rot">Anamnese</div>'+htmlAvisos(altos)+
+  /* aviso de saúde importante não vira linha: fica aberto, logo abaixo do treino */
+  if(altos.length) return '<section class="ini"><div class="rot">Anamnese</div>'+htmlAvisos(altos)+
     (velha ? '<div class="rot" style="margin-top:8px">Você respondeu há mais de 3 meses. Algo mudou?</div>' : '')+
     '<div class="acoes"><button class="btn" data-go="ANAM">Ver anamnese</button></div></section>';
+  return velha ? linhaIr("Rever a anamnese", "Você respondeu há mais de 3 meses", "ANAM") : "";
 }
 /* resumo, para quem já respondeu; senão, o questionário */
 function renderAnam(){
@@ -3155,9 +3185,7 @@ function pedidoIA(){
 function cartaoIA(){
   if(!IA_URL) return "";
   var v = lerIA(), n = pendentesIA(v).length;
-  return '<section class="ini"><div class="rot">Personal com IA</div><h2>'+(n ? plural(n,"sugestão para ver","sugestões para ver") : "Revisar meu treino")+'</h2>'+
-    '<div class="rot">'+(v.res ? 'Última análise em '+brDate(isoDate(new Date(v.t)))+'.' : 'A IA lê sua anamnese e seu histórico e sugere trocas e cargas. Você decide o que aceitar.')+'</div>'+
-    '<div class="acoes"><button class="btn" data-go="IA">Abrir</button></div></section>';
+  return linhaIr("Personal com IA", n ? plural(n,"sugestão para ver","sugestões para ver") : "Revisar meu treino", "IA");
 }
 /* sugestão ainda não respondida e que ainda cabe no treino atual */
 function itensIA(v){
@@ -3297,23 +3325,24 @@ function contarSeries(wk, s){
 function renderInicio(trocando){
   state.view = "INICIO"; state.sess = null;
   var sessoes = allSess().filter(temDado), h = treinoDeHoje(sessoes), wk = h.id && wkById(h.id);
-  var html = '<div class="sechead"><h1>Olá, '+esc(state.perfil)+'</h1></div>';
+  var html = "";
 
   /* ---- treino de hoje ---- */
-  html += '<section class="ini">';
+  html += '<section class="ini hoje">';
   if(wk){
     var c = contarSeries(wk, loadSess(state.date, wk.id)), pronto = c.total > 0 && c.feitas >= c.total;
-    html += '<div class="rot">Treino de hoje</div><h2>'+esc(gruposDe(wk))+'</h2>'+
+    html += '<div class="rot">'+(pronto ? "Treino de hoje concluído" : "Treino de hoje")+'</div><h1>'+esc(gruposDe(wk))+'</h1>'+
       '<div class="rot">'+plural(wk.ex.length,"exercício","exercícios")+' &middot; '+(c.feitas ? c.feitas+" de "+c.total : c.total)+' séries</div>'+
       (c.feitas ? '<div class="inibar"><i style="width:'+Math.round(c.feitas/c.total*100)+'%"></i></div>' : '');
+    html += '<div class="previa" aria-hidden="true">'+wk.ex.filter(function(x){ return !x[5]; }).slice(0,4).map(function(x){ return '<span>'+illuSVG(x[1])+'</span>'; }).join("")+'</div>';
     if(h.agenda && h.agenda !== wk.id) html += '<div class="nota">'+(h.rodizio
       ? 'No lugar do '+esc(wkById(h.agenda).ref)+', que fica para o próximo dia.' : h.feitos[h.agenda]
       ? 'É o '+esc(wk.ref)+'. O de hoje você já fez nesta semana.'
       : 'É o '+esc(wk.ref)+'. O de hoje continua pendente nesta semana.')+'</div>';
-    html += '<div class="acoes"><button class="btn cheio" data-go="'+wk.id+'">'+(pronto ? "Ver treino" : c.feitas ? "Continuar treino" : "Começar treino")+'</button>'+
-      '<button class="btn" data-trocar="'+(trocando ? "" : "abrir")+'" aria-expanded="'+!!trocando+'">Trocar treino</button></div>';
+    html += '<div class="acoes"><button class="btn'+(pronto ? "" : " cheio")+'" data-go="'+wk.id+'">'+(pronto ? "Ver treino" : c.feitas ? "Continuar treino" : "Começar treino")+'</button>'+
+      '<button class="linkini" data-trocar="'+(trocando ? "" : "abrir")+'" aria-expanded="'+!!trocando+'">Trocar treino</button></div>';
   } else {
-    html += '<div class="rot">Hoje é '+DIAS[diaSemana(state.date)]+'</div><h2>'+(h.pendentes.length || (h.rodizio && h.feitas < h.meta) ? "Descanso / cardio" : "Semana completa")+'</h2>'+
+    html += '<div class="rot">Hoje é '+DIAS[diaSemana(state.date)]+'</div><h1>'+(h.pendentes.length || (h.rodizio && h.feitas < h.meta) ? "Descanso / cardio" : "Semana completa")+'</h1>'+
       '<div class="rot">'+(h.rodizio ? 'O próximo treino é de '+esc(gruposDe(wkById(h.proximo)))+'.' : h.pendentes.length && h.pendentes.length < WORKOUTS.length
         ? 'Nesta semana ainda falta: '+esc(h.pendentes.map(function(id){ return wkById(id).nome; }).join(", "))+'.'
         : h.pendentes.length ? 'Não há treino de força programado.' : 'Você fez todos os treinos. Aproveite o descanso.')+'</div>'+
@@ -3326,36 +3355,40 @@ function renderInicio(trocando){
         (quando ? "feito em "+brDate(quando) : w.id === h.agenda ? "é o de hoje na agenda" : h.rodizio ? "não feito nesta semana" : "pendente na semana")+'</span></button>';
     }).join("")+'</div>';
   }
-  html += '<button class="linkdias" data-go="DIAS">Dias de treino: '+(diasDeTreino().length === 7 ? "todos" : nomeDias(diasDeTreino()))+'. Mudar</button>';
-  html += '</section>' + cartaoAdaptacao() + cartaoSup() + cartaoAnam() + cartaoCopia() + cartaoIA();
+  html += '</section>';
 
-  /* ---- números ---- */
-  var ind = relatorio().indice;
-  html += '<div class="ininum">'+
-    '<button data-go="HIST"><b>'+h.feitas+' de '+h.meta+'</b>treinos na semana</button>'+
-    '<button data-go="HIST"><b class="'+(ind === null ? "" : classeDelta(ind))+'">'+(ind === null ? "—" : fmtDelta(ind))+'</b>'+(ind === null ? "progressão, a partir da 2ª sessão" : "progressão desde o início")+'</button></div>';
-
-  /* ---- calendário das últimas 4 semanas ---- */
-  var porDia = {}, ini = somarDias(inicioSemana(state.date), -21);
+  /* ---- semana e, ao abrir, as três anteriores ---- */
+  var porDia = {}, seg = inicioSemana(state.date), dias = diasDeTreino();
   sessoes.forEach(function(s){ if(!porDia[s.d]) porDia[s.d] = s.w; });
-  html += '<section class="ini"><div class="rot">Últimas 4 semanas</div><div class="cal">'+
-    ["S","T","Q","Q","S","S","D"].map(function(d){ return '<span aria-hidden="true">'+d+'</span>'; }).join("");
-  for(var i=0;i<28;i++){
-    var dia = somarDias(ini, i), fez = porDia[dia];
-    html += '<i class="'+(fez ? "fez" : dia > state.date ? "futuro" : "")+(dia === state.date ? " hoje" : "")+'" aria-label="'+brDate(dia)+(fez ? ", treino feito" : "")+'">'+
-      (fez ? "✓" : +dia.slice(8))+'</i>';
+  function dias7(de, n){
+    var x = "";
+    for(var i=0;i<n;i++){
+      var dia = somarDias(de, i), fez = porDia[dia], plano = de === seg && dias.indexOf(diaSemana(dia)) >= 0;
+      x += '<i role="img" class="'+(fez ? "fez" : plano ? "plano" : "")+(dia === state.date ? " hoje" : "")+'" aria-label="'+brDate(dia)+(fez ? ", treino feito" : plano ? ", dia de treino" : "")+(dia === state.date ? ", hoje" : "")+'">'+(fez ? "✓" : +dia.slice(8))+'</i>';
+    }
+    return x;
   }
-  html += '</div></section>';
+  var semana = '<section class="ini"><div class="initop"><h2>Esta semana</h2><span>'+h.feitas+' de '+h.meta+' treinos</span></div><div class="cal">'+
+    ["S","T","Q","Q","S","S","D"].map(function(d){ return '<span aria-hidden="true">'+d+'</span>'; }).join("")+dias7(seg, 7)+'</div>'+
+    '<div class="calpe"><details><summary>Semanas anteriores</summary><div class="cal">'+dias7(somarDias(seg, -21), 21)+'</div></details><button class="linkini" data-go="DIAS">Mudar dias</button></div></section>';
+
+  /* ---- aviso de saúde e suplementos do dia ficam abertos; o resto vira uma lista curta ---- */
+  var linhas = "", abertos = "";
+  [cartaoAnam(), cartaoAdaptacao(), cartaoSup(), cartaoCopia(), cartaoIA()].forEach(function(c){ if(c.indexOf("<section") === 0) abertos += c; else linhas += c; });
+  html += abertos + semana + (linhas ? '<section class="ini lista"><h2>Para você</h2>'+linhas+'</section>' : '');
 
   /* ---- exercícios prontos para subir a carga ---- */
   var subir = [], anam = respostas();
   WORKOUTS.forEach(function(w){ w.ex.forEach(function(x){
     var p = dicaDe(w.id, x, sessoes, anam);
-    if(p && p.tipo === "subir") subir.push({ nome:x[1], treino:w.nome, txt:p.txt });
+    if(p && p.tipo === "subir") subir[w.id === h.id ? "unshift" : "push"]({ nome:x[1], treino:w.nome, txt:p.txt });      /* os de hoje primeiro */
   }); });
-  if(subir.length) html += '<section class="ini"><div class="rot" style="margin-bottom:4px">Hora de subir a carga</div>'+
+  if(subir.length) html += '<section class="ini carga"><h2>Hora de subir a carga</h2>'+
     subir.slice(0,4).map(function(s){ return '<div class="subir"><b>'+esc(s.nome)+' &middot; '+esc(s.treino)+'</b>'+esc(s.txt)+'</div>'; }).join("")+
     (subir.length > 4 ? '<div class="subir">e mais '+(subir.length-4)+' nos treinos</div>' : '')+'</section>';
+
+  var ind = relatorio().indice;
+  if(ind !== null) html += '<button class="iniprog" data-go="HIST"><span>Progressão desde o início</span><b class="'+classeDelta(ind)+'">'+fmtDelta(ind)+'</b></button>';
 
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();

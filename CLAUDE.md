@@ -61,6 +61,10 @@ por aparelho.
 não mexe no programa. A ordem de escolha do treino do dia está em
 `treinoDeHoje()`. Treino em andamento abre direto nele, não no Início.
 
+**Layout do Início**: um destaque só, o treino de hoje. Depois a semana, e as ofertas (anamnese,
+adaptação, suplementos, cópia, IA) em linhas que abrem ao toque, em "Para você". Aviso de saúde
+de nível alto e os suplementos do dia não viram linha: ficam abertos logo abaixo do treino.
+
 **Menu flutuante**: encolhe para só ícones ao rolar para baixo. A barra dos
 segundos fica acima dele e só aparece no treino com "iniciar descanso ao marcar
 a série" ligado (pedido do usuário). Os dois somem com o teclado aberto.
