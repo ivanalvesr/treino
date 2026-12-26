@@ -42,7 +42,7 @@ const EX = [
   iniEq: s => bar(s.shoulder,0,30), fimEq: s => bar(s.shoulder,0,30),
   seta:[[168,64],[184,94],[168,124]],
   anim:{ mus:{forte:['quadriceps'], leve:['gluteo']}, pe:[96,174],
-    ini:{hip:[96,93], torso:-88, head:-90, arm:110, fore:-65}, fim:{hip:[76,134], torso:-61, head:-74, arm:122, fore:-60},
+    ini:{hip:[96,93], torso:-88, head:-90, arm:110, fore:-62}, fim:{hip:[76,134], torso:-61, head:-74, arm:122, fore:-50},
     fundo: A.chao + A.aco('M92 12V184', 5) + A.aco('M70 184H150', 5),
     eq: s => { const b = F.add(s.shoulder, [-5,-5]); return { atras: A.em(b, A.disco(16)), frente: A.em(b, '<circle class="eixo" r="3.4"/>') }; } } },
 
@@ -65,7 +65,7 @@ const EX = [
   iniEq: s => pad(s.ankle,80), fimEq: s => pad(s.ankle,-6),
   seta:[[126,174],[156,166],[160,134]],
   anim:{ mus:{forte:['quadriceps'], leve:[]}, pesolto:0,
-    ini:{hip:[62,126], torso:-78, head:-84, femur:2, shin:84, arm:104, fore:60}, fim:{hip:[62,126], torso:-78, head:-84, femur:2, shin:-4, arm:104, fore:60},
+    ini:{hip:[62,126], torso:-78, head:-84, femur:2, shin:84, arm:104, fore:60}, fim:{hip:[62,126], torso:-78, head:-84, femur:2, shin:2, arm:104, fore:60},
     fundo: A.chao + A.aco('M72 144V184M46 184H112M98 142V184', 5) + A.estofado(46,137,54,7) + A.g(A.T([62,126],-78), A.estofado(-4,-20,54,7)),
     eq: (s, p) => ({ atras: A.g(A.T(s.knee, p.shin), A.aco('M0 3H34V-10', 4)), frente: A.g(A.T(s.knee, p.shin), A.g('translate(34 -11)', A.rolo)) }) } },
 
@@ -109,7 +109,7 @@ const EX = [
   iniEq: s => pad(s.ankle,-8), fimEq: s => pad(s.ankle,74),
   seta:[[168,116],[184,142],[160,166]],
   anim:{ mus:{forte:['isquios'], leve:['panturrilha']}, pesolto:0,
-    ini:{hip:[62,126], torso:-78, head:-84, femur:2, shin:-3, arm:80, fore:14}, fim:{hip:[62,126], torso:-78, head:-84, femur:2, shin:92, arm:80, fore:14},
+    ini:{hip:[62,126], torso:-78, head:-84, femur:2, shin:3, arm:80, fore:14}, fim:{hip:[62,126], torso:-78, head:-84, femur:2, shin:92, arm:80, fore:14},
     fundo: A.chao + A.aco('M72 144V184M46 184H112M98 142V184', 5) + A.estofado(46,137,50,7) + A.g(A.T([62,126],-78), A.estofado(-4,-20,54,7)),
     eq: (s, p) => ({ atras: A.g(A.T(s.knee, p.shin), A.aco('M0 0H34V10', 4)), frente: A.estofado(84,109,22,8) + A.g(A.T(s.knee, p.shin), A.g('translate(34 11)', A.rolo)) }) } },
 
@@ -356,7 +356,7 @@ const EX = [
   seta:[[166,156],[178,132],[166,106]],
   anim:{ mus:{forte:['gluteo'], leve:['isquios','quadriceps']}, pe:[138,175],
     ini:{hip:[87,157], torso:-140.5, head:-128}, fim:{hip:[96,129], torso:-179, head:-160},
-    maoEm: s => F.add(s.hip, [2,-19]), ladoMao:-1,
+    maoEm: s => F.add(s.hip, [2,-19]), ladoMao:1,
     fundo: A.chao + A.aco('M30 148V184M54 148V184', 5) + A.estofado(20,140,44,10),
     eq: s => { const b = F.add(s.hip, [5,-20]); return { atras: A.em(F.add(b,[8,-5]), A.disco(16)), meio: A.em(b, A.disco(16)), frente: A.em(b, '<circle class="eixo" r="2.6"/>') }; } } },
 
@@ -399,7 +399,7 @@ const EX = [
   fim:{hip:[96,104], torso:-45, head:-40, femur:135, shin:135, arm:20, fore:160},
   seta:[[152,158],[178,130],[168,92]],
   anim:{ mus:{forte:['isquios','gluteo'], leve:['lombar']}, pesolto:0,
-    ini:{torso:76, head:72, arm:224, fore:34}, fim:{torso:-45, head:-45, arm:103, fore:-87},
+    ini:{torso:76, head:72, arm:241, fore:91}, fim:{torso:-45, head:-45, arm:120, fore:-30},
     fundo: A.chao + A.aco('M112 122L48 184M100 134V184M80 184H122', 5) + A.g(A.T([96,104],135), A.estofado(2,-21,26,9)),
     eq: (s, p) => ({ frente: A.g(A.T(s.knee, p.shin), A.g('translate(33 11)', A.rolo)) }) } },
 
@@ -465,8 +465,8 @@ const EX = [
 /* ================= MAIS USADOS (so na biblioteca, fora dos programas) ================= */
 { id:'ex-agacho-livre', title:'Agachamento livre com barra', names:['Agachamento livre com barra'],
   eq: CHAO,
-  ini:{hip:[96,93], torso:-88, head:-90, femur:86, shin:92, arm:110, fore:-65},
-  fim:{hip:[73,137], torso:-55, head:-72, femur:0, shin:110, arm:122, fore:-60},
+  ini:{hip:[96,93], torso:-88, head:-90, femur:86, shin:92, arm:110, fore:-62},
+  fim:{hip:[73,137], torso:-55, head:-72, femur:0, shin:110, arm:122, fore:-50},
   iniEq: s => bar(s.shoulder,0,30), fimEq: s => bar(s.shoulder,0,30),
   seta:[[168,64],[184,94],[168,124]],
   anim:{ mus:{forte:['quadriceps','gluteo'], leve:['isquios','lombar']}, pe:[96,174], fundo: A.chao,
@@ -527,8 +527,8 @@ const EX = [
 
 { id:'ex-remada-unilateral', title:'Remada unilateral com halter (serrote)', names:['Remada unilateral com halter (serrote)'],
   eq: ln([30,146],[156,146]) + ln([44,146],[44,182]) + ln([142,146],[142,182]) + CHAO,
-  ini:{hip:[78,95], torso:-10, head:-18, femur:80, shin:96, femur2:84, shin2:180, foot2:170, drop2:0, arm:92, fore:88, arm2:80, fore2:94},
-  fim:{hip:[78,95], torso:-10, head:-18, femur:80, shin:96, femur2:84, shin2:180, foot2:170, drop2:0, arm:175, fore:67, arm2:80, fore2:94},
+  ini:{hip:[78,95], torso:-10, head:-18, femur:80, shin:96, femur2:84, shin2:180, foot2:170, drop2:0, arm:92, fore:88, arm2:94, fore2:80},
+  fim:{hip:[78,95], torso:-10, head:-18, femur:80, shin:96, femur2:84, shin2:180, foot2:170, drop2:0, arm:175, fore:67, arm2:94, fore2:80},
   iniEq: s => db(s.hand,0), fimEq: s => db(s.hand,0),
   seta:[[156,128],[170,104],[150,86]],
   anim:{ mus:{forte:['costas'], leve:['biceps','deltoidepost']}, pe:[82,174], pesolto2:80, mao:true,
@@ -537,7 +537,7 @@ const EX = [
 
 { id:'ex-pulldown', title:'Pulldown com braços estendidos', names:['Pulldown com braços estendidos'],
   eq: ln([172,14],[172,182]) + circ([164,18],7) + CHAO,
-  ini:{hip:[84,96], torso:-66, head:-72, femur:80, shin:94, arm:-32, fore:-24},
+  ini:{hip:[84,96], torso:-66, head:-72, femur:80, shin:94, arm:-24, fore:-32},
   fim:{hip:[84,96], torso:-70, head:-74, femur:80, shin:94, arm:84, fore:72},
   iniEq: s => cable([s.hand,[164,18]]), fimEq: s => cable([s.hand,[164,18]]),
   seta:[[160,62],[166,92],[146,116]],

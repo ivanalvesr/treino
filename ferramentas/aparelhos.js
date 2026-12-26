@@ -81,7 +81,7 @@ const EX = [
     eq: (s, p) => ({ atras: linha([98,90], polar([98,90], p.lev, 82)) + A.g(A.T(s.ankle, p.shin), A.estofado(9,-17,5,27)) + A.em([98,90], A.disco(7)), frente: A.em(s.hand, A.disco(3)) }) } },
 
 { id:'ex-hip-thrust-maquina', title:'Elevação pélvica na máquina', seta:[[166,156],[178,132],[166,106]],
-  anim:{ mus:{forte:['gluteo'], leve:['isquios','quadriceps']}, pe:[138,170], maoEm: s => add(s.hip, [2,-19]), ladoMao:-1,
+  anim:{ mus:{forte:['gluteo'], leve:['isquios','quadriceps']}, pe:[138,170], maoEm: s => add(s.hip, [2,-19]), ladoMao:1,
     ini:{hip:[87,157], torso:-140.5, head:-128, femur:-40, shin:80, arm:20, fore:60}, fim:{hip:[96,129], torso:-179, head:-160, femur:10, shin:90, arm:20, fore:60},
     fundo: A.chao + A.aco('M29 101V184M54 148V184M14 184H64', 5) + A.estofado(20,140,44,10) + A.estofado(116,179,48,6),
     eq: s => { const b = add(s.hip, [5,-20]), a = F.ang([29,101], b); return {

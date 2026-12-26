@@ -115,8 +115,8 @@ module.exports = {
   eq: s => ({ atras: cabo([166,128], s.hand) + A.em([166,128], A.disco(7)), frente: A.em(s.hand, pega) }) },
 
 /* ---- core ---- */
-'ex-ab-wheel': { mus:{forte:['abdomen'], leve:['costas','triceps']}, pe:[25,172], pesolto:80, maoEm: (s, p) => [p.rx, 172], ladoMao:-1,
-  ini:{hip:[66,132], torso:-12, head:-6, femur:94, shin:180, rx:118}, fim:{hip:[94,150], torso:4, head:8, femur:145, shin:181, rx:177},
+'ex-ab-wheel': { mus:{forte:['abdomen'], leve:['costas','triceps']}, pe:[25,172], pesolto:80, maoEm: s => [s.shoulder[0] + Math.sqrt(53*53 - (172 - s.shoulder[1])**2), 172], ladoMao:1,   /* braco quase reto */
+  ini:{hip:[66,132], torso:-12, head:-6, femur:94, shin:180}, fim:{hip:[94,150], torso:4, head:8, femur:145, shin:181},
   fundo: A.chao, eq: s => ({ atras: A.em(s.hand, A.disco(11)), frente: eixo(s.hand) }) },
 'ex-abdominal-polia': { mus:{forte:['abdomen'], leve:[]}, pe:[42,172], pesolto:80, maoEm: s => add(s.headC, [7,2]), ladoMao:1,
   ini:{hip:[86,131], torso:-78, head:-76, femur:94, shin:180}, fim:{hip:[80,133], torso:-16, head:22, femur:94, shin:180},

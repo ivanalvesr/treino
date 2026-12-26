@@ -31,7 +31,10 @@ figura humana é `ferramentas/figura.js`. Depois de editar:
 **Movimento**: todos se movem; o campo `anim` fica em `exercicios.js` ou, para os
 mais antigos, em `ferramentas/movimentos.js` (perfil e corpo de frente). Anima em
 qualquer tamanho, enquanto está visível na tela; `ferramentas/anima.js` explica as opções. O corpo é montado com
-peças de `ferramentas/corpo.js`, guardadas uma vez no app. Conferir se os
+peças de `ferramentas/corpo.js`, guardadas uma vez no app. O volume vem de
+degradês (`volume`, com os tons `--*-s` do tema). A subida é mais rápida que a descida: exercício que
+começa em cima entra na lista `DESCE` de `anima.js`. Cada músculo é feito de feixes (`ventre()`), com
+fibras; o build para se cotovelo ou joelho dobrar para o lado errado. Conferir se os
 pés não deslizam e se o corpo acompanha o aparelho.
 
 O build regenera os `<symbol>`, os mapas `ANIM` e `ILLU` dentro do `index.html` e a folha de

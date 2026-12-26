@@ -82,16 +82,32 @@ function continuo(ps) {
   return ps;
 }
 
+/* cotovelo so dobra para a frente do corpo e joelho so para tras: para a geracao se
+   alguma pose quebrar isso (dobra entre 0 e 172 graus, com folga de 3) */
+function confere(e, ps) {
+  const f = e.anim.face || 1;
+  ps.forEach((p, i) => [['arm', 'fore', -f], ['arm2', 'fore2', -f], ['femur', 'shin', f], ['femur2', 'shin2', f]].forEach(j => {
+    if (p[j[0]] === undefined || p[j[1]] === undefined) return;
+    const d = ((((p[j[1]] - p[j[0]]) * j[2] + 90) % 360) + 360) % 360 - 90;
+    if (d < -3 || d > 172.5) throw new Error(`${e.id}: ${j[1]} dobra errado no quadro ${i} (${Math.round(d)} graus)`);
+  }));
+}
+
+/* nestes o movimento comeca em cima: a ida e a descida, que tem de ser a parte lenta */
+const DESCE = ['ex-hack-squat', 'ex-agacho-smith', 'ex-stiff-halteres', 'ex-stiff-barra', 'ex-ab-wheel', 'ex-mergulho', 'ex-agacho-bulgaro', 'ex-afundo',
+  'ex-agacho-livre', 'ex-agacho-goblet', 'ex-flexao', 'ex-triceps-banco', 'ex-pendulo', 'ex-belt-squat'];
+
 function anima(e) {
   const c = e.anim, ps = [];
   for (let i = 0; i < QUADROS; i++) ps.push(pose(e, i / (QUADROS - 1)));
+  if (!c.frente) confere(e, ps);
   const qs = continuo(ps).map(p => (c.fundo || '') + (c.frente ? C.corpoFrente(p, c.mus, c.eq(C.juntas(p), p), c.costas) : C.corpo(p, c.mus, c.eq ? c.eq(F.skel(p), p) : {}, c.face)));
   const nums = qs.map(q => q.match(NUM).map(Number));
   if (nums.some(x => x.length !== nums[0].length)) throw new Error('quadros com formatos diferentes: ' + e.id);
   const muda = nums[0].map((v, i) => nums.some(x => x[i] !== v));
   let i = 0;
   const molde = qs[0].replace(NUM, v => muda[i++] ? '~' : v);
-  return { m: molde, q: nums.map(x => x.filter((_, k) => muda[k])) };
-};
+  return Object.assign(DESCE.indexOf(e.id) >= 0 ? { d: 1 } : {}, { m: molde, q: nums.map(x => x.filter((_, k) => muda[k])) });
+}
 
 module.exports = Object.assign(anima, { pose });
