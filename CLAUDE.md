@@ -61,8 +61,9 @@ por aparelho.
 não mexe no programa. A ordem de escolha do treino do dia está em
 `treinoDeHoje()`. Treino em andamento abre direto nele, não no Início.
 
-**Layout do Início**: um destaque só, o treino de hoje. Depois a semana, e as ofertas (anamnese,
-adaptação, suplementos, cópia, IA) em linhas que abrem ao toque, em "Para você". Aviso de saúde
+**Layout do Início**: um destaque só, o treino de hoje. Depois quatro cards de números
+(`cardsNumeros()`), a semana, o gráfico de séries por semana (`graficoSemanas()`, a partir da
+segunda semana com treino) e as ofertas (anamnese, adaptação, suplementos, cópia, IA) em linhas que abrem ao toque, em "Para você". Aviso de saúde
 de nível alto e os suplementos do dia não viram linha: ficam abertos logo abaixo do treino.
 
 **Menu flutuante**: encolhe para só ícones ao rolar para baixo. A barra dos

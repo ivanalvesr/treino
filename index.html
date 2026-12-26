@@ -453,8 +453,23 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
 .pend[open] summary::after{transform:rotate(-45deg);margin-top:5px}
 .pend p{margin:0;font-size:15px;line-height:1.45;color:var(--fg2)}
 .pend .acoes{margin-bottom:14px}
-.iniprog{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 4px);min-height:60px;margin:0 2px 12px;padding:10px 14px;text-align:left;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);font-size:16px;cursor:pointer}
-.iniprog b{font-size:22px} .iniprog b.up{color:var(--done)} .iniprog b.down{color:var(--danger)}
+/* cards de números e gráfico das semanas */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 2px 12px}
+.num{display:flex;flex-direction:column;align-items:flex-start;min-height:104px;padding:12px 14px;text-align:left;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius)}
+button.num{cursor:pointer}
+.num span{font-size:14px;line-height:1.25;color:var(--fg2)}
+.num b{margin:auto 0 2px;padding-top:6px;font-size:28px;line-height:1.1;letter-spacing:-.02em}
+.num b small{margin-left:4px;font-size:16px;font-weight:600;letter-spacing:0;color:var(--fg2)}
+.num b.up{color:var(--done)} .num b.down{color:var(--danger)}
+.gsv{margin-top:6px;font-size:14px;color:var(--fg2)}
+.gsv b{margin-right:4px;font-size:32px;line-height:1.1;letter-spacing:-.02em;color:var(--fg)}
+.gsem{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin-top:8px}
+.gsem button{display:flex;flex-direction:column;align-items:center;min-width:0;padding:0;border:0;background:transparent;color:var(--fg2);cursor:pointer}
+.gsem .col{display:flex;align-items:flex-end;justify-content:center;width:100%;height:112px;border-bottom:1px solid var(--line)}
+.gsem i{width:22px;min-height:2px;border-radius:4px 4px 0 0;background:var(--accent);opacity:.6}
+.gsem small{padding:6px 0 4px;font-size:12px;white-space:nowrap}
+.gsem [aria-pressed="true"] i{opacity:1}
+.gsem [aria-pressed="true"] small{font-weight:700;color:var(--fg)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px;text-align:center;font-size:12px;color:var(--fg2)}
 .cal i{display:flex;align-items:center;justify-content:center;height:36px;border-radius:8px;background:var(--card2);font-style:normal}
 .cal i.fez{background:var(--done);color:var(--sobre-done);font-weight:700}
@@ -3375,7 +3390,7 @@ function renderInicio(trocando){
   /* ---- aviso de saúde e suplementos do dia ficam abertos; o resto vira uma lista curta ---- */
   var linhas = "", abertos = "";
   [cartaoAnam(), cartaoAdaptacao(), cartaoSup(), cartaoCopia(), cartaoIA()].forEach(function(c){ if(c.indexOf("<section") === 0) abertos += c; else linhas += c; });
-  html += abertos + semana + (linhas ? '<section class="ini lista"><h2>Para você</h2>'+linhas+'</section>' : '');
+  html += abertos + cardsNumeros(sessoes) + semana + graficoSemanas(sessoes) + (linhas ? '<section class="ini lista"><h2>Para você</h2>'+linhas+'</section>' : '');
 
   /* ---- exercícios prontos para subir a carga ---- */
   var subir = [], anam = respostas();
@@ -3387,11 +3402,62 @@ function renderInicio(trocando){
     subir.slice(0,4).map(function(s){ return '<div class="subir"><b>'+esc(s.nome)+' &middot; '+esc(s.treino)+'</b>'+esc(s.txt)+'</div>'; }).join("")+
     (subir.length > 4 ? '<div class="subir">e mais '+(subir.length-4)+' nos treinos</div>' : '')+'</section>';
 
-  var ind = relatorio().indice;
-  if(ind !== null) html += '<button class="iniprog" data-go="HIST"><span>Progressão desde o início</span><b class="'+classeDelta(ind)+'">'+fmtDelta(ind)+'</b></button>';
 
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();
+}
+/* ---- painel: séries e carga de cada semana, da mais antiga (n-1 atrás) até a de hoje ---- */
+function porSemana(sessoes, n){
+  var seg = inicioSemana(state.date), sem = [], i;
+  for(i=n-1;i>=0;i--) sem.push({ d:somarDias(seg, -7*i), series:0, carga:0, treinou:false });
+  sessoes.forEach(function(s){
+    if(s.d > state.date) return;
+    var w = sem[n - 1 - diasEntre(inicioSemana(s.d), seg)/7];
+    if(!w) return;
+    w.treinou = true;
+    for(var k in s.e) s.e[k].forEach(function(e){
+      if(!e) return;
+      if(e.c) w.series++;
+      var L = numKg(e.l), R = parseInt(e.r, 10);
+      if(L !== null && R) w.carga += L * R;
+    });
+  });
+  return sem;
+}
+function fmtCarga(kg){ return kg < 1000 ? Math.round(kg)+'<small>kg</small>' : fmtKg(kg/1000)+'<small>t</small>'; }
+function cardsNumeros(sessoes){
+  if(!sessoes.length) return "";
+  var sem = porSemana(sessoes, 104), atual = sem[103], antes = sem[102], r = relatorio(), seguidas = 0;
+  /* a semana em curso sem treino ainda não quebra a sequência */
+  for(var i = atual.treinou ? 103 : 102; i >= 0 && sem[i].treinou; i--) seguidas++;
+  function card(tit, val, sub, aba, cl){
+    var tag = aba ? "button" : "div";
+    return '<'+tag+' class="num"'+(aba ? ' data-hab="'+aba+'"' : '')+'><span>'+tit+'</span><b'+(cl ? ' class="'+cl+'"' : '')+'>'+val+'</b><span>'+sub+'</span></'+tag+'>';
+  }
+  var med = lerMed(), dias = diasMed(med, "peso"), n = dias.length, ult = n && med.m[dias[n-1]].peso;
+  return '<div class="cards">'+
+    card("Progressão", r.indice === null ? "—" : fmtDelta(r.indice), r.indice === null ? "aparece ao repetir um exercício" : "desde o início", "progresso", r.indice === null ? "" : classeDelta(r.indice))+
+    card("Carga na semana", fmtCarga(atual.carga), antes.carga ? "anterior: "+fmtCarga(antes.carga).replace(/<\/?small>/g, " ").trim() : "peso × repetições", "sessoes")+
+    card("Sequência", seguidas+'<small>'+(seguidas === 1 ? "semana" : "semanas")+'</small>', "com treino")+
+    (n ? card("Peso", fmtKg(ult)+'<small>kg</small>', n > 1 ? difMed(MEDIDAS[0], med.m[dias[n-2]].peso, ult)+" desde "+brDate(dias[n-2]) : "em "+brDate(dias[0]), "medidas")
+       : card("Treinos feitos", sessoes.length, "desde "+brDate(sessoes[sessoes.length-1].d), "sessoes"))+'</div>';
+}
+/* barras das últimas 8 semanas; tocar numa barra mostra o número dela */
+function graficoSemanas(sessoes){
+  var sem = porSemana(sessoes, 8), max = Math.max.apply(null, sem.map(function(w){ return w.series; }));
+  if(sem.filter(function(w){ return w.series; }).length < 2) return "";
+  return '<section class="ini"><div class="initop"><h2>Séries por semana</h2></div><div class="gsv" id="gsv" aria-live="polite">'+textoSemana(sem[7].series, sem[7].d)+'</div>'+
+    '<div class="gsem">'+sem.map(function(w, i){
+      return '<button data-gsem="'+w.d+'" data-n="'+w.series+'" aria-pressed="'+(i === 7)+'" aria-label="Semana de '+brDate(w.d)+': '+plural(w.series,"série","séries")+'">'+
+        '<span class="col"><i style="height:'+Math.round(w.series/max*100)+'%"></i></span><small>'+brDate(w.d)+'</small></button>';
+    }).join("")+'</div></section>';
+}
+function textoSemana(n, d){
+  return '<b>'+n+'</b>'+(n === 1 ? "série " : "séries ")+(d === inicioSemana(state.date) ? "nesta semana" : "de "+brDate(d)+" a "+brDate(somarDias(d, 6)));
+}
+function verSemana(bt){
+  [].forEach.call(bt.parentNode.children, function(b){ b.setAttribute("aria-pressed", b === bt); });
+  document.getElementById("gsv").innerHTML = textoSemana(+bt.getAttribute("data-n"), bt.getAttribute("data-gsem"));
 }
 /* grupamentos principais do treino, na ordem em que aparecem */
 function gruposDe(wk){
@@ -3940,9 +4006,10 @@ function go(id){
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-gsem],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
+  if(t.hasAttribute("data-gsem")) return verSemana(t);
   if(t.hasAttribute("data-medac")) return acaoMedidas(t);
   if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); state.medD = null; state.medEx = false; return renderHist(); }
 
