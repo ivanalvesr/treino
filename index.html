@@ -1807,6 +1807,10 @@ var ALIMENTOS = [
 /* Endereço do servidor da IA (pasta servidor/). Vazio = a IA não aparece no app. */
 var IA_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "http://127.0.0.1:8350" : "";
 
+/* Mudança de endereço: os treinos ficam presos ao endereço em que foram feitos.
+   No antigo aparece a faixa que leva uma cópia para o novo (ver mudarEndereco). */
+var MUDANCA = { de:"https://ivanalvesr.github.io", para:"https://treino.vexlura.com.br", pagina:"/" };
+
 /* ======================= FIM DO BLOCO DE DADOS ======================= */
 
 
@@ -2478,23 +2482,19 @@ function cartaoCopia(){
 }
 /* importar UNE com o que já existe: sessão nova entra, sessão repetida só
    substitui se a do arquivo for mais recente. Nada é apagado. */
-function importarJSON(texto){
-  var obj;
-  try{ obj = JSON.parse(texto); }catch(e){ alert("Arquivo inválido."); return; }
-  if(!obj || !obj.dados){ alert("Este arquivo não é uma cópia do Treino."); return; }
-  fazerBackup("antes de importar arquivo");
+function unirDados(dados){
   var novas = 0, atualizadas = 0;
-  Object.keys(obj.dados).forEach(function(k){
+  Object.keys(dados).forEach(function(k){
     if(k.indexOf(PREFIX)!==0 || k === PREFIX+"backup") return;
-    if(k === PREFIX+"perfil" || k === PREFIX+"schema" || k === PREFIX+"auto" || k === PREFIX+"tema" || k === PREFIX+"copia") return;
+    if(k === PREFIX+"perfil" || k === PREFIX+"schema" || k === PREFIX+"auto" || k === PREFIX+"tema" || k === PREFIX+"copia" || k === PREFIX+"mudou") return;
     if(k.indexOf(PREFIX+"nota:") === 0){                 /* anotações: une por exercício, fica a mais recente */
-      var minhas = lerObj(k), outras; try{ outras = JSON.parse(obj.dados[k]) || {}; }catch(e){ return; }
+      var minhas = lerObj(k), outras; try{ outras = JSON.parse(dados[k]) || {}; }catch(e){ return; }
       Object.keys(outras).forEach(function(x){ if(outras[x] && !((minhas[x]||{}).t >= outras[x].t)) minhas[x] = outras[x]; });
       LS.set(k, JSON.stringify(minhas));
       return;
     }
     if(k.indexOf(PREFIX+"med:") === 0){                  /* medidas: une por dia, fica a mais recente */
-      var meus = lerObj(k), vindos; try{ vindos = (JSON.parse(obj.dados[k]) || {}).m || {}; }catch(e){ return; }
+      var meus = lerObj(k), vindos; try{ vindos = (JSON.parse(dados[k]) || {}).m || {}; }catch(e){ return; }
       meus.m = meus.m || {};
       Object.keys(vindos).forEach(function(d){ if(vindos[d] && !((meus.m[d]||{}).t >= vindos[d].t)) meus.m[d] = vindos[d]; });
       LS.set(k, JSON.stringify(meus));
@@ -2502,7 +2502,7 @@ function importarJSON(texto){
     }
     if(k === PREFIX+"perfis"){                        /* une as listas de nomes */
       try{
-        var minha = perfis(), dele = JSON.parse(obj.dados[k]) || [];
+        var minha = perfis(), dele = JSON.parse(dados[k]) || [];
         dele.forEach(function(p){
           if(!minha.some(function(q){ return q.toLowerCase()===String(p).toLowerCase(); })) minha.push(p);
         });
@@ -2511,14 +2511,84 @@ function importarJSON(texto){
       return;
     }
     var atual = LS.get(k);
-    if(atual === null){ LS.set(k, obj.dados[k]); novas++; return; }
+    if(atual === null){ LS.set(k, dados[k]); novas++; return; }
     try{
-      var a = JSON.parse(atual), d = JSON.parse(obj.dados[k]);
-      if(a && d && (d.t||0) > (a.t||0)){ LS.set(k, obj.dados[k]); atualizadas++; }
+      var a = JSON.parse(atual), d = JSON.parse(dados[k]);
+      if(a && d && (d.t||0) > (a.t||0)){ LS.set(k, dados[k]); atualizadas++; }
     }catch(e){}
   });
-  alert("Cópia restaurada.\n"+novas+" sessões novas, "+atualizadas+" atualizadas.\nNada foi apagado.");
+  return { novas:novas, atualizadas:atualizadas };
+}
+function importarJSON(texto){
+  var obj;
+  try{ obj = JSON.parse(texto); }catch(e){ alert("Arquivo inválido."); return; }
+  if(!obj || !obj.dados){ alert("Este arquivo não é uma cópia do Treino."); return; }
+  fazerBackup("antes de importar arquivo");
+  var u = unirDados(obj.dados);
+  alert("Cópia restaurada.\n"+u.novas+" sessões novas, "+u.atualizadas+" atualizadas.\nNada foi apagado.");
   location.reload();
+}
+
+/* ---- mudança de endereço ----
+   O endereço antigo abre o novo e manda uma cópia direto de uma janela para a
+   outra (postMessage), sem passar por servidor nem pelo link. O novo só aceita do
+   endereço antigo, une com o que já tem e responde quantos treinos guardou.
+   Nada é apagado no antigo. */
+function faixaMudanca(html){
+  var el = document.getElementById("mudanca");
+  if(!el){ el = document.createElement("div"); el.id = "mudanca"; el.className = "restaurar"; document.getElementById("topbar").appendChild(el); }
+  el.innerHTML = html;
+  ajustarTopo();
+}
+function mudarEndereco(){
+  if(location.origin !== MUDANCA.de) return;
+  var link = '<a href="'+MUDANCA.para+MUDANCA.pagina+'" target="_blank" style="color:inherit;font-weight:700">Abrir o novo</a>';
+  function oferta(){
+    var foi = LS.get(PREFIX+"mudou");
+    faixaMudanca(foi ? "Seus treinos já estão no endereço novo. "+link+' <button id="btmudar">Levar de novo</button>'
+      : contarSessoes(coletarDados()) || perfis().length ? 'O Treino mudou de endereço. <button id="btmudar">Levar meus treinos</button>' : "O Treino mudou de endereço. "+link);
+  }
+  oferta();
+  document.addEventListener("click", function(ev){
+    if(ev.target.id !== "btmudar") return;
+    var nova = window.open(MUDANCA.para+MUDANCA.pagina+"#receber", "_blank"), falta;
+    function falhou(){
+      window.removeEventListener("message", ouvir);
+      faixaMudanca('Não consegui levar sozinho. Em Evolução, salve a cópia em arquivo e, no endereço novo, use "Restaurar" nesse mesmo lugar. '+link+' <button id="btmudar">Tentar de novo</button>');
+    }
+    function ouvir(e){
+      if(e.origin !== MUDANCA.para || e.source !== nova || !e.data) return;
+      if(e.data.treino === "pronto") nova.postMessage({ treino:"dados", dados:coletarDados() }, MUDANCA.para);
+      if(e.data.treino === "guardado"){
+        clearTimeout(falta); window.removeEventListener("message", ouvir);
+        if(e.data.sessoes < contarSessoes(coletarDados())) return falhou();
+        LS.set(PREFIX+"mudou", "1"); oferta();
+      }
+    }
+    if(!nova) return falhou();
+    window.addEventListener("message", ouvir);
+    falta = setTimeout(falhou, 20000);
+  });
+}
+function receberTreinos(){
+  if(location.origin !== MUDANCA.para || location.hash !== "#receber") return;
+  history.replaceState(null, "", location.pathname);
+  var antigo = window.opener;
+  if(!antigo) return faixaMudanca('Seus treinos continuam no endereço antigo. Volte a ele, salve a cópia em arquivo em Evolução e restaure aqui: <button id="importar">Escolher o arquivo</button>');   /* o app instalado pode abrir sem ligação entre as janelas */
+  faixaMudanca("Recebendo seus treinos…");
+  window.addEventListener("message", function ouvir(e){
+    if(e.origin !== MUDANCA.de || e.source !== antigo || !e.data || e.data.treino !== "dados" || !e.data.dados) return;
+    window.removeEventListener("message", ouvir);
+    fazerBackup("antes de receber do endereço antigo");
+    unirDados(e.data.dados);
+    var quem = e.data.dados[PREFIX+"perfil"];
+    if(!LS.get(PREFIX+"perfil") && perfis().indexOf(quem) >= 0) LS.set(PREFIX+"perfil", quem);
+    var n = contarSessoes(coletarDados());
+    antigo.postMessage({ treino:"guardado", sessoes:n }, MUDANCA.de);
+    alert("Pronto: "+plural(n, "treino guardado", "treinos guardados")+" aqui.\nUse sempre este endereço a partir de agora e adicione este app à tela inicial.");
+    location.reload();
+  });
+  antigo.postMessage({ treino:"pronto" }, MUDANCA.de);
 }
 
 /* ---------------------- estado ---------------------- */
@@ -4417,6 +4487,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
 /* ---------------------- boot ---------------------- */
 (function(){
   pintarData();
+  mudarEndereco(); receberTreinos();
   protegerDados();          /* versiona o formato, mantém cópia, oferece restauro */
   if(!LS.ok){
     var warn = document.createElement("div");
