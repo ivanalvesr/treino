@@ -635,4 +635,8 @@ EX.find(e => e.id === 'ex-puxada-neutra').anim = Object.assign({}, frontal, { eq
 } });
 
 /* aparelhos que so estao na biblioteca */
-module.exports = EX.concat(require('./aparelhos.js')(require('./anima.js').pose));
+const TODOS = EX.concat(require('./aparelhos.js')(require('./anima.js').pose));
+/* os que ficam melhores de frente ou de costas */
+const FRENTE = require('./frontais.js');
+TODOS.forEach(e => { if (FRENTE[e.id]) e.anim = FRENTE[e.id]; });
+module.exports = TODOS;

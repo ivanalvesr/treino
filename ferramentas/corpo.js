@@ -137,7 +137,7 @@ function corpo(p, mus, eq, face) {
   const longe = x => `<g transform="translate(${LONGE[0]} ${LONGE[1]})">${x}</g>`;
 
   /* o braco passa na frente do tronco: o musculo principal aparece por transparencia */
-  const raio = ((mus && mus.forte) || []).filter(m => m === 'peito' || m === 'costas').map(m => usa(m, tr.tronco, 'raio')).join('');
+  const raio = ((mus && mus.forte) || []).filter(m => m === 'peito' || m === 'costas' || m === 'abdomen').map(m => usa(m, tr.tronco, 'raio')).join('');
   return sombra([s.hip[0], s.knee[0], s.ankle[0], s.shoulder[0]]) + (eq.atras || '')
     + longe(perna('longe', tr2) + braco('longe', tr2))
     + usa('cabeca', tr.cabeca, 'pele') + usa('tronco', tr.tronco, 'cont') + usa('tronco', tr.tronco, 'pele')
@@ -150,11 +150,11 @@ function corpo(p, mus, eq, face) {
 
 /* posicoes das juntas de frente; o final 2 e o lado esquerdo da tela */
 function juntas(p) {
-  const [cx, hy] = p.hip, o = { hip: p.hip, shoulder: [cx + 15.5, hy - 41], quadril: [cx + 7.5, hy + 4] };
+  const [cx, hy] = p.hip, o = { hip: p.hip, shoulder: [cx + 15.5, hy - 41 * (p.ty || 1)], quadril: [cx + 7.5, hy + 4] };
   const anda = (a, ang, l) => add(a, F.mul(F.dir(ang), l)), esp = q => [2 * cx - q[0], q[1]];
   const kb = p.kb === undefined ? 1 : p.kb, kf = p.kf === undefined ? 1 : p.kf, k = p.k || 1;
   o.elbow = anda(o.shoulder, p.arm, F.L.arm * kb); o.hand = anda(o.elbow, p.fore, F.L.fore * kf);
-  o.knee = anda(o.quadril, p.coxa, F.L.femur * k); o.ankle = anda(o.knee, p.perna, F.L.shin);
+  o.knee = anda(o.quadril, p.coxa, F.L.femur * k); o.ankle = anda(o.knee, p.perna, F.L.shin * (p.ks || 1));
   const solto = p.arm2 !== undefined;
   o.cotovelo2 = solto ? anda(o.shoulder, p.arm2, F.L.arm) : o.elbow;         /* antes de espelhar */
   o.hand2 = esp(solto ? anda(o.cotovelo2, p.fore2, F.L.fore) : o.hand);
@@ -164,18 +164,20 @@ function juntas(p) {
 function corpoFrente(p, mus, eq, costas) {
   const s = juntas(p), esc = k => k === undefined ? '' : `scale(${k.toFixed(2)} 1)`;
   const espelho = x => `<g transform="translate(${2 * p.hip[0]} 0)scale(-1 1)">${x}</g>`;
-  const centro = `translate(${n(p.hip[0])} ${n(p.hip[1])})`;
+  /* tronco reclinado encurta na altura (ty); a cabeca segue o pescoco, menos achatada (kh) */
+  const ty = p.ty || 1, kh = p.kh || 1, centro = `translate(${n(p.hip[0])} ${n(p.hip[1])})` + (ty === 1 ? '' : `scale(1 ${ty.toFixed(2)})`);
+  const cabeca = ty === 1 ? centro : `translate(${n(p.hip[0])} ${n(p.hip[1] + 49 * (kh - ty))})scale(1 ${kh.toFixed(2)})`;
   const pinta = (onde, tr) => ['leve', 'forte'].map(f => mus[f].filter(m => onde.indexOf(m) >= 0)
     .map(m => usa(m, tr, f === 'forte' ? 'mus' : 'mus2')).join('')).join('');
   const perna = () => ['cont', 'pele'].map(c => usa('fcoxa', T(s.quadril, p.coxa) + esc(p.k), c) + usa('fpe', T(s.ankle, 0), c === 'cont' ? c : c + ' tenis')
-    + (c === 'pele' ? usa('fbermudacoxa', T(s.quadril, p.coxa) + esc(p.k), 'roupa') + pinta(['fadutor'], T(s.quadril, p.coxa) + esc(p.k)) : '') + usa('fperna', T(s.knee, p.perna), c)).join('');
+    + (c === 'pele' ? usa('fbermudacoxa', T(s.quadril, p.coxa) + esc(p.k), 'roupa') + pinta(['fadutor'], T(s.quadril, p.coxa) + esc(p.k)) : '') + usa('fperna', T(s.knee, p.perna) + esc(p.ks), c)).join('');
   const braco = lado => {
     const solto = lado === 2 && p.arm2 !== undefined;
     const b = T(s.shoulder, solto ? p.arm2 : p.arm) + esc(p.kb), a = T(solto ? s.cotovelo2 : s.elbow, solto ? p.fore2 : p.fore) + esc(p.kf);
     return ['cont', 'pele'].map(c => usa('braco', b, c) + usa('antebraco', a, c)).join('') + (solto && mus.um ? '' : pinta(['deltoide', 'triceps', 'biceps'], b));
   };
   const pernas = perna() + espelho(perna()), bracos = braco(1) + espelho(braco(2)) + (eq.bracos || '');
-  const dorso = usa('fcabeca', centro, 'cont') + usa('fcabeca', centro, 'pele fr') + usa(costas ? 'fnuca' : 'fcabelo', centro, 'roupa fr')
+  const dorso = usa('fcabeca', cabeca, 'cont') + usa('fcabeca', cabeca, 'pele fr') + usa(costas ? 'fnuca' : 'fcabelo', cabeca, 'roupa fr')
     + usa('ftronco', centro, 'cont') + usa('ftronco', centro, 'pele fr') + (costas ? '' : `<path class="lin" transform="${centro}" d="M0 -43V-8M-13 -44C-8 -46 -4 -45 0 -43C4 -45 8 -46 13 -44M-15 -33C-10 -29 -4 -30 0 -32C4 -30 10 -29 15 -33M-7 -25H7M-7 -18H7"/>`)
     + (costas ? `<path class="lin" transform="${centro}" d="M0 -48V-10"/>` : '') + usa('fbermuda', centro, 'roupa fr');
   const lados = q => { const x = pinta(q, centro); return x && x + espelho(x); };

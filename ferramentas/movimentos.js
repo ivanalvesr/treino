@@ -122,10 +122,10 @@ module.exports = {
   ini:{hip:[86,131], torso:-78, head:-76, femur:94, shin:180}, fim:{hip:[80,133], torso:-16, head:22, femur:94, shin:180},
   fundo: A.chao + A.aco('M176 14V184M150 184H184M176 16H148', 5),
   eq: s => ({ atras: cabo([148,20], s.hand) + A.em([148,18], A.disco(7)), frente: A.em(s.hand, A.aco('M0 -9L-5 6M0 -9L6 5', 4)) }) },
-'ex-abdominal-maquina': { mus:{forte:['abdomen'], leve:[]}, pe:[126,174], maoEm: (s, p) => add(s.hip, add(F.mul(F.dir(p.torso), 36), F.mul(F.dir(p.torso + 90), 19))), ladoMao:1,
+'ex-abdominal-maquina': { mus:{forte:['abdomen'], leve:[]}, pe:[126,174], maoEm: (s, p) => add(s.hip, add(F.mul(F.dir(p.torso), 46), F.mul(F.dir(p.torso + 90), 21))), ladoMao:1,
   ini:{hip:[82,126], torso:-96, head:-92, femur:4, shin:84}, fim:{hip:[82,126], torso:-52, head:-36, femur:4, shin:84},
   fundo: A.chao + A.aco('M84 144V184M56 184H112M54 184V84', 5) + A.estofado(60,137,46,7) + A.estofado(56,78,7,46),
-  eq: (s, p) => ({ atras: A.g(A.T(s.hip, p.torso), A.aco('M0 0L14 24L36 22', 5)), meio: A.g(A.T(s.hip, p.torso), A.estofado(28,13,18,9)), frente: eixo(s.hip) }) },
+  eq: (s, p) => ({ atras: A.g(A.T(s.hip, p.torso), A.aco('M0 0L14 24L40 24', 5)), meio: A.g(A.T(s.hip, p.torso), A.estofado(31,13,18,8)), frente: eixo(s.hip) }) },
 
 /* ---- quadril ---- */
 'ex-abdutora': { frente:true, mus:{forte:['fgluteo'], leve:[]},

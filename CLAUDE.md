@@ -46,6 +46,11 @@ com um mês de dados fictícios: `node ferramentas/mkexemplo.js` (fica em
 pelo movimento; as poses paradas saem dele. "Crucifixo inverso" já é o da máquina.
 A adutora tem grupamento próprio ("Adutores") para não virar troca da abdutora.
 
+**Ângulo do desenho**: de lado é o padrão. Quando os braços cobrem o músculo (supino livre,
+desenvolvimento, puxadas, barra fixa), o desenho fica em `ferramentas/frontais.js`, de frente ou de
+costas, com braços em 3D, e vale por cima dos outros arquivos. Supino reto é visto de cima,
+porque de frente parecia inclinado. Face pull de costas foi testado e ficou pior que de lado.
+
 **Como fazer** (`COMO`, no bloco de dados): ajuste, execução e o que evitar, por id do
 desenho. Exercício novo precisa de entrada. Aparece no card do treino e na biblioteca.
 

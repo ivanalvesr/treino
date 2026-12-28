@@ -17,7 +17,10 @@
      mao      : true — a mao anda em linha reta e o cotovelo acompanha
      mus      : {forte:[...], leve:[...]} musculos (nomes em ONDE, no corpo.js)
      frente   : true — corpo visto de frente (costas:true = de costas); ver
-                movimentos.js
+                movimentos.js. Com "mao", os bracos sao resolvidos em 3D:
+                mao  = [fora, baixo, para quem olha] a partir do ombro
+                polo = para onde o cotovelo aponta; cam = graus da camera
+                acima do horizonte; rec = graus do tronco deitado para tras
      fundo    : aparelho parado (SVG), atras de tudo
      eq       : (s, p) => ({atras, meio, frente}) aparelho que se move;
                 meio = entre o tronco e o braco da frente                    */
@@ -50,10 +53,23 @@ const dobraPerna = (a, b, f, c) => Math.abs(Math.sin((b[c] - b[f]) * RAD)) > 0.2
 /* para que lado a articulacao dobra na pose */
 const dobra = (a1, a2) => Math.sin((a2 - a1) * RAD) < 0 ? 1 : -1;
 
+/* bracos e tronco em 3D vistos de frente (ou de costas) por uma camera na altura "cam" */
+function emPerspectiva(p) {
+  const co = Math.cos((p.cam || 0) * RAD), se = Math.sin((p.cam || 0) * RAD), M = p.mao, d = Math.hypot(M[0], M[1], M[2]);
+  const a = F.L.arm, b = F.L.fore;
+  if (d > a + b) throw new Error('mao fora do alcance: ' + d.toFixed(1));
+  const u = M.map(v => v / d), x = (a * a + d * d - b * b) / (2 * d), h = Math.sqrt(Math.max(0, a * a - x * x));
+  const esc = p.polo[0] * u[0] + p.polo[1] * u[1] + p.polo[2] * u[2], w = p.polo.map((v, i) => v - esc * u[i]), lw = Math.hypot(w[0], w[1], w[2]);
+  const tela = v => [v[0], v[1] * co + v[2] * se], C = tela(u.map((v, i) => v * x + w[i] / lw * h)), H = tela(M);
+  p.arm = F.ang([0, 0], C); p.kb = Math.hypot(C[0], C[1]) / a;
+  p.fore = F.ang(C, H); p.kf = Math.hypot(H[0] - C[0], H[1] - C[1]) / b;
+  p.ty = Math.cos(((p.rec || 0) - (p.cam || 0)) * RAD);
+  return p;
+}
 function pose(e, t) {
   const c = e.anim, a = Object.assign({}, c.frente ? {} : e.ini, c.ini), b = Object.assign({}, c.frente ? {} : e.fim, c.fim);
   const p = mistura(a, b, t);
-  if (c.frente) return p;
+  if (c.frente) return p.mao ? emPerspectiva(p) : p;
   if (c.quadril) p.hip = c.quadril(p);
   let pe = c.pe && entre(c.pe, t, p);
   if (c.ponta) {
