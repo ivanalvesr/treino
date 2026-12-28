@@ -9,7 +9,7 @@
    A v1 respondia tudo do cache e so atualizava depois, o que fazia uma
    versao nova demorar varias aberturas para aparecer.
    Ao mudar algo importante aqui, troque o numero de CACHE. */
-var CACHE = "treino-v3";
+var CACHE = "treino-v4";
 var ARQUIVOS = [
   "./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png", "./favicon-48.png"
@@ -73,7 +73,7 @@ function cachePrimeiro(req, c) {
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
   var url = new URL(e.request.url);
-  if (url.origin !== location.origin) return;
+  if (url.origin !== location.origin || url.pathname.indexOf("/api/") === 0) return;   /* conta: nunca no cache */
   var ehPagina = e.request.mode === "navigate"
     || e.request.destination === "document"
     || /\.html$/.test(url.pathname)

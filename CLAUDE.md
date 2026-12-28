@@ -161,9 +161,17 @@ estimado); a duração usa `i` e `f` da sessão, que sessões antigas não têm.
 liberação médica) e nada muda sem a pessoa aceitar. O pedido vai sem o nome da
 pessoa e sem o nome dos remédios. No app, `IA_URL` vazio esconde a IA; em
 localhost usa a porta 8350. `cd servidor && npm test` usa uma API simulada. Rodar:
-copiar `.env.example` para `.env` e `npm start`. Ainda não está hospedado.
+copiar `.env.example` para `.env` e `npm start`. Na VPS é o serviço `ia` (perfil `ia` do compose), com a
+chave em `/opt/treino/ia.env`; no endereço oficial a IA só aparece se `/api/ia/saude` responder (`ligarIA()`).
 `tw1:iacod` (código de acesso) nunca sai do aparelho; `tw1:ia:` fica fora da cópia
 automática.
+
+**Conta** (`CONTA_ON`, `servidor/contas.js`, `/api/conta`): celular e senha, com convite e código de
+recuperação; CPF ficou de fora de propósito. O acesso é cookie HttpOnly, por isso a API fica no mesmo endereço
+do app. `tw1:contas` liga perfil a conta e `tw1:conectado` diz qual está aberta; os dois não saem do
+aparelho. A trava é da tela: os treinos ainda ficam só no aparelho, a sincronização não existe. Quem não tem
+conta segue usando só o nome. `sw.js` não toca em `/api/`. Serviços: `bash servidor/vps/servidor.sh`; convite:
+`docker compose exec contas node contas.js convite "Nome"` em `/opt/treino`.
 
 **Mudança de endereço** (`MUDANCA`, `mudarEndereco()`, `receberTreinos()`): o localStorage é preso ao
 endereço, então o antigo manda uma cópia para o novo entre janelas (postMessage), sem servidor.

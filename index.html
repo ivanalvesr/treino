@@ -364,6 +364,11 @@ main{padding:12px 10px 0}
 .pnew input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .pnew .btn{flex:0 0 104px;background:var(--accent);color:var(--sobre-accent);border-color:var(--accent)}
 .ptag{display:inline-block;margin-left:6px;font-size:12px;font-weight:600;color:var(--fg2);background:var(--card2);padding:2px 7px;border-radius:999px;vertical-align:middle}
+.conta h1{margin-top:0} .conta .btn{width:100%;min-height:52px;margin-top:10px} .conta .campo{margin-left:0;margin-right:0} .conta .campo small{display:block;margin-top:4px;font-size:13px;line-height:1.35}
+.conta .fld{display:block} .conta .fld input{text-align:left} .conta .fld input:has(+.ver){padding-right:86px} .ver{position:absolute;right:4px;bottom:4px;min-height:44px;padding:0 8px;border:0;background:none;color:var(--accent);font-size:14px;font-weight:700;cursor:pointer}
+.elos{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px} .elo{min-height:44px;padding:0;border:0;background:none;color:var(--accent);font-size:15px;font-weight:700;cursor:pointer}
+.codrec{margin:14px 0 4px;padding:14px 8px;text-align:center;font-size:20px;font-weight:700;letter-spacing:.04em;line-height:1.5;background:var(--bg);border:1px dashed var(--line);border-radius:10px;user-select:all}
+.semconta{margin-top:14px} .semconta .pnew{margin-top:10px}
 .pcap{font-size:14px;color:var(--fg2);margin:14px 2px 6px}
 .pprog{display:flex;flex-wrap:wrap;gap:8px}
 .pradio{display:flex;align-items:center;gap:8px;min-height:var(--tap);padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:15px;cursor:pointer}
@@ -1807,6 +1812,10 @@ var ALIMENTOS = [
 /* Endereço do servidor da IA (pasta servidor/). Vazio = a IA não aparece no app. */
 var IA_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "http://127.0.0.1:8350" : "";
 
+/* Conta com telefone e senha (servidor/contas.js, no mesmo endereço, em /api). Desligada, o app
+   funciona como sempre, só com o nome. Liga no endereço oficial e no servidor de teste. */
+var CONTA_ON = location.origin === "https://treino.vexlura.com.br" || /^(localhost|127\.0\.0\.1):8360$/.test(location.host);
+
 /* Mudança de endereço: os treinos ficam presos ao endereço em que foram feitos.
    No antigo aparece a faixa que leva uma cópia para o novo (ver mudarEndereco). */
 var MUDANCA = { de:"https://ivanalvesr.github.io", para:"https://treino.vexlura.com.br", pagina:"/" };
@@ -2344,6 +2353,7 @@ function delPerfil(nome){
   LS.del(adapKey(nome));
   LS.del(iaKey(nome));
   LS.del(PREFIX+"prog:"+encodeURIComponent(nome));
+  soltarConta(nome);
   savePerfis(perfis().filter(function(p){ return p!==nome; }));
   if(state.perfil===nome){ state.perfil = null; LS.del(PREFIX+"perfil"); }
 }
@@ -2380,7 +2390,7 @@ var SCHEMA = 2;   /* 1 = sessões sem perfil · 2 = sessões por perfil */
 
 function chavesDados(){
   return LS.keys().filter(function(k){
-    return k && k.indexOf(PREFIX)===0 && k !== PREFIX+"backup" && k !== PREFIX+"iacod";      /* o código de acesso não sai do aparelho */
+    return k && k.indexOf(PREFIX)===0 && k !== PREFIX+"backup" && k !== PREFIX+"iacod" && k !== PREFIX+"contas" && k !== PREFIX+"conectado";      /* acesso não sai do aparelho */
   });
 }
 function coletarDados(){
@@ -2511,7 +2521,7 @@ function unirDados(dados){
     var k = orig, c = partesChave(orig), n = c && nomeAqui(c.nome);
     if(n && n !== c.nome)k = c.tipo+encodeURIComponent(n)+c.resto;
     if(k.indexOf(PREFIX)!==0 || k === PREFIX+"backup") return;
-    if(k === PREFIX+"perfil" || k === PREFIX+"schema" || k === PREFIX+"auto" || k === PREFIX+"tema" || k === PREFIX+"copia" || k === PREFIX+"mudou") return;
+    if(k === PREFIX+"perfil" || k === PREFIX+"schema" || k === PREFIX+"auto" || k === PREFIX+"tema" || k === PREFIX+"copia" || k === PREFIX+"mudou" || k === PREFIX+"contas" || k === PREFIX+"conectado") return;
     if(k.indexOf(PREFIX+"nota:") === 0){                 /* anotações: une por exercício, fica a mais recente */
       var minhas = lerObj(k), outras; try{ outras = JSON.parse(dados[orig]) || {}; }catch(e){ return; }
       Object.keys(outras).forEach(function(x){ if(outras[x] && !((minhas[x]||{}).t >= outras[x].t)) minhas[x] = outras[x]; });
@@ -4022,20 +4032,160 @@ document.addEventListener("input", function(ev){
   listarBib();
 });
 
+/* ---------------------- conta (telefone e senha) ----------------------
+     tw1:contas      { "<nome do perfil>": { id, fim } }  qual perfil é de qual conta
+     tw1:conectado   id da conta conectada neste aparelho
+   O acesso em si fica num cookie que o JavaScript não lê. Perfil ligado a uma conta só
+   abre com ela conectada; perfil sem conta segue abrindo pelo nome. Sem internet, quem já
+   estava conectado continua entrando. A trava é da tela: os treinos seguem no localStorage. */
+function contas(){ return lerObj(PREFIX+"contas"); }
+function travado(nome){ var c = CONTA_ON && contas()[nome]; return !!c && LS.get(PREFIX+"conectado") !== c.id; }
+function perfilDaConta(id){ var c = contas(); return perfis().filter(function(p){ return c[p] && c[p].id === id; })[0]; }
+function soltarConta(nome){
+  var c = contas(); if(!c[nome]) return;
+  if(LS.get(PREFIX+"conectado") === c[nome].id){ LS.del(PREFIX+"conectado"); if(CONTA_ON) pedirConta("sair", {}, function(){}); }
+  delete c[nome]; LS.set(PREFIX+"contas", JSON.stringify(c));
+}
+function pedirConta(rota, dados, fim){
+  fetch("/api/conta/"+rota, dados ? { method:"POST", headers:{ "content-type":"application/json" }, body:JSON.stringify(dados) } : { cache:"no-store" })
+    .then(function(x){ return x.json().then(function(j){ fim(x.status, j); }); })
+    .catch(function(){ fim(0, { erro:"Sem conexão com o servidor. Confira a internet e tente de novo." }); });
+}
+/* ao abrir: se o acesso venceu ou foi desligado em outro aparelho, pede a senha na próxima vez. Não interrompe treino */
+function conferirConta(){
+  if(!CONTA_ON || !LS.get(PREFIX+"conectado")) return;
+  pedirConta("eu", null, function(st){ if(st === 401) LS.del(PREFIX+"conectado"); });
+}
+/* no endereço oficial a IA só aparece quando o serviço dela responde */
+function ligarIA(){
+  if(location.origin !== MUDANCA.para) return;
+  fetch("/api/ia/saude", { cache:"no-store" }).then(function(x){ if(!x.ok) return; IA_URL = "/api/ia"; if(state.view === "INICIO") renderInicio(); }).catch(function(){});
+}
+var conta = { modo:"", dados:null, rec:"", nome:"" };
+function campoConta(id, rot, attrs, dica){
+  return '<label class="campo">'+rot+'<span class="fld"><input id="c'+id+'" name="'+id+'" required '+attrs+'>'+
+    (id === "senha" || id === "atual" ? '<button type="button" class="ver" data-conta="ver" aria-label="Mostrar a senha" aria-pressed="false">mostrar</button>' : '')+'</span>'+(dica ? '<small>'+dica+'</small>' : '')+'</label>';
+}
+function renderConta(modo, nome){
+  conta.modo = modo; if(nome !== undefined) conta.nome = nome;
+  state.view = "CONTA"; state.sess = null;
+  var tel = campoConta("telefone", "Celular com DDD", 'type="tel" inputmode="tel" autocomplete="username" maxlength="20" placeholder="(11) 91234-5678"');
+  var nova = campoConta("senha", modo === "criar" ? "Senha" : "Senha nova", 'type="password" autocomplete="new-password" minlength="8" maxlength="128"', "8 caracteres ou mais. Uma frase curta é mais fácil de lembrar.");
+  var ligado = contas()[conta.nome], T = {
+    entrar: ["Entrar", ligado ? esc(conta.nome)+' tem conta, com telefone final '+esc(ligado.fim)+'.' : "Use o telefone e a senha da sua conta.",
+      tel + campoConta("senha", "Senha", 'type="password" autocomplete="current-password" maxlength="128"'), "Entrar",
+      '<button type="button" class="elo" data-conta="recuperar">Esqueci a senha</button><button type="button" class="elo" data-conta="criar">Criar conta</button>'],
+    criar: ["Criar conta", "Você precisa de um convite, que vale para uma pessoa.",
+      campoConta("convite", "Convite", 'type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXXX-XXXXX"')+
+      campoConta("nome", "Seu nome", 'type="text" autocomplete="given-name" autocapitalize="words" maxlength="30"') + tel + nova, "Criar conta",
+      '<button type="button" class="elo" data-conta="entrar">Já tenho conta</button>'],
+    recuperar: ["Criar senha nova", "Use o código de recuperação que apareceu quando você criou a conta. Se não tiver mais, peça um novo a quem te convidou.",
+      tel + campoConta("codigo", "Código de recuperação", 'type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"') + nova, "Salvar e entrar",
+      '<button type="button" class="elo" data-conta="entrar">Voltar para entrar</button>'],
+    senha: ["Trocar a senha", "Os outros aparelhos conectados vão precisar entrar de novo.",
+      campoConta("atual", "Senha atual", 'type="password" autocomplete="current-password" maxlength="128"') + nova, "Trocar a senha", ""],
+    apagar: ["Apagar a conta", "Apaga a conta no servidor e desconecta todos os aparelhos. Os treinos deste aparelho continuam aqui.",
+      campoConta("senha", "Digite a senha para confirmar", 'type="password" autocomplete="current-password" maxlength="128"'), "Apagar a conta", ""]
+  }[modo], html;
+  if(T) html = '<form class="note conta" id="fconta" novalidate><h1>'+T[0]+'</h1><p>'+T[1]+'</p>'+T[2]+'<div class="erro" role="alert"></div>'+
+      '<button type="submit" class="btn cheio">'+T[3]+'</button>'+(T[4] ? '<div class="elos">'+T[4]+'</div>' : '')+'</form>'+
+      '<div class="actions"><button class="btn" data-go="PERFIL">Voltar</button></div>';
+  if(modo === "codigo") html = '<div class="note conta"><h1>Guarde este código</h1><p>É o único jeito de criar outra senha se você esquecer a sua. Ele não aparece de novo. Guarde fora deste celular.</p>'+
+      '<div class="codrec">'+esc(conta.rec)+'</div><button class="btn" data-conta="copiar">Copiar</button><button class="btn cheio" data-conta="guardei">Já guardei</button></div>';
+  if(modo === "qual"){
+    var c = contas(), livres = perfis().filter(function(p){ return !c[p]; });
+    html = '<div class="note conta"><h1>'+(livres.length ? "Qual destes é você?" : "Seu programa")+'</h1><p>'+(livres.length ? "O nome escolhido passa a abrir só com a sua conta, com os treinos que já tem." : "Escolha o treino para começar.")+'</p>'+
+      '<div class="opcoes">'+livres.map(function(p){ return '<button class="opcao" data-conta="sou" data-nome="'+esc(p)+'">'+esc(p)+'</button>'; }).join("")+'</div>'+
+      (livres.length ? '<div class="pcap">Nenhum deles? Comece um treino novo:</div>' : '')+
+      '<div class="opcoes">'+Object.keys(PROGRAMAS).map(function(k){ return '<button class="opcao" data-conta="novo" data-prog="'+esc(k)+'">'+esc(PROGRAMAS[k].nome)+'</button>'; }).join("")+'</div></div>';
+  }
+  viewEl.innerHTML = html;
+  renderTabs(); renderProgress(); window.scrollTo(0,0);
+}
+/* conectou: abre o perfil da conta ou pergunta qual é */
+function entrouConta(){
+  var d = conta.dados, p = perfilDaConta(d.id);
+  if(p) return entrar(p);
+  renderConta("qual");
+}
+function ligarConta(nome, prog){
+  if(prog){ var base = nome, i = 2; while(perfis().some(function(p){ return p.toLowerCase() === nome.toLowerCase(); })) nome = base.slice(0,26)+" "+(i++); }
+  var c = contas(); c[nome] = { id:conta.dados.id, fim:conta.dados.fim };
+  LS.set(PREFIX+"contas", JSON.stringify(c));
+  entrar(nome, prog);
+}
+document.addEventListener("submit", function(ev){
+  if(ev.target.id !== "fconta") return;
+  ev.preventDefault();
+  var f = ev.target, bt = f.querySelector("[type=submit]"), erro = f.querySelector(".erro"), modo = conta.modo, dados = {}, falta = null;
+  [].forEach.call(f.querySelectorAll("input"), function(i){ dados[i.name] = i.value; if(!falta && !i.value.trim()) falta = i; });
+  if(falta){ erro.textContent = "Preencha todos os campos."; return falta.focus(); }
+  if(bt.disabled) return;
+  bt.disabled = true; erro.textContent = "";
+  pedirConta(modo, dados, function(st, j){
+    if(!f.isConnected) return;
+    bt.disabled = false;
+    if(st !== 200){
+      erro.textContent = j.erro || "Não deu certo. Tente de novo.";
+      if(st === 401 && (modo === "senha" || modo === "apagar")){ LS.del(PREFIX+"conectado"); renderConta("entrar", state.perfil || ""); }
+      return;
+    }
+    if(modo === "apagar"){ soltarConta(perfilDaConta(LS.get(PREFIX+"conectado"))); LS.del(PREFIX+"conectado"); alert("Conta apagada. Os treinos continuam neste aparelho."); return renderPerfil(); }
+    conta.dados = j.conta; LS.set(PREFIX+"conectado", j.conta.id);
+    if(modo === "senha"){ alert("Senha trocada. Os outros aparelhos foram desconectados."); return renderPerfil(); }
+    if(j.recuperacao){ conta.rec = j.recuperacao; return renderConta("codigo"); }
+    entrouConta();
+  });
+});
+document.addEventListener("click", function(ev){
+  var t = ev.target.closest("[data-conta]"); if(!t) return;
+  var a = t.getAttribute("data-conta");
+  if(a === "ver"){
+    var i = t.parentNode.querySelector("input"), on = i.type === "password";
+    i.type = on ? "text" : "password"; t.setAttribute("aria-pressed", String(on)); t.textContent = on ? "ocultar" : "mostrar";
+    return;
+  }
+  if(a === "copiar"){
+    var fim = function(ok){ t.textContent = ok ? "Copiado" : "Não copiou: anote o código"; };
+    return navigator.clipboard ? navigator.clipboard.writeText(conta.rec).then(function(){ fim(true); }, function(){ fim(false); }) : fim(false);
+  }
+  if(a === "guardei"){ conta.rec = ""; return entrouConta(); }
+  if(a === "sou") return ligarConta(t.getAttribute("data-nome"));
+  if(a === "novo") return ligarConta(normNome(conta.dados.nome) || "Eu", t.getAttribute("data-prog"));
+  if(a === "sair"){
+    if(!confirm("Sair da conta neste aparelho?\nSeus treinos continuam aqui, e o seu nome só abre com telefone e senha.")) return;
+    return pedirConta("sair", {}, function(st, j){
+      if(st !== 200) return alert(j.erro || "Não deu certo. Tente de novo.");      /* sem internet o acesso continuaria valendo no servidor */
+      LS.del(PREFIX+"conectado"); LS.del(PREFIX+"perfil"); state.perfil = null; renderPerfil();
+    });
+  }
+  renderConta(a, a === "entrar" && t.hasAttribute("data-novo") ? "" : undefined);
+});
+function blocoConta(){
+  if(!CONTA_ON) return "";
+  var id = LS.get(PREFIX+"conectado"), p = id && perfilDaConta(id);
+  if(p) return '<div class="note conta"><h1>Sua conta</h1><p>'+esc(p)+', telefone final '+esc(contas()[p].fim)+'. Por enquanto os treinos ficam só neste aparelho.</p>'+
+    '<div class="elos"><button class="elo" data-conta="senha">Trocar a senha</button><button class="elo" data-conta="sair">Sair</button><button class="elo" data-conta="apagar">Apagar a conta</button></div></div>';
+  return '<div class="note conta"><h1>Entre na sua conta</h1><p>Com telefone e senha, só você abre o seu treino neste app.</p>'+
+    '<button class="btn cheio" data-conta="entrar" data-novo="1">Entrar</button><button class="btn" data-conta="criar">Criar conta</button></div>';
+}
 function renderPerfil(){
   state.view = "PERFIL"; state.sess = null;
   var list = perfis();
-  var html = '<div class="note"><h1>Quem vai treinar?</h1><p>Cada nome guarda as próprias cargas e o próprio histórico, neste aparelho. Não tem senha.</p></div>';
+  var html = blocoConta();
+  if(!CONTA_ON) html = '<div class="note"><h1>Quem vai treinar?</h1><p>Cada nome guarda as próprias cargas e o próprio histórico, neste aparelho. Não tem senha.</p></div>';
+  else if(list.length) html += '<div class="pcap">Neste aparelho:</div>';
   if(list.length){
     html += '<div class="plist">' + list.map(function(p){
       var ativo = p === state.perfil;
       var pr = PROGRAMAS[progDe(p)] || PROGRAMAS[PROGRAMA_PADRAO];
       return '<div class="prow'+(ativo?' on':'')+'">'+
-        '<button class="pbtn" data-perfil="'+esc(p)+'">'+esc(p)+' <span class="ptag">'+esc(pr.nome)+'</span>'+(ativo ? ' <span class="pon">ativo</span>' : '')+'</button>'+
+        '<button class="pbtn" data-perfil="'+esc(p)+'">'+esc(p)+' <span class="ptag">'+esc(pr.nome)+'</span>'+(ativo ? ' <span class="pon">ativo</span>' : '')+(travado(p) ? ' <span class="ptag">pede senha</span>' : '')+'</button>'+
         '<button class="pdel" data-delperfil="'+esc(p)+'" aria-label="Remover '+esc(p)+'">&times;</button></div>';
     }).join("") + '</div>';
   }
   if(state.perfil) html += '<div class="actions"><button class="btn" data-go="ANAM">Anamnese de '+esc(state.perfil)+'</button><button class="btn" data-go="DIAS">Dias de treino</button></div><div class="actions"><button class="btn" data-go="SUP">Suplementos</button></div>';
+  if(CONTA_ON) html += '<details class="pend semconta"><summary><span><b>Usar só neste aparelho</b><small>Sem conta e sem senha</small></span></summary>';
   html += '<form class="pnew" id="pnew" autocomplete="off">'+
     '<input type="text" id="pnome" maxlength="30" placeholder="'+(list.length ? 'Outro nome' : 'Seu nome')+'" autocapitalize="words" aria-label="Nome">'+
     '<button type="submit" class="btn">Entrar</button></form>'+
@@ -4044,14 +4194,16 @@ function renderPerfil(){
       var pr = PROGRAMAS[k];
       return '<label class="pradio"><input type="radio" name="prog" value="'+esc(k)+'"'+(k===PROGRAMA_PADRAO ? ' checked' : '')+'> '+
         esc(pr.nome)+(pr.treinos && pr.treinos.length ? '' : ' <small>(a montar)</small>')+'</label>';
-    }).join("") + '</div>';
+    }).join("") + '</div>' + (CONTA_ON ? '</details>' : '');
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();
   window.scrollTo(0,0);
-  if(!list.length){ var inp = document.getElementById("pnome"); if(inp) inp.focus(); }
+  if(!list.length && !CONTA_ON){ var inp = document.getElementById("pnome"); if(inp) inp.focus(); }
 }
 /* entra com um nome (novo ou existente) e abre o treino do dia */
 function entrar(nome, prog){
+  var ja = perfis().filter(function(p){ return p.toLowerCase() === normNome(nome).toLowerCase(); })[0];
+  if(ja && travado(ja)) return renderConta("entrar", ja);
   var antes = perfis().length, n = addPerfil(nome, prog); if(!n) return;
   setPerfil(n);
   if(perfis().length > antes && WORKOUTS.length && !lerAnam()) return renderPergunta();      /* nome novo começa pela anamnese */
@@ -4203,7 +4355,7 @@ document.addEventListener("click", function(ev){
   if(t.hasAttribute("data-perfil")) return entrar(t.getAttribute("data-perfil"));
 
   if(t.hasAttribute("data-delperfil")){
-    var nm = t.getAttribute("data-delperfil");
+    var nm = t.getAttribute("data-delperfil"); if(travado(nm)) return renderConta("entrar", nm);
     if(confirm('Remover "'+nm+'" e TODO o histórico dessa pessoa?\nIsso não pode ser desfeito.')){
       delPerfil(nm); renderPerfil();
     }
@@ -4528,7 +4680,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
 /* ---------------------- boot ---------------------- */
 (function(){
   pintarData();
-  acharEscondidos(); mudarEndereco(); receberTreinos();
+  acharEscondidos(); mudarEndereco(); receberTreinos(); ligarIA();
   protegerDados();          /* versiona o formato, mantém cópia, oferece restauro */
   if(!LS.ok){
     var warn = document.createElement("div");
@@ -4538,6 +4690,8 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   }
   /* perfil salvo e ainda existente → entra direto; senão pede o nome */
   var salvo = LS.get(PREFIX+"perfil");
+  conferirConta();
+  if(salvo && travado(salvo)) return renderConta("entrar", salvo);
   if(salvo && perfis().indexOf(salvo) >= 0) state.perfil = salvo;
   if(!state.perfil){ renderPerfil(); return; }
   usarPrograma(progDe(state.perfil));
