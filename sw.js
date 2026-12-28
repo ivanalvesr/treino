@@ -9,10 +9,10 @@
    A v1 respondia tudo do cache e so atualizava depois, o que fazia uma
    versao nova demorar varias aberturas para aparecer.
    Ao mudar algo importante aqui, troque o numero de CACHE. */
-var CACHE = "treino-v2";
+var CACHE = "treino-v3";
 var ARQUIVOS = [
   "./", "./index.html", "./manifest.webmanifest",
-  "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png"
+  "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png", "./favicon-48.png"
 ];
 var ESPERA = 3500;
 
