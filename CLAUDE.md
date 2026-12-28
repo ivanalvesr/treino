@@ -1,9 +1,10 @@
 # Treino — acompanhamento de treino na academia
 
-App web estático, usado no celular durante o treino. Publicado em
-**https://ivanalvesr.github.io/treino/** (GitHub Pages, branch `main`, raiz).
-Publicar = `git push`; o Pages leva ~1 min e o app mostra a versão nova na
-primeira abertura seguinte.
+App web estático, usado no celular durante o treino. Endereço oficial:
+**https://treino.vexlura.com.br** (VPS, `/opt/treino`, atrás do proxy de `/opt/proxy`; ler o README
+de lá antes de mexer). Publicar = commit e `bash servidor/vps/publicar.sh`, que envia o último
+commit e confere. O endereço antigo, **https://ivanalvesr.github.io/treino/** (GitHub Pages,
+`git push`, ~1 min), fica no ar para as pessoas trazerem os treinos.
 
 ## Arquivos
 
@@ -164,6 +165,11 @@ copiar `.env.example` para `.env` e `npm start`. Ainda não está hospedado.
 `tw1:iacod` (código de acesso) nunca sai do aparelho; `tw1:ia:` fica fora da cópia
 automática.
 
+**Mudança de endereço** (`MUDANCA`, `mudarEndereco()`, `receberTreinos()`): o localStorage é preso ao
+endereço, então o antigo manda uma cópia para o novo entre janelas (postMessage), sem servidor.
+Não apaga nada no antigo e pode repetir. Se o celular abrir na mesma janela, sobra a cópia em
+arquivo. Não redirecionar nem desligar o endereço antigo enquanto houver gente sem trazer.
+
 ## Invariantes — quebrar isso estraga dados de verdade
 
 1. **Histórico é indexado pelo NOME do exercício.** Renomear exercício no
@@ -182,7 +188,7 @@ automática.
 
 - Testar no navegador em 390px de largura antes de publicar; o app é para uso
   com uma mão, em pé, na academia.
-- Depois de `git push`, conferir no endereço publicado que a mudança subiu
+- Depois de publicar, conferir nos dois endereços que a mudança subiu
   (o Pages demora ~1 min).
 - Avisar quando um desenho ou uma decisão de treino não ficar boa, em vez de
   entregar algo confuso — foi assim que o hack squat foi refeito três vezes.
