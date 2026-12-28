@@ -168,7 +168,8 @@ automática.
 **Mudança de endereço** (`MUDANCA`, `mudarEndereco()`, `receberTreinos()`): o localStorage é preso ao
 endereço, então o antigo manda uma cópia para o novo entre janelas (postMessage), sem servidor.
 Não apaga nada no antigo e pode repetir. Se o celular abrir na mesma janela, sobra a cópia em
-arquivo. Não redirecionar nem desligar o endereço antigo enquanto houver gente sem trazer.
+arquivo. Nome igual com outra maiúscula é a mesma pessoa (`nomeAqui()`): sem isso os treinos chegavam e
+ficavam sem perfil que os mostrasse; `acharEscondidos()` conserta quem já passou por isso. Não redirecionar nem desligar o endereço antigo enquanto houver gente sem trazer.
 
 ## Invariantes — quebrar isso estraga dados de verdade
 

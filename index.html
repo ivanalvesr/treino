@@ -2482,19 +2482,44 @@ function cartaoCopia(){
 }
 /* importar UNE com o que já existe: sessão nova entra, sessão repetida só
    substitui se a do arquivo for mais recente. Nada é apagado. */
+/* "ricardo" e "Ricardo" são a mesma pessoa: a chave que chega passa a usar o nome que já existe aqui.
+   Sem isso os treinos entravam e nenhum perfil os mostrava. */
+function nomeAqui(nome){ return perfis().filter(function(p){ return p.toLowerCase() === String(nome).toLowerCase(); })[0]; }
+function partesChave(k){ var m = /^(tw1:[a-z]+:)([^:]+)(.*)$/.exec(k); try{ return m && { tipo:m[1], nome:decodeURIComponent(m[2]), resto:m[3] }; }catch(e){ return null; } }
+function temTreino(nome){ var pre = perfilKey(nome); return LS.keys().some(function(k){ return k && k.indexOf(pre) === 0; }); }
+/* treinos guardados com outra maiúscula, sem perfil que os mostre: traz para o perfil certo, uma vez */
+function acharEscondidos(){
+  var lista = perfis(), dados = coletarDados();
+  var falta = Object.keys(dados).some(function(k){
+    var c = partesChave(k), n = c && c.tipo === PREFIX+"s:" && lista.indexOf(c.nome) < 0 && nomeAqui(c.nome);
+    return n && LS.get(c.tipo+encodeURIComponent(n)+c.resto) === null;
+  });
+  if(!falta) return;
+  fazerBackup("antes de juntar nomes iguais");
+  unirDados(dados);
+}
+/* depois de receber: se quem está aberto não tem treino, abre quem veio com treinos */
+function abrirQuemVeio(dados){
+  var quem = nomeAqui(dados[PREFIX+"perfil"] || ""), atual = LS.get(PREFIX+"perfil");
+  if(quem && (!atual || !temTreino(atual)) && (temTreino(quem) || !atual)) LS.set(PREFIX+"perfil", quem);
+  return quem;
+}
 function unirDados(dados){
-  var novas = 0, atualizadas = 0;
-  Object.keys(dados).forEach(function(k){
+  var novas = 0, atualizadas = 0, vazio = {};
+  perfis().forEach(function(p){ vazio[p] = !temTreino(p); });      /* perfil recém-criado: vale o programa e os dias de quem chega */
+  Object.keys(dados).forEach(function(orig){
+    var k = orig, c = partesChave(orig), n = c && nomeAqui(c.nome);
+    if(n && n !== c.nome)k = c.tipo+encodeURIComponent(n)+c.resto;
     if(k.indexOf(PREFIX)!==0 || k === PREFIX+"backup") return;
     if(k === PREFIX+"perfil" || k === PREFIX+"schema" || k === PREFIX+"auto" || k === PREFIX+"tema" || k === PREFIX+"copia" || k === PREFIX+"mudou") return;
     if(k.indexOf(PREFIX+"nota:") === 0){                 /* anotações: une por exercício, fica a mais recente */
-      var minhas = lerObj(k), outras; try{ outras = JSON.parse(dados[k]) || {}; }catch(e){ return; }
+      var minhas = lerObj(k), outras; try{ outras = JSON.parse(dados[orig]) || {}; }catch(e){ return; }
       Object.keys(outras).forEach(function(x){ if(outras[x] && !((minhas[x]||{}).t >= outras[x].t)) minhas[x] = outras[x]; });
       LS.set(k, JSON.stringify(minhas));
       return;
     }
     if(k.indexOf(PREFIX+"med:") === 0){                  /* medidas: une por dia, fica a mais recente */
-      var meus = lerObj(k), vindos; try{ vindos = (JSON.parse(dados[k]) || {}).m || {}; }catch(e){ return; }
+      var meus = lerObj(k), vindos; try{ vindos = (JSON.parse(dados[orig]) || {}).m || {}; }catch(e){ return; }
       meus.m = meus.m || {};
       Object.keys(vindos).forEach(function(d){ if(vindos[d] && !((meus.m[d]||{}).t >= vindos[d].t)) meus.m[d] = vindos[d]; });
       LS.set(k, JSON.stringify(meus));
@@ -2502,7 +2527,7 @@ function unirDados(dados){
     }
     if(k === PREFIX+"perfis"){                        /* une as listas de nomes */
       try{
-        var minha = perfis(), dele = JSON.parse(dados[k]) || [];
+        var minha = perfis(), dele = JSON.parse(dados[orig]) || [];
         dele.forEach(function(p){
           if(!minha.some(function(q){ return q.toLowerCase()===String(p).toLowerCase(); })) minha.push(p);
         });
@@ -2511,11 +2536,13 @@ function unirDados(dados){
       return;
     }
     var atual = LS.get(k);
-    if(atual === null){ LS.set(k, dados[k]); novas++; return; }
+    if(atual === null){ LS.set(k, dados[orig]); novas++; return; }
     try{
-      var a = JSON.parse(atual), d = JSON.parse(dados[k]);
-      if(a && d && (d.t||0) > (a.t||0)){ LS.set(k, dados[k]); atualizadas++; }
+      var a = JSON.parse(atual), d = JSON.parse(dados[orig]);
+      if(a && d && (d.t||0) > (a.t||0)){ LS.set(k, dados[orig]); atualizadas++; return; }
+      if((a && a.t) || (d && d.t)) return;
     }catch(e){}
+    if(n && vazio[n] && /^tw1:(prog|dias|exs):/.test(k)) LS.set(k, dados[orig]);
   });
   return { novas:novas, atualizadas:atualizadas };
 }
@@ -2525,6 +2552,7 @@ function importarJSON(texto){
   if(!obj || !obj.dados){ alert("Este arquivo não é uma cópia do Treino."); return; }
   fazerBackup("antes de importar arquivo");
   var u = unirDados(obj.dados);
+  abrirQuemVeio(obj.dados);
   alert("Cópia restaurada.\n"+u.novas+" sessões novas, "+u.atualizadas+" atualizadas.\nNada foi apagado.");
   location.reload();
 }
@@ -2571,24 +2599,37 @@ function mudarEndereco(){
   });
 }
 function receberTreinos(){
-  if(location.origin !== MUDANCA.para || location.hash !== "#receber") return;
+  if(location.origin !== MUDANCA.para) return;
+  if(location.hash !== "#receber"){
+    var eu = LS.get(PREFIX+"perfil"), outro = eu && !temTreino(eu) && perfis().filter(temTreino)[0];
+    if(outro) faixaMudanca('Seus treinos estão no nome '+esc(outro)+'. <button data-perfil="'+esc(outro)+'">Abrir '+esc(outro)+'</button>');
+    var fx = outro && document.getElementById("mudanca");
+    if(fx) fx.addEventListener("click", function(ev){ if(ev.target.hasAttribute("data-perfil")) setTimeout(function(){ fx.remove(); ajustarTopo(); }, 0); });
+    return;
+  }
   history.replaceState(null, "", location.pathname);
   var antigo = window.opener;
-  if(!antigo) return faixaMudanca('Seus treinos continuam no endereço antigo. Volte a ele, salve a cópia em arquivo em Evolução e restaure aqui: <button id="importar">Escolher o arquivo</button>');   /* o app instalado pode abrir sem ligação entre as janelas */
+  function peloArquivo(){ faixaMudanca('Seus treinos continuam no endereço antigo. Volte a ele, salve a cópia em arquivo em Evolução e restaure aqui: <button id="importar">Escolher o arquivo</button>'); }
+  if(!antigo) return peloArquivo();   /* o app instalado pode abrir sem ligação entre as janelas */
   faixaMudanca("Recebendo seus treinos…");
   window.addEventListener("message", function ouvir(e){
     if(e.origin !== MUDANCA.de || e.source !== antigo || !e.data || e.data.treino !== "dados" || !e.data.dados) return;
-    window.removeEventListener("message", ouvir);
+    window.removeEventListener("message", ouvir); clearInterval(pede);
     fazerBackup("antes de receber do endereço antigo");
     unirDados(e.data.dados);
-    var quem = e.data.dados[PREFIX+"perfil"];
-    if(!LS.get(PREFIX+"perfil") && perfis().indexOf(quem) >= 0) LS.set(PREFIX+"perfil", quem);
+    var quem = abrirQuemVeio(e.data.dados), aberto = LS.get(PREFIX+"perfil");
     var n = contarSessoes(coletarDados());
     antigo.postMessage({ treino:"guardado", sessoes:n }, MUDANCA.de);
-    alert("Pronto: "+plural(n, "treino guardado", "treinos guardados")+" aqui.\nUse sempre este endereço a partir de agora e adicione este app à tela inicial.");
+    alert("Pronto: "+plural(n, "treino guardado", "treinos guardados")+" aqui."+(quem && aberto !== quem ? '\nEstão no nome "'+quem+'": toque no nome, no alto da tela, para trocar.' : "")+"\nUse sempre este endereço a partir de agora e adicione este app à tela inicial.");
     location.reload();
   });
-  antigo.postMessage({ treino:"pronto" }, MUDANCA.de);
+  /* insiste: no celular a janela de trás pode demorar a responder */
+  var vezes = 0, pede = setInterval(pedir, 1000);
+  function pedir(){
+    if(++vezes > 18){ clearInterval(pede); return peloArquivo(); }
+    antigo.postMessage({ treino:"pronto" }, MUDANCA.de);
+  }
+  pedir();
 }
 
 /* ---------------------- estado ---------------------- */
@@ -4487,7 +4528,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
 /* ---------------------- boot ---------------------- */
 (function(){
   pintarData();
-  mudarEndereco(); receberTreinos();
+  acharEscondidos(); mudarEndereco(); receberTreinos();
   protegerDados();          /* versiona o formato, mantém cópia, oferece restauro */
   if(!LS.ok){
     var warn = document.createElement("div");
