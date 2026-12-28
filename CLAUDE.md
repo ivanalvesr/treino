@@ -169,9 +169,17 @@ automática.
 **Conta** (`CONTA_ON`, `servidor/contas.js`, `/api/conta`): celular e senha, com convite e código de
 recuperação; CPF ficou de fora de propósito. O acesso é cookie HttpOnly, por isso a API fica no mesmo endereço
 do app. `tw1:contas` liga perfil a conta e `tw1:conectado` diz qual está aberta; os dois não saem do
-aparelho. A trava é da tela: os treinos ainda ficam só no aparelho, a sincronização não existe. Quem não tem
+aparelho. A trava é da tela: os treinos continuam também no aparelho. Quem não tem
 conta segue usando só o nome. `sw.js` não toca em `/api/`. Serviços: `bash servidor/vps/servidor.sh`; convite:
 `docker compose exec contas node contas.js convite "Nome"` em `/opt/treino`.
+
+**Sincronização** (`sincronizar()`, rota `/api/conta/sincronizar`, `tw1:sync:<nome>`): o aparelho é a base e a
+conta guarda uma cópia. Sobem treinos, programa, dias, trocas fixas, descanso, anotações e adaptação; dado de
+saúde e IA não sobem, e a lista é conferida nos dois lados (`VAI_CONTA` e `CHAVE`). Dado que falta no aparelho
+nunca apaga na conta: quem apaga de propósito chama `apagouDaConta()`, e o servidor guarda por 30 dias (`contas.js
+voltar TEL`). Mudou nos dois lados: o servidor recusa e o app une série por série (concluída ganha de preenchida,
+que ganha de vazia). Gravar por `LS.set` já agenda o envio; chave nova que deva subir entra nas duas listas e no
+`LS.aviso`. O banco tem cópia diária na própria VPS (`dados/contas/copias`, 7 dias).
 
 **Mudança de endereço** (`MUDANCA`, `mudarEndereco()`, `receberTreinos()`): o localStorage é preso ao
 endereço, então o antigo manda uma cópia para o novo entre janelas (postMessage), sem servidor.

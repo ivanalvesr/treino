@@ -1854,11 +1854,12 @@ var PREFIX = "tw1:";
 var LS = (function(){
   var ok = true, mem = {};
   try{ localStorage.setItem(PREFIX+"__t","1"); localStorage.removeItem(PREFIX+"__t"); }catch(e){ ok = false; }
+  function avisa(k){ if(LS.aviso) LS.aviso(k); }      /* a sincronização escuta aqui */
   return {
     ok: ok,
     get:  function(k){ if(!ok) return (k in mem) ? mem[k] : null; try{ return localStorage.getItem(k); }catch(e){ return null; } },
-    set:  function(k,v){ if(!ok){ mem[k]=v; return; } try{ localStorage.setItem(k,v); }catch(e){} },
-    del:  function(k){ if(!ok){ delete mem[k]; return; } try{ localStorage.removeItem(k); }catch(e){} },
+    set:  function(k,v){ if(!ok){ mem[k]=v; return; } try{ localStorage.setItem(k,v); avisa(k); }catch(e){} },
+    del:  function(k){ if(!ok){ delete mem[k]; return; } try{ localStorage.removeItem(k); avisa(k); }catch(e){} },
     keys: function(){ if(!ok) return Object.keys(mem); var a=[]; try{ for(var i=0;i<localStorage.length;i++) a.push(localStorage.key(i)); }catch(e){} return a; }
   };
 })();
@@ -2390,7 +2391,7 @@ var SCHEMA = 2;   /* 1 = sessões sem perfil · 2 = sessões por perfil */
 
 function chavesDados(){
   return LS.keys().filter(function(k){
-    return k && k.indexOf(PREFIX)===0 && k !== PREFIX+"backup" && k !== PREFIX+"iacod" && k !== PREFIX+"contas" && k !== PREFIX+"conectado";      /* acesso não sai do aparelho */
+    return k && k.indexOf(PREFIX)===0 && k !== PREFIX+"backup" && k !== PREFIX+"iacod" && k !== PREFIX+"contas" && k !== PREFIX+"conectado" && k.indexOf(PREFIX+"sync:") !== 0;      /* acesso não sai do aparelho */
   });
 }
 function coletarDados(){
@@ -2416,6 +2417,7 @@ function fazerBackup(motivo){
 function restaurarBackup(){
   var b = lerBackup(); if(!b) return 0;
   var n = 0;
+  LS.keys().forEach(function(k){ if(k && k.indexOf(PREFIX+"sync:") === 0) LS.del(k); });      /* o que volta é unido com a conta, não gravado por cima */
   Object.keys(b.dados).forEach(function(k){ LS.set(k, b.dados[k]); n++; });
   return n;
 }
@@ -2487,7 +2489,7 @@ function cartaoCopia(){
   var desde = c.t || new Date(datas.sort()[0]+"T12:00:00").getTime();
   if(Date.now() - desde < 14*dia || Date.now() - (c.adia || 0) < 5*dia) return "";
   return linhaIni("Salvar uma cópia do histórico", c.t ? "Última em "+brDate(isoDate(new Date(c.t))) : "Você ainda não salvou",
-    "Os treinos ficam só neste aparelho: se ele se perder, tudo se perde. Guarde o arquivo fora dele, no Drive ou no e-mail. Ele leva os dados de todos os nomes, com a anamnese, os suplementos e as medidas.",
+    (contaEmDia() ? "Os seus treinos já estão na conta, mas a anamnese, os suplementos e as medidas não." : "Os treinos ficam só neste aparelho: se ele se perder, tudo se perde.")+" Guarde o arquivo fora dele, no Drive ou no e-mail. Ele leva os dados de todos os nomes, com a anamnese, os suplementos e as medidas.",
     '<button class="btn" data-copia="depois">Depois</button><button class="btn cheio" id="exportar">Salvar cópia</button>');
 }
 /* importar UNE com o que já existe: sessão nova entra, sessão repetida só
@@ -2521,7 +2523,7 @@ function unirDados(dados){
     var k = orig, c = partesChave(orig), n = c && nomeAqui(c.nome);
     if(n && n !== c.nome)k = c.tipo+encodeURIComponent(n)+c.resto;
     if(k.indexOf(PREFIX)!==0 || k === PREFIX+"backup") return;
-    if(k === PREFIX+"perfil" || k === PREFIX+"schema" || k === PREFIX+"auto" || k === PREFIX+"tema" || k === PREFIX+"copia" || k === PREFIX+"mudou" || k === PREFIX+"contas" || k === PREFIX+"conectado") return;
+    if(k === PREFIX+"perfil" || k === PREFIX+"schema" || k === PREFIX+"auto" || k === PREFIX+"tema" || k === PREFIX+"copia" || k === PREFIX+"mudou" || k === PREFIX+"contas" || k === PREFIX+"conectado" || k.indexOf(PREFIX+"sync:") === 0) return;
     if(k.indexOf(PREFIX+"nota:") === 0){                 /* anotações: une por exercício, fica a mais recente */
       var minhas = lerObj(k), outras; try{ outras = JSON.parse(dados[orig]) || {}; }catch(e){ return; }
       Object.keys(outras).forEach(function(x){ if(outras[x] && !((minhas[x]||{}).t >= outras[x].t)) minhas[x] = outras[x]; });
@@ -4037,24 +4039,27 @@ document.addEventListener("input", function(ev){
      tw1:conectado   id da conta conectada neste aparelho
    O acesso em si fica num cookie que o JavaScript não lê. Perfil ligado a uma conta só
    abre com ela conectada; perfil sem conta segue abrindo pelo nome. Sem internet, quem já
-   estava conectado continua entrando. A trava é da tela: os treinos seguem no localStorage. */
+   estava conectado continua entrando. A trava é da tela: os treinos seguem no localStorage, e a
+   sincronização (abaixo) leva uma cópia para a conta. */
 function contas(){ return lerObj(PREFIX+"contas"); }
 function travado(nome){ var c = CONTA_ON && contas()[nome]; return !!c && LS.get(PREFIX+"conectado") !== c.id; }
 function perfilDaConta(id){ var c = contas(); return perfis().filter(function(p){ return c[p] && c[p].id === id; })[0]; }
 function soltarConta(nome){
   var c = contas(); if(!c[nome]) return;
   if(LS.get(PREFIX+"conectado") === c[nome].id){ LS.del(PREFIX+"conectado"); if(CONTA_ON) pedirConta("sair", {}, function(){}); }
-  delete c[nome]; LS.set(PREFIX+"contas", JSON.stringify(c));
+  delete c[nome]; LS.set(PREFIX+"contas", JSON.stringify(c)); LS.del(syncKey(nome));
 }
 function pedirConta(rota, dados, fim){
-  fetch("/api/conta/"+rota, dados ? { method:"POST", headers:{ "content-type":"application/json" }, body:JSON.stringify(dados) } : { cache:"no-store" })
-    .then(function(x){ return x.json().then(function(j){ fim(x.status, j); }); })
-    .catch(function(){ fim(0, { erro:"Sem conexão com o servidor. Confira a internet e tente de novo." }); });
+  var corpo = dados && JSON.stringify(dados);
+  /* keepalive: o envio termina mesmo se a pessoa fechar o app (o navegador aceita até 64 KB) */
+  fetch("/api/conta/"+rota, dados ? { method:"POST", headers:{ "content-type":"application/json" }, body:corpo, keepalive:corpo.length < 20000 } : { cache:"no-store" })
+    .then(function(x){ return x.json().then(function(j){ return [x.status, j]; }); })
+    .then(function(r){ fim(r[0], r[1]); }, function(){ fim(0, { erro:"Sem conexão com o servidor. Confira a internet e tente de novo." }); });
 }
 /* ao abrir: se o acesso venceu ou foi desligado em outro aparelho, pede a senha na próxima vez. Não interrompe treino */
 function conferirConta(){
   if(!CONTA_ON || !LS.get(PREFIX+"conectado")) return;
-  pedirConta("eu", null, function(st){ if(st === 401) LS.del(PREFIX+"conectado"); });
+  pedirConta("eu", null, function(st){ if(st === 401) LS.del(PREFIX+"conectado"); else if(st === 200) sincronizar(true); });
 }
 /* no endereço oficial a IA só aparece quando o serviço dela responde */
 function ligarIA(){
@@ -4075,7 +4080,7 @@ function renderConta(modo, nome){
     entrar: ["Entrar", ligado ? esc(conta.nome)+' tem conta, com telefone final '+esc(ligado.fim)+'.' : "Use o telefone e a senha da sua conta.",
       tel + campoConta("senha", "Senha", 'type="password" autocomplete="current-password" maxlength="128"'), "Entrar",
       '<button type="button" class="elo" data-conta="recuperar">Esqueci a senha</button><button type="button" class="elo" data-conta="criar">Criar conta</button>'],
-    criar: ["Criar conta", "Você precisa de um convite, que vale para uma pessoa.",
+    criar: ["Criar conta", "Você precisa de um convite, que vale para uma pessoa. Os treinos ficam guardados na conta. Anamnese, suplementos e medidas não vão para a conta.",
       campoConta("convite", "Convite", 'type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXXX-XXXXX"')+
       campoConta("nome", "Seu nome", 'type="text" autocomplete="given-name" autocapitalize="words" maxlength="30"') + tel + nova, "Criar conta",
       '<button type="button" class="elo" data-conta="entrar">Já tenho conta</button>'],
@@ -4084,7 +4089,7 @@ function renderConta(modo, nome){
       '<button type="button" class="elo" data-conta="entrar">Voltar para entrar</button>'],
     senha: ["Trocar a senha", "Os outros aparelhos conectados vão precisar entrar de novo.",
       campoConta("atual", "Senha atual", 'type="password" autocomplete="current-password" maxlength="128"') + nova, "Trocar a senha", ""],
-    apagar: ["Apagar a conta", "Apaga a conta no servidor e desconecta todos os aparelhos. Os treinos deste aparelho continuam aqui.",
+    apagar: ["Apagar a conta", "Apaga a conta e os treinos guardados no servidor, e desconecta todos os aparelhos. A cópia de segurança do servidor some em até 8 dias. Os treinos deste aparelho continuam aqui.",
       campoConta("senha", "Digite a senha para confirmar", 'type="password" autocomplete="current-password" maxlength="128"'), "Apagar a conta", ""]
   }[modo], html;
   if(T) html = '<form class="note conta" id="fconta" novalidate><h1>'+T[0]+'</h1><p>'+T[1]+'</p>'+T[2]+'<div class="erro" role="alert"></div>'+
@@ -4094,26 +4099,230 @@ function renderConta(modo, nome){
       '<div class="codrec">'+esc(conta.rec)+'</div><button class="btn" data-conta="copiar">Copiar</button><button class="btn cheio" data-conta="guardei">Já guardei</button></div>';
   if(modo === "qual"){
     var c = contas(), livres = perfis().filter(function(p){ return !c[p]; });
-    html = '<div class="note conta"><h1>'+(livres.length ? "Qual destes é você?" : "Seu programa")+'</h1><p>'+(livres.length ? "O nome escolhido passa a abrir só com a sua conta, com os treinos que já tem." : "Escolha o treino para começar.")+'</p>'+
+    html = '<div class="note conta"><h1>'+(livres.length ? "Qual destes é você?" : "Seu programa")+'</h1><p>'+(livres.length ? "O nome escolhido passa a abrir só com a sua conta. "+(conta.dados.prog ? "Os treinos dele se juntam aos que já estão na conta." : "Os treinos dele vão para a conta.") : "Escolha o treino para começar.")+'</p>'+
       '<div class="opcoes">'+livres.map(function(p){ return '<button class="opcao" data-conta="sou" data-nome="'+esc(p)+'">'+esc(p)+'</button>'; }).join("")+'</div>'+
+      (conta.dados.prog ? '<div class="pcap">Nenhum deles?</div><button class="btn cheio" data-conta="trazer">Trazer só os treinos da conta</button></div>' :
       (livres.length ? '<div class="pcap">Nenhum deles? Comece um treino novo:</div>' : '')+
-      '<div class="opcoes">'+Object.keys(PROGRAMAS).map(function(k){ return '<button class="opcao" data-conta="novo" data-prog="'+esc(k)+'">'+esc(PROGRAMAS[k].nome)+'</button>'; }).join("")+'</div></div>';
+      '<div class="opcoes">'+Object.keys(PROGRAMAS).map(function(k){ return '<button class="opcao" data-conta="novo" data-prog="'+esc(k)+'">'+esc(PROGRAMAS[k].nome)+'</button>'; }).join("")+'</div></div>');
   }
+  if(modo === "trazendo") html = '<div class="note conta" role="status"><h1>Trazendo seus treinos</h1><p>Leva alguns segundos.</p></div>';
   viewEl.innerHTML = html;
   renderTabs(); renderProgress(); window.scrollTo(0,0);
 }
 /* conectou: abre o perfil da conta ou pergunta qual é */
 function entrouConta(){
   var d = conta.dados, p = perfilDaConta(d.id);
-  if(p) return entrar(p);
+  if(p){ entrar(p); return sincronizar(true); }
+  if(d.prog && !perfis().some(function(n){ return !contas()[n]; })) return trazerConta();
   renderConta("qual");
 }
-function ligarConta(nome, prog){
-  if(prog){ var base = nome, i = 2; while(perfis().some(function(p){ return p.toLowerCase() === nome.toLowerCase(); })) nome = base.slice(0,26)+" "+(i++); }
+/* aparelho novo: cria o nome aqui e baixa o que está na conta */
+function trazerConta(){
+  var nome = ligarNome(normNome(conta.dados.nome) || "Eu", true);
+  setPerfil(addPerfil(nome, conta.dados.prog));
+  renderConta("trazendo");
+  sinc.aoFim = function(ok){
+    if(state.view !== "CONTA") return;
+    if(!ok) alert("Não deu para trazer os treinos agora. O app tenta de novo sozinho quando a internet voltar.");
+    abrirHoje();
+  };
+  sincronizar(true);
+}
+function ligarNome(nome, novo){
+  if(novo){ var base = nome, i = 2; while(perfis().some(function(p){ return p.toLowerCase() === nome.toLowerCase(); })) nome = base.slice(0,26)+" "+(i++); }
+  fazerBackup("antes de ligar à conta");
   var c = contas(); c[nome] = { id:conta.dados.id, fim:conta.dados.fim };
   LS.set(PREFIX+"contas", JSON.stringify(c));
-  entrar(nome, prog);
+  return nome;
 }
+function ligarConta(nome, prog){
+  entrar(ligarNome(nome, !!prog), prog);
+  sincronizar(true);
+}
+
+/* ---------------------- sincronização dos treinos com a conta ----------------------
+   O aparelho segue sendo a base do app; a conta guarda uma cópia e leva aos outros aparelhos.
+     tw1:sync:<nome> = { id:conta, rev, t, n:treinos na conta, k:{ chave:{ r:revisão, h:marca } }, ap:{ chave:1 } }
+   "h" é a marca do valor que o servidor tem: valor local com outra marca ainda não subiu.
+   Falta de dado no aparelho NUNCA apaga na conta: só "ap", gravado quando a pessoa manda apagar.
+   Se outro aparelho mexeu no meio, o servidor recusa e devolve o dele; aqui os dois são unidos.
+   Anamnese, suplementos, medidas e IA não entram (o servidor também recusa). */
+var VAI_CONTA = /^(s:\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]{1,12}|prog|dias|exs|nota|desc|adap)$/;
+var sinc = { indo:false, denovo:false, erro:"", ult:0, tid:null, buscar:false, config:false, aoFim:null };
+function syncKey(nome){ return PREFIX+"sync:"+encodeURIComponent(nome); }
+function lerSync(nome, id){ var s = lerObj(syncKey(nome)); return s.id === id ? s : { id:id, rev:0, k:{}, ap:{} }; }
+function donoConta(){ var id = CONTA_ON && LS.ok && LS.get(PREFIX+"conectado"); return id && perfilDaConta(id); }
+function naConta(nome){ return !!nome && CONTA_ON && !!contas()[nome]; }
+function contaEmDia(){ var n = donoConta(); return !!n && n === state.perfil && Date.now() - (lerObj(syncKey(n)).t || 0) < 7*86400000; }
+function apagouDaConta(nome, chaves){
+  if(!naConta(nome)) return;
+  var s = lerSync(nome, contas()[nome].id);
+  chaves.forEach(function(k){ if(s.k[k]) s.ap[k] = 1; });
+  LS.set(syncKey(nome), JSON.stringify(s));
+  agendarSync(1000);
+}
+function chaveLocal(nome, k){ var i = k.indexOf(":"); return PREFIX+(i < 0 ? k : k.slice(0,i))+":"+encodeURIComponent(nome)+(i < 0 ? "" : k.slice(i)); }
+/* marca curta do conteúdo (cyrb53) */
+function marca(k, v){
+  if(k === "exs") v = JSON.stringify(JSON.parse(v).fixas);      /* a troca "só hoje" muda a data e não interessa à conta */
+  var a = 0xdeadbeef, b = 0x41c6ce57;
+  for(var i=0;i<v.length;i++){ var c = v.charCodeAt(i); a = Math.imul(a^c, 2654435761); b = Math.imul(b^c, 1597334677); }
+  a = Math.imul(a^(a>>>16), 2246822507) ^ Math.imul(b^(b>>>13), 3266489909);
+  b = Math.imul(b^(b>>>16), 2246822507) ^ Math.imul(a^(a>>>13), 3266489909);
+  return (4294967296*(2097151&b) + (a>>>0)).toString(36);
+}
+/* o valor como vai para a conta; null se não há ou se não serve (um dado estragado não pode travar os outros) */
+function valorConta(nome, k, conhecido){
+  var v = LS.get(chaveLocal(nome, k)), o;
+  if(v === null || v.length > 40000) return null;
+  if(k === "prog") return /^[\w-]{1,30}$/.test(v) ? v : null;
+  try{ o = JSON.parse(v); }catch(e){ return null; }
+  if(!o || typeof o !== "object" || Array.isArray(o)) return null;
+  if(k !== "exs") return v;
+  var f = {}; Object.keys(o.fixas || {}).sort().forEach(function(w){ if(Object.keys(o.fixas[w] || {}).length) f[w] = o.fixas[w]; });
+  return conhecido || Object.keys(f).length ? JSON.stringify({ t:o.t, fixas:f }) : null;
+}
+function gravarDaConta(nome, k, v){
+  var c = chaveLocal(nome, k);
+  if(k === "exs"){ var o = lerObj(c), n = JSON.parse(v); o.t = n.t; o.fixas = n.fixas || {}; v = JSON.stringify(o); }
+  LS.set(c, v);
+  return LS.get(c) === v;                /* memória cheia: sem conferir, o valor velho subiria por cima do novo */
+}
+/* o que falta subir. Mexe em s: tira marca de apagado que perdeu o sentido e pede de volta o que sumiu daqui */
+function pendentes(nome, s){
+  var tem = {}, lista = [];
+  LS.keys().forEach(function(c){
+    var p = c && partesChave(c); if(!p || p.nome !== nome) return;
+    var k = p.tipo.slice(PREFIX.length, -1)+p.resto, rec = s.k[k]; if(!VAI_CONTA.test(k)) return;
+    tem[k] = 1;
+    var v = valorConta(nome, k, !!rec);
+    if(v !== null && (!rec || rec.h !== marca(k, v))) lista.push({ k:k, v:v, r:rec ? rec.r : 0 });
+  });
+  Object.keys(s.ap).forEach(function(k){
+    if(tem[k] || !s.k[k] || s.k[k].x) delete s.ap[k]; else lista.push({ k:k, v:null, r:s.k[k].r });
+  });
+  Object.keys(s.k).forEach(function(k){ if(!tem[k] && !s.ap[k] && !s.k[k].x){ delete s.k[k]; s.rev = 0; } });
+  return lista;
+}
+/* mesmo treino mexido em dois aparelhos: série por série. Concluída ganha de só preenchida, que ganha
+   de vazia; no empate, vale a do treino salvo por último */
+function unirSessao(a, b){
+  var novo = (a.t||0) > (b.t||0) || ((a.t||0) === (b.t||0) && JSON.stringify(a) > JSON.stringify(b)) ? a : b, velho = novo === a ? b : a;
+  function peso(x){ return !x ? -1 : x.c ? 2 : x.l || x.r ? 1 : 0; }
+  var u = Object.assign({}, velho, novo, { e:{} }), ini = [a.i, b.i].filter(Boolean), fim = [a.f, b.f].filter(Boolean);
+  if(ini.length) u.i = Math.min.apply(null, ini);
+  if(fim.length) u.f = Math.max.apply(null, fim);
+  Object.keys(Object.assign({}, novo.e, velho.e)).forEach(function(ex){
+    var n = (novo.e||{})[ex] || [], v = (velho.e||{})[ex] || [];
+    u.e[ex] = (n.length > v.length ? n : v).map(function(_, i){ return peso(v[i]) > peso(n[i]) ? v[i] : n[i] || v[i] || null; });
+  });
+  return u;
+}
+function unirConta(k, daqui, dela){
+  if(k === "prog") return dela;
+  var a = JSON.parse(daqui), b = JSON.parse(dela), nova = (a.t||0) > (b.t||0);
+  if(k.indexOf("s:") === 0) return JSON.stringify(unirSessao(a, b));
+  if(k === "nota"){ Object.keys(a).forEach(function(x){ if(a[x] && (a[x].t||0) > ((b[x]||{}).t||0)) b[x] = a[x]; }); return JSON.stringify(b); }
+  if(k === "desc") return JSON.stringify({ t:Math.max(a.t||0, b.t||0), s:nova ? Object.assign({}, b.s, a.s) : Object.assign({}, a.s, b.s) });
+  return nova ? daqui : dela;
+}
+function agendarSync(ms, buscar){
+  sinc.buscar = sinc.buscar || !!buscar;
+  clearTimeout(sinc.tid);
+  sinc.tid = setTimeout(function(){ sincronizar(sinc.buscar); }, ms);
+}
+LS.aviso = function(k){ if(CONTA_ON && /^tw1:(s|prog|dias|exs|nota|desc|adap):/.test(k)) agendarSync(4000); };
+function sincronizar(buscar, voltas){
+  var nome = donoConta(), id = LS.get(PREFIX+"conectado");
+  if(!nome) return fimSync(false);
+  if(sinc.indo){ sinc.denovo = true; sinc.buscar = sinc.buscar || !!buscar; return; }
+  clearTimeout(sinc.tid); sinc.buscar = false;
+  var s = lerSync(nome, id), rev = s.rev, todos = pendentes(nome, s), lote = [], tam = 0;
+  if(!todos.length && !buscar && s.rev === rev) return fimSync(true);
+  todos.some(function(m){ tam += (m.v || "").length; if(lote.length && (tam > 250000 || lote.length >= 200)) return true; lote.push(m); return false; });
+  LS.set(syncKey(nome), JSON.stringify(s));
+  sinc.indo = true; pintarSync();
+  pedirConta("sincronizar", { conta:id, rev:s.rev, mudou:lote }, function receber(st, j){
+    if(saveTid) return setTimeout(function(){ receber(st, j); }, 300);      /* há campo sendo gravado */
+    sinc.indo = false;
+    if(LS.get(PREFIX+"conectado") !== id || perfilDaConta(id) !== nome) return fimSync(false);
+    if(st !== 200){
+      sinc.erro = st ? j.erro || "O servidor falhou." : "Sem internet.";
+      if(st === 401) LS.del(PREFIX+"conectado");
+      else if(st !== 400 && st !== 409 && st !== 413) agendarSync(60000, true);
+      return fimSync(false);
+    }
+    sinc.erro = ""; sinc.ult = Date.now();
+    var r = aplicarDaConta(nome, id, lote, j);
+    if(r.cheio) sinc.erro = "Sem espaço neste aparelho para trazer tudo.";
+    var falta = pendentes(nome, lerSync(nome, id)).filter(function(m){ return !r.adiados[m.k]; }).length;
+    if(r.adiou) agendarSync(5000, true);
+    if(!r.cheio && (voltas||0) < 60 && ((j.mais && !r.adiou) || falta || sinc.denovo)){ sinc.denovo = false; return sincronizar(true, (voltas||0)+1); }
+    fimSync(!r.cheio);
+  });
+}
+function aplicarDaConta(nome, id, lote, j){
+  var s = lerSync(nome, id), r = { adiados:{}, adiou:false, cheio:false }, mudou = false, sessao = false;
+  if(j.zerar){ s.k = {}; s.ap = {}; s.rev = 0; }
+  lote.forEach(function(m){
+    if(!Object.prototype.hasOwnProperty.call(j.aceitos, m.k)) return;
+    var rev = j.aceitos[m.k];
+    if(!rev) delete s.k[m.k]; else s.k[m.k] = m.v === null ? { r:rev, x:1 } : { r:rev, h:marca(m.k, m.v) };
+    if(m.v === null) delete s.ap[m.k];
+  });
+  j.itens.forEach(function(i){
+    var k = i.k, rec = s.k[k];
+    if(r.cheio || !VAI_CONTA.test(k) || (rec && rec.r >= i.r)) return;
+    var aberta = state.perfil === nome && state.sess && k === "s:"+state.sess.d+":"+state.sess.w;
+    if(aberta && ehTexto(document.activeElement)){ r.adiou = true; r.adiados[k] = 1; return; }      /* não troca a tela de quem está digitando */
+    var atual = valorConta(nome, k, !!rec), limpo = atual === null || !!(rec && rec.h === marca(k, atual));
+    if(i.v === null){                       /* apagado em outro aparelho: aqui só sai o que ninguém mexeu depois */
+      if(limpo && atual !== null){ LS.del(chaveLocal(nome, k)); mudou = true; sessao = sessao || aberta; }
+      s.k[k] = limpo ? { r:i.r, x:1 } : { r:i.r, h:"" };
+      return;
+    }
+    var novo = limpo ? i.v : unirConta(k, atual, i.v);
+    if(novo !== atual){
+      if(!gravarDaConta(nome, k, novo)){ r.cheio = true; return; }
+      mudou = true; sessao = sessao || aberta;
+      if(k.indexOf("s:") !== 0) sinc.config = true;
+    }
+    s.k[k] = { r:i.r, h:marca(k, i.v) }; delete s.ap[k];
+  });
+  if(!r.adiou && !r.cheio) s.rev = j.rev;
+  s.t = Date.now(); s.n = j.total;
+  LS.set(syncKey(nome), JSON.stringify(s));
+  if(mudou && state.perfil === nome){
+    if(!wkById(state.view) && sinc.config) aplicarConfig();
+    if(sessao && wkById(state.view)) renderWorkout(state.view);
+    else if(state.view === "INICIO") renderInicio();
+    else if(state.view === "HIST" && !ehTexto(document.activeElement) && state.histAba !== "medidas") renderHist();
+  }
+  return r;
+}
+/* programa, dias ou trocas vieram de outro aparelho. No meio do treino espera a pessoa sair da tela */
+function aplicarConfig(){
+  sinc.config = false; if(!state.perfil) return;
+  var p = progDe(state.perfil); state.programa = PROGRAMAS[p] ? p : PROGRAMA_PADRAO; montarSemana();
+}
+function fimSync(ok){
+  pintarSync();
+  if(sinc.aoFim){ var f = sinc.aoFim; sinc.aoFim = null; f(ok); }
+}
+function textoSync(){
+  var nome = donoConta(); if(!nome) return "";
+  var s = lerSync(nome, LS.get(PREFIX+"conectado")), falta = pendentes(nome, s).length, d = new Date(s.t || 0);
+  if(sinc.indo) return "Sincronizando…";
+  if(sinc.erro) return sinc.erro+(falta ? " O que falta enviar sobe sozinho depois." : "");
+  if(!s.t) return "Os treinos ainda não foram enviados.";
+  return plural(s.n || 0, "treino guardado", "treinos guardados")+" na conta. "+(falta ? "Há mudanças para enviar." : "Conferido "+(isoDate(d) === isoDate(new Date()) ? "hoje" : "em "+brDate(isoDate(d)))+" às "+pad(d.getHours())+":"+pad(d.getMinutes())+".");
+}
+function pintarSync(){ var el = document.getElementById("syncst"); if(el) el.textContent = textoSync(); }
+window.addEventListener("online", function(){ sincronizar(true); });
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden) return sincronizar(false);
+  if(Date.now() - sinc.ult > 60000) sincronizar(true);
+});
 document.addEventListener("submit", function(ev){
   if(ev.target.id !== "fconta") return;
   ev.preventDefault();
@@ -4150,6 +4359,8 @@ document.addEventListener("click", function(ev){
     return navigator.clipboard ? navigator.clipboard.writeText(conta.rec).then(function(){ fim(true); }, function(){ fim(false); }) : fim(false);
   }
   if(a === "guardei"){ conta.rec = ""; return entrouConta(); }
+  if(a === "trazer") return trazerConta();
+  if(a === "sync") return sincronizar(true);
   if(a === "sou") return ligarConta(t.getAttribute("data-nome"));
   if(a === "novo") return ligarConta(normNome(conta.dados.nome) || "Eu", t.getAttribute("data-prog"));
   if(a === "sair"){
@@ -4164,9 +4375,9 @@ document.addEventListener("click", function(ev){
 function blocoConta(){
   if(!CONTA_ON) return "";
   var id = LS.get(PREFIX+"conectado"), p = id && perfilDaConta(id);
-  if(p) return '<div class="note conta"><h1>Sua conta</h1><p>'+esc(p)+', telefone final '+esc(contas()[p].fim)+'. Por enquanto os treinos ficam só neste aparelho.</p>'+
-    '<div class="elos"><button class="elo" data-conta="senha">Trocar a senha</button><button class="elo" data-conta="sair">Sair</button><button class="elo" data-conta="apagar">Apagar a conta</button></div></div>';
-  return '<div class="note conta"><h1>Entre na sua conta</h1><p>Com telefone e senha, só você abre o seu treino neste app.</p>'+
+  if(p) return '<div class="note conta"><h1>Sua conta</h1><p>'+esc(p)+', telefone final '+esc(contas()[p].fim)+'.</p><p id="syncst" role="status">'+esc(textoSync())+'</p>'+
+    '<p><small>Anamnese, suplementos e medidas não vão para a conta.</small></p><div class="elos"><button class="elo" data-conta="sync">Sincronizar agora</button><button class="elo" data-conta="senha">Trocar a senha</button><button class="elo" data-conta="sair">Sair</button><button class="elo" data-conta="apagar">Apagar a conta</button></div></div>';
+  return '<div class="note conta"><h1>Entre na sua conta</h1><p>Com telefone e senha, só você abre o seu treino, e ele aparece em qualquer celular.</p>'+
     '<button class="btn cheio" data-conta="entrar" data-novo="1">Entrar</button><button class="btn" data-conta="criar">Criar conta</button></div>';
 }
 function renderPerfil(){
@@ -4265,6 +4476,7 @@ function renderVazio(){
 
 function go(id){
   if(virarDia()) state.ultimo = null;
+  if(sinc.config) aplicarConfig();
   if(id === "PERFIL" || !state.perfil) return renderPerfil();   /* sem perfil não há onde gravar */
   if(!WORKOUTS.length) return renderVazio();
   if(id === "HIST") return renderHist();
@@ -4356,7 +4568,7 @@ document.addEventListener("click", function(ev){
 
   if(t.hasAttribute("data-delperfil")){
     var nm = t.getAttribute("data-delperfil"); if(travado(nm)) return renderConta("entrar", nm);
-    if(confirm('Remover "'+nm+'" e TODO o histórico dessa pessoa?\nIsso não pode ser desfeito.')){
+    if(confirm('Remover "'+nm+'" e TODO o histórico dessa pessoa'+(naConta(nm) ? ' deste aparelho?\nO que já foi enviado continua na conta.' : '?\nIsso não pode ser desfeito.'))){
       delPerfil(nm); renderPerfil();
     }
     return;
@@ -4384,17 +4596,18 @@ document.addEventListener("click", function(ev){
 
   if(t.id === "reset"){
     if(confirm("Zerar todos os dados da sessão de hoje?\nO histórico de outros dias não é afetado.")){
-      clearTimeout(saveTid);                       /* gravação pendente não pode trazer a sessão de volta */
-      LS.del(sKey(state.date, state.view));
+      clearTimeout(saveTid); saveTid = null;       /* gravação pendente não pode trazer a sessão de volta */
+      LS.del(sKey(state.date, state.view)); apagouDaConta(state.perfil, ["s:"+state.date+":"+state.view]);
       renderWorkout(state.view);
     }
     return;
   }
 
   if(t.id === "wipe"){
-    if(confirm('Apagar TODO o histórico de "'+state.perfil+'"?\nOs outros nomes não são afetados. Isso não pode ser desfeito.')){
-      var pre = perfilKey();
-      LS.keys().forEach(function(k){ if(k && k.indexOf(pre)===0) LS.del(k); });
+    if(confirm('Apagar TODO o histórico de "'+state.perfil+'"?\n'+(naConta(state.perfil) ? 'Some também da conta e dos outros aparelhos. ' : 'Os outros nomes não são afetados. ')+'Isso não pode ser desfeito.')){
+      var pre = perfilKey(), foram = [];
+      LS.keys().forEach(function(k){ if(k && k.indexOf(pre)===0){ LS.del(k); foram.push("s:"+k.slice(pre.length)); } });
+      apagouDaConta(state.perfil, foram);
       renderHist();
     }
     return;
@@ -4490,12 +4703,12 @@ document.addEventListener("input", function(ev){
   pintarAquecimento(el.closest(".card"));
   clearTimeout(saveTid);
   var sess = state.sess;                        /* a tela pode mudar antes de gravar */
-  saveTid = setTimeout(function(){ saveSess(sess); }, 250);
+  saveTid = setTimeout(function(){ saveTid = null; saveSess(sess); }, 250);
 });
 document.addEventListener("change", function(ev){
   var el = ev.target;
   if(!el.hasAttribute || !el.hasAttribute("data-f") || !state.sess) return;
-  clearTimeout(saveTid);
+  clearTimeout(saveTid); saveTid = null;
   saveSess(state.sess);
   propagarParaBaixo(el.closest(".card"), el.getAttribute("data-f"), +el.getAttribute("data-i"));
   pintarFim();
@@ -4669,8 +4882,9 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   /* Quando um service worker novo assume o controle, a página recarrega uma
      única vez para já mostrar a versão publicada, em vez de esperar a próxima
      abertura do app. O trinco evita qualquer laço de recarga. */
-  var recarregou = false;
+  var recarregou = false, primeira = !navigator.serviceWorker.controller;      /* primeira visita: já é a versão nova, e recarregar apagaria o que se digita no login */
   navigator.serviceWorker.addEventListener("controllerchange", function(){
+    if(primeira){ primeira = false; return; }
     if(recarregou) return;
     recarregou = true;
     location.reload();
