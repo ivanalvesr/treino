@@ -187,6 +187,8 @@ A bioimpedância usa o mesmo registro (campos marcados em `MEDIDAS`) e aceita da
 do exame: em `MEDIDAS` e em `CAMPOS`, com o mesmo id. O arquivo vai inteiro, com o nome impresso nele, por isso
 há um aceite próprio (`exok` em `tw1:med:`). `conferir()` descarta número fora da faixa e gordura que não bate com o peso.
 Sem `OPENAI_API_KEY` no servidor, `/saude` responde `exame:false` e o cartão some. Conta no mesmo limite diário da análise.
+Um arquivo por mês do exame, a pedido do usuário (`mesOcupado()`): exames de outros meses entram à vontade, mês que já tem exame é
+recusado ao ler e ao salvar. Apagar o registro libera; digitar à mão continua livre. A trava é da tela.
 
 **Análise do mês** (`cartaoMes()`, `pedidoMes()`, `servidor/mes.js`): cruza os exames com a anamnese e os treinos do
 período (do exame anterior até este; com um exame só, 30 dias). As contas são do app e do servidor; a IA só explica e

@@ -4354,6 +4354,12 @@ function renderMedidas(aviso){
 }
 /* Importar exame: o arquivo vai ao servidor, a OpenAI lê os números e eles entram no
    formulário. Nada é gravado sem a pessoa conferir e tocar em Salvar. */
+/* um arquivo por mês do exame, não do envio: exames de outros meses entram à vontade. Devolve a recusa, ou nada.
+   Digitar à mão continua livre, e apagar o registro libera o mês de novo */
+function mesOcupado(dia){
+  var ja = examesDe(lerMed()).filter(function(d){ return d.slice(0,7) === dia.slice(0,7); }).pop();
+  return ja ? "Já há um exame de "+mesTxt(dia.slice(0,7)).toLowerCase()+", do dia "+brDate(ja, true)+". É um arquivo por mês. Para trocar, apague esse registro em Histórico e importe de novo." : "";
+}
 function cartaoExame(){
   if(!EXAME_ON) return "";
   function linha(corpo, abrir){ return dobra("exame", "exame", "Importar bioimpedância", "PDF ou foto do resultado", corpo, abrir, "", ' id="cexame" aria-live="polite"'); }
@@ -4363,7 +4369,8 @@ function cartaoExame(){
     'O servidor do Treino não guarda o arquivo. A OpenAI pode guardar os dados por um tempo, conforme as regras dela.</p>'+
     campoCodigo("excod")+
     '<div class="erro" role="alert"></div><div class="acoes"><button class="btn" data-exame="nao">Agora não</button><button class="btn cheio" data-exame="concordar">Concordo, escolher</button></div>', true);
-  return linha('<p>Você confere os números antes de salvar.</p>'+
+  var meses = examesDe(lerMed()).map(function(d){ return MESES[+d.slice(5,7)-1]+"/"+d.slice(2,4); }).filter(function(m, i, l){ return l.indexOf(m) === i; }).slice(-6);
+  return linha('<p>Um arquivo para cada mês, e pode ser de meses anteriores. Você confere os números antes de salvar.'+(meses.length ? '<br>Já guardados: '+meses.join(', ')+'.' : '')+'</p>'+
     '<div class="erro" role="alert">'+esc(state.exErro || "")+'</div><div class="acoes"><button class="btn cheio" data-exame="escolher">Escolher arquivo</button></div>', !!state.exErro);
 }
 function redesenharMedidas(){ if(state.view === "HIST" && state.histAba === "medidas"){ var y = window.scrollY, d = document.getElementById("meddia"), leu = state.exLido; if(d && diaMedOk(d.value)) mudarDiaMed(d); else renderMedidas(); if(!leu) window.scrollTo(0, y); } }
@@ -4405,6 +4412,7 @@ function lerArquivoExame(f){
     clearTimeout(relogio);
     state.exame = null;
     if(state.perfil !== dono) return;
+    if(lido && lido.data && diaMedOk(lido.data) && (erro = mesOcupado(lido.data))) lido = null;
     state.exErro = erro || ""; state.exLido = lido || null;
     redesenharMedidas();
   }
@@ -4424,7 +4432,7 @@ function lerArquivoExame(f){
 /* põe o que foi lido no formulário, na data do exame */
 function mostrarExame(){
   var l = state.exLido, temData = !!l.data && diaMedOk(l.data), faltou = [], tinha;
-  state.exLido = null; state.medEx = true; state.abre = Object.assign({}, state.abre, { reg:true, exame:false });
+  state.exLido = null; state.exImp = true; state.medEx = true; state.abre = Object.assign({}, state.abre, { reg:true, exame:false });
   if(temData) state.medD = l.data;
   tinha = diasMed(lerMed()).indexOf(state.medD || state.date) >= 0;
   renderMedidas();
@@ -4659,7 +4667,9 @@ function acaoMedidas(t){
     novo[c[0]] = Math.round(n*10)/10;
   });
   if(!erro && Object.keys(novo).length < 2 && diasMed(v).indexOf(dia) < 0) erro = "Preencha ao menos uma medida.";
+  if(!erro && state.exImp) erro = mesOcupado(dia);      /* a data pode ter sido escolhida à mão */
   if(erro){ document.getElementById("medaviso").textContent = erro; return; }
+  state.exImp = false;
   v.m[dia] = novo;
   LS.set(medKey(), JSON.stringify(v));
   var usou = pesoNosSup(v, dia);
@@ -5467,7 +5477,7 @@ function renderVazio(){
 }
 
 function go(id){
-  state.car = null; if(state.view !== "INICIO" || id !== "HIST") state.abre = {};
+  state.car = null; state.exImp = false; if(state.view !== "INICIO" || id !== "HIST") state.abre = {};
   if(virarDia()) state.ultimo = null;
   if(sinc.config) aplicarConfig();
   if(DENTRO[id] && !DENTRO[state.view]) state.volta = wkById(state.view) ? "TREINO" : state.view;
@@ -5548,7 +5558,7 @@ document.addEventListener("click", function(ev){
     state.calD = cd && cd !== era ? cd : null;
     return mudarCal('.cal [data-cald="'+(cd || era)+'"]');
   }
-  if(t.hasAttribute("data-hab")){ state.calM = state.calD = null; state.histAba = t.getAttribute("data-hab"); state.medD = null; state.medEx = false; state.abre = {}; return renderHist(); }
+  if(t.hasAttribute("data-hab")){ state.calM = state.calD = null; state.histAba = t.getAttribute("data-hab"); state.medD = null; state.medEx = state.exImp = false; state.abre = {}; return renderHist(); }
 
   if(t.id === "exportar") return exportarJSON();
   if(t.id === "importar"){
