@@ -26,10 +26,10 @@ const ouvir = (s) => new Promise((r) => s.listen(0, "127.0.0.1", () => r(`http:/
 const CODIGO = "codigo-de-teste-1", ORIGEM = "https://app.test";
 let url, srv;
 const usoArq = path.join(os.tmpdir(), `treino-uso-${process.pid}.json`);
-async function subir(limite = 50, zerar = true, exame = null) {
+async function subir(limite = 50, zerar = true, exame = null, contas = "") {
   srv?.close(); if (zerar) fs.rmSync(usoArq, { force: true });
   const cfg = lerConfig({ TREINO_CODIGOS: CODIGO, TREINO_ORIGENS: ORIGEM, TREINO_LIMITE_CODIGO: limite, TREINO_LIMITE_TOTAL: 99, TREINO_USO: usoArq });
-  cfg.exame = exame;
+  cfg.exame = exame; cfg.contas = contas;
   srv = criarServidor(cfg, new Anthropic({ apiKey: "teste", baseURL: apiUrl, maxRetries: 0 }));
   url = await ouvir(srv);
 }
@@ -148,5 +148,23 @@ test("mês: contas prontas para a IA, e nada de número inventado, dieta ou trei
   assert.equal("mudancas" in JSON.parse(recebido.corpo.messages[0].content), false);
   assert.equal((await pedir({ ...mes(), nome: "Fulano" })).status, 400);
   assert.equal((await pedir(mes({ exames: [] }))).status, 400);
+});
+test("conta aberta entra sem código, com limite próprio e só pela origem do app", async () => {
+  let visto;
+  const contas = http.createServer((q, s) => { visto = q.headers.cookie; const ok = visto === "__Host-treino=bom"; s.writeHead(ok ? 200 : 401); s.end(JSON.stringify(ok ? { conta: { id: "u1" } } : { erro: "x" })); });
+  const endereco = await ouvir(contas);
+  await subir(1, true, null, endereco);
+  const h = (cookie, extra) => ({ authorization: "", cookie, ...extra });
+  assert.equal((await chamar(pedido(), h("outro=1; __Host-treino=bom"))).status, 200);
+  assert.equal(visto, "__Host-treino=bom");
+  assert.equal((await chamar(pedido(), h("__Host-treino=bom"))).status, 429);
+  assert.equal((await chamar()).status, 200);                                        /* o código tem o limite dele */
+  assert.equal((await chamar(pedido(), h("__Host-treino=ruim"))).status, 401);
+  assert.equal((await chamar(pedido(), h(""))).status, 401);
+  const semOrigem = await fetch(url + "/analise", { method: "POST", headers: { cookie: "__Host-treino=bom" }, body: JSON.stringify(pedido()) });
+  assert.equal(semOrigem.status, 401);
+  contas.close(); contas.closeAllConnections();
+  assert.equal((await chamar(pedido(), h("__Host-treino=bom"))).status, 401);         /* contas fora do ar: não abre */
+  await subir();
 });
 test("não sobe com código curto", () => { assert.throws(() => lerConfig({ TREINO_CODIGOS: "1234" })); });

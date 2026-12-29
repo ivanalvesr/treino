@@ -25,8 +25,20 @@ export function lerConfig(env) {
     total: +(env.TREINO_LIMITE_TOTAL || 30),
     arquivoUso: env.TREINO_USO || "uso.json",
     /* sem a chave da OpenAI, só a leitura do exame fica desligada */
+    contas: env.TREINO_CONTAS || "",
     exame: env.OPENAI_API_KEY ? { chave: env.OPENAI_API_KEY, modelo: env.TREINO_MODELO_EXAME || "gpt-6-luna" } : null,
   };
+}
+
+/* quem está com a conta aberta entra sem código: o serviço de contas confere o cookie */
+async function contaAberta(cfg, req) {
+  const cookie = (req.headers.cookie || "").split(/;\s*/).find((c) => /^(__Host-)?treino=/.test(c));
+  if (!cfg.contas || !cookie || !cfg.origens.includes(req.headers.origin)) return null;
+  try {
+    const r = await fetch(cfg.contas + "/api/conta/eu", { headers: { cookie }, signal: AbortSignal.timeout(5000) });
+    const id = r.ok && (await r.json()).conta?.id;
+    return id ? "c:" + id : null;
+  } catch { console.error("Serviço de contas sem resposta."); return null; }
 }
 
 /* contagem do dia em arquivo: reiniciar o servidor não zera o limite de gasto */
@@ -91,8 +103,9 @@ export function criarServidor(cfg, cliente) {
       if (req.method !== "POST" || (req.url !== "/analise" && !ehExame && !ehMes)) throw new Recusa(404, "Não encontrado.");
       if (origem && !cfg.origens.includes(origem)) throw new Recusa(403, "Origem não permitida.");
       const dado = sha((req.headers.authorization || "").replace(/^Bearer /, ""));
-      const quem = cfg.codigos.findIndex((c) => timingSafeEqual(c, dado));
-      if (quem < 0) throw new Recusa(401, "Código de acesso inválido.");
+      const n = cfg.codigos.findIndex((c) => timingSafeEqual(c, dado));
+      const quem = n >= 0 ? n : await contaAberta(cfg, req);
+      if (quem === null) throw new Recusa(401, "Abra a sua conta ou digite um código de acesso válido.");
       const pedido = ehExame ? (await lerCorpo(req, LIMITE_EXAME))?.arquivo : await lerPedido(req, ehMes ? PedidoMes : Pedido);
       if (ehExame && !arquivoOk(pedido)) throw new Recusa(400, "Envie o exame em PDF ou foto.");
       if (!uso.cabe(quem, cfg)) throw new Recusa(429, "O limite de análises de hoje acabou. Tente amanhã.");

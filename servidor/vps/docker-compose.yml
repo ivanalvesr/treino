@@ -54,6 +54,7 @@ services:
       PORT: "8350"
       TREINO_ORIGENS: https://treino.vexlura.com.br
       TREINO_USO: /dados/uso.json
+      TREINO_CONTAS: http://contas:8360
     volumes:
       - ./codigo:/app:ro
       - ./dados/ia:/dados

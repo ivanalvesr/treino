@@ -3573,6 +3573,17 @@ function acaoAnam(acao){
    dos remédios. tw1:ia:<nome> = { ok, t, res, feito:{}, cargas:{A1:{exercício:{l,r,t}}} };
    o resultado comenta a saúde, então também fica fora da cópia automática. */
 function iaKey(nome){ return PREFIX+"ia:"+encodeURIComponent(nome === undefined ? state.perfil : nome); }
+/* quem está com a conta aberta não precisa de código: o servidor confere o cookie da conta */
+function temAcessoIA(){ return !!LS.get(PREFIX+"iacod") || (CONTA_ON && !!LS.get(PREFIX+"conectado")); }
+function cabIA(){ var h = { "content-type":"application/json" }, c = LS.get(PREFIX+"iacod"); if(c) h.authorization = "Bearer "+c; return h; }
+function acessoNegado(){ LS.del(PREFIX+"iacod"); conferirConta(); }
+function campoCodigo(id){ return temAcessoIA() ? "" : '<label class="campo">Código de acesso<span class="fld"><input type="text" id="'+id+'" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="80"></span><small>Só uma vez neste aparelho. Com a conta aberta, não precisa.</small></label>'; }
+/* guarda o código digitado; devolve o que falta corrigir */
+function guardarCodigo(id){
+  var c = document.getElementById(id); if(!c) return "";
+  if(!/^[\x21-\x7e]{12,}$/.test(c.value.trim())) return "Digite o código de acesso que você recebeu.";
+  LS.set(PREFIX+"iacod", c.value.trim()); return "";
+}
 function lerIA(){ var v; try{ v = JSON.parse(LS.get(iaKey())); }catch(e){} return v && typeof v === "object" ? v : {}; }
 function gravarIA(v){ LS.set(iaKey(), JSON.stringify(v)); }
 /* carga aceita da IA: vale até o próximo treino em que o exercício for feito */
@@ -3631,11 +3642,11 @@ function renderIA(erro){
   state.view = "IA"; state.sess = null;
   var v = lerIA(), html = topoDe("Personal com IA", v.res && brDate(isoDate(new Date(v.t)), true));
   if(state.iaOcupada) html += '<section class="ini" aria-live="polite"><h2>Analisando seu treino</h2><div class="rot">Pode levar cerca de um minuto. Você pode usar o app enquanto isso.</div></section>';
-  else if(!v.ok || !LS.get(PREFIX+"iacod")) html += '<section class="ini"><h2>Antes de começar</h2>'+
+  else if(!v.ok || !temAcessoIA()) html += '<section class="ini"><h2>Antes de começar</h2>'+
       '<div class="rot" style="line-height:1.5">Para analisar, o app envia suas respostas da anamnese, os suplementos que você toma, seu programa e as cargas dos últimos treinos ao servidor do Treino e à Anthropic, empresa que faz a IA. A Anthropic pode guardar esses dados por 30 dias ou mais.<br><br>'+
       '<b>Não vão:</b> seu nome e o nome dos seus remédios. O que você escreveu em lesão e observações vai como está.<br><br>'+
       'A IA pode errar e não substitui médico nem profissional de educação física. Nada muda no treino sem você aceitar.</div>'+
-      '<label class="campo">Código de acesso<span class="fld"><input type="text" id="iacod" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="80"></span></label>'+
+      campoCodigo("iacod")+
       '<div class="acoes"><button class="btn" data-go="'+voltaDe()+'">Agora não</button><button class="btn cheio" data-ia="concordar">Concordo, analisar</button></div></section>';
   else {
     if(v.res){
@@ -3672,10 +3683,10 @@ function analisarIA(){
     state.iaOcupada = false;
     if(state.view === "IA" && state.perfil === dono) renderIA(erro);
   }
-  fetch(IA_URL+"/analise", { method:"POST", signal:ctl.signal, headers:{ "content-type":"application/json", authorization:"Bearer "+LS.get(PREFIX+"iacod") }, body:JSON.stringify(pedidoIA()) })
+  fetch(IA_URL+"/analise", { method:"POST", signal:ctl.signal, headers:cabIA(), body:JSON.stringify(pedidoIA()) })
     .then(function(res){ return res.json().then(function(j){ return { status:res.status, j:j }; }); })
     .then(function(x){
-      if(x.status === 401) LS.del(PREFIX+"iacod");
+      if(x.status === 401) acessoNegado();
       if(x.status !== 200) return fim(x.j.erro || "Não deu certo. Tente de novo.");
       if(perfis().indexOf(dono) < 0) return fim();                    /* o perfil foi apagado enquanto isso */
       var v; try{ v = JSON.parse(LS.get(iaKey(dono))); }catch(e){}
@@ -3688,13 +3699,13 @@ function analisarIA(){
 function acaoIA(bt){
   var a = bt.getAttribute("data-ia"), v = lerIA();
   if(a === "concordar"){
-    var c = document.getElementById("iacod").value.trim();
-    if(!/^[\x21-\x7e]{12,}$/.test(c)){ viewEl.querySelector(".erro").textContent = "Digite o código de acesso que você recebeu."; return; }
-    LS.set(PREFIX+"iacod", c); v.ok = true; gravarIA(v);
+    var falta = guardarCodigo("iacod");
+    if(falta){ viewEl.querySelector(".erro").textContent = falta; return; }
+    v.ok = true; gravarIA(v);
     return analisarIA();
   }
   if(a === "analisar") return analisarIA();
-  if(a === "apagar"){ LS.del(iaKey()); return go("INICIO"); }
+  if(a === "apagar"){ gravarIA({ ok:true }); return go(voltaDe()); }      /* o aceite continua */
   var item = itensIA(v).filter(function(k){ return k.id === bt.getAttribute("data-id"); })[0], x = item && exDe(item.s);
   if(!x) return renderIA();
   if(a === "sim" && item.tipo === "troca") trocarExercicio(item.s.treino, x[6] || x[1], item.s.novo, true);
@@ -4176,7 +4187,7 @@ function cartaoExame(){
   if(state.exame === "pedir") return h+
     '<div class="rot" style="line-height:1.5">Para ler os números, o app envia o arquivo inteiro ao servidor do Treino e à OpenAI, empresa do ChatGPT. <b>Se o seu nome estiver no exame, ele vai junto.</b><br><br>'+
     'O servidor do Treino não guarda o arquivo. A OpenAI pode guardar os dados por um tempo, conforme as regras dela.</div>'+
-    (LS.get(PREFIX+"iacod") ? '' : '<label class="campo">Código de acesso<span class="fld"><input type="text" id="excod" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="80"></span></label>')+
+    campoCodigo("excod")+
     '<div class="erro" role="alert"></div><div class="acoes"><button class="btn" data-exame="nao">Agora não</button><button class="btn cheio" data-exame="concordar">Concordo, escolher</button></div></section>';
   return h+'<div class="rot">Escolha o PDF ou uma foto do resultado. Você confere antes de salvar.</div>'+
     '<div class="erro" role="alert">'+esc(state.exErro || "")+'</div><div class="acoes"><button class="btn cheio" data-exame="escolher">Escolher arquivo</button></div></section>';
@@ -4185,14 +4196,11 @@ function redesenharMedidas(){ if(state.view === "HIST" && state.histAba === "med
 function acaoExame(a){
   state.exErro = "";
   if(a === "concordar"){
-    var c = document.getElementById("excod"), v = lerMed();
-    if(c){
-      if(!/^[\x21-\x7e]{12,}$/.test(c.value.trim())){ viewEl.querySelector(".erro").textContent = "Digite o código de acesso que você recebeu."; return; }
-      LS.set(PREFIX+"iacod", c.value.trim());
-    }
+    var falta = guardarCodigo("excod"), v = lerMed();
+    if(falta){ viewEl.querySelector(".erro").textContent = falta; return; }
     v.exok = true; LS.set(medKey(), JSON.stringify(v));
   }
-  state.exame = a === "escolher" && !(lerMed().exok && LS.get(PREFIX+"iacod")) ? "pedir" : null;
+  state.exame = a === "escolher" && !(lerMed().exok && temAcessoIA()) ? "pedir" : null;
   redesenharMedidas();
   if(a !== "nao" && !state.exame){ var i = document.getElementById("arqexame"); i.value = ""; i.click(); }
 }
@@ -4230,9 +4238,9 @@ function lerArquivoExame(f){
   redesenharMedidas();
   arquivoExame(f, function(dado){
     relogio = setTimeout(function(){ ctl.abort(); }, 120000);
-    fetch(IA_URL+"/exame", { method:"POST", signal:ctl.signal, headers:{ "content-type":"application/json", authorization:"Bearer "+LS.get(PREFIX+"iacod") }, body:JSON.stringify({ arquivo:dado }) })
+    fetch(IA_URL+"/exame", { method:"POST", signal:ctl.signal, headers:cabIA(), body:JSON.stringify({ arquivo:dado }) })
       .then(function(x){ return x.json().then(function(j){
-        if(x.status === 401) LS.del(PREFIX+"iacod");
+        if(x.status === 401) acessoNegado();
         if(x.status !== 200) return fim(j.erro || "Não deu certo. Tente de novo.");
         fim("", j);
       }); })
@@ -4290,7 +4298,7 @@ function cartaoMes(){
   if(state.mes === "pedir") return h+
     '<div class="rot" style="line-height:1.5">Para analisar, o app envia ao servidor do Treino e à Anthropic, empresa que faz a IA: os números dos seus últimos exames, suas respostas da anamnese, a meta de proteína e um resumo dos treinos. A Anthropic pode guardar esses dados por 30 dias ou mais.<br><br>'+
     '<b>Não vão:</b> seu nome e o nome dos seus remédios. O que você escreveu em lesão e observações vai como está.<br><br>A IA pode errar e não substitui médico, nutricionista nem profissional de educação física.</div>'+
-    (LS.get(PREFIX+"iacod") ? '' : '<label class="campo">Código de acesso<span class="fld"><input type="text" id="mescod" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="80"></span></label>')+
+    campoCodigo("mescod")+
     erro+'<div class="acoes"><button class="btn" data-mes="nao">Agora não</button><button class="btn cheio" data-mes="concordar">Concordo, analisar</button></div></section>';
   if(!m || m.d !== ate) return h+'<div class="rot">Cruza o exame de '+brDate(ate)+' com seus treinos e a anamnese, e sugere até 3 focos.'+(ds.length < 2 ? ' Com um exame só, ela mostra o ponto de partida.' : '')+
     (r ? '' : ' <b>Responda a anamnese antes:</b> sem ela, a análise fica bem mais fraca.')+'</div>'+erro+
@@ -4312,22 +4320,19 @@ function acaoMes(a){
   var v = lerMed();
   state.mesErro = "";
   if(a === "concordar"){
-    var c = document.getElementById("mescod");
-    if(c){
-      if(!/^[\x21-\x7e]{12,}$/.test(c.value.trim())){ document.querySelector("#cmes .erro").textContent = "Digite o código de acesso que você recebeu."; return; }
-      LS.set(PREFIX+"iacod", c.value.trim());
-    }
+    var falta = guardarCodigo("mescod");
+    if(falta){ document.querySelector("#cmes .erro").textContent = falta; return; }
     v.mesok = true; LS.set(medKey(), JSON.stringify(v));
   }
   if(a === "apagar"){ delete v.mes; LS.set(medKey(), JSON.stringify(v)); }
   if(a === "nao" || a === "apagar"){ state.mes = null; return redesenharMedidas(); }
-  if(!v.mesok || !LS.get(PREFIX+"iacod")){ state.mes = "pedir"; return redesenharMedidas(); }
+  if(!v.mesok || !temAcessoIA()){ state.mes = "pedir"; return redesenharMedidas(); }
   var dono = state.perfil, p = pedidoMes(), d = p.exames[p.exames.length-1].d, ctl = new AbortController(), relogio = setTimeout(function(){ ctl.abort(); }, 150000);
   function fim(erro){ clearTimeout(relogio); state.mes = null; if(state.perfil === dono){ state.mesErro = erro || ""; redesenharMedidas(); } }
   state.mes = "lendo"; redesenharMedidas();
-  fetch(IA_URL+"/mes", { method:"POST", signal:ctl.signal, headers:{ "content-type":"application/json", authorization:"Bearer "+LS.get(PREFIX+"iacod") }, body:JSON.stringify(p) })
+  fetch(IA_URL+"/mes", { method:"POST", signal:ctl.signal, headers:cabIA(), body:JSON.stringify(p) })
     .then(function(x){ return x.json().then(function(j){
-      if(x.status === 401) LS.del(PREFIX+"iacod");
+      if(x.status === 401) acessoNegado();
       if(x.status !== 200) return fim(j.erro || "Não deu certo. Tente de novo.");
       if(perfis().indexOf(dono) < 0) return fim();                    /* o perfil foi apagado enquanto isso */
       var w = lerObj(medKey(dono)); w.mes = { d:d, t:Date.now(), res:j };

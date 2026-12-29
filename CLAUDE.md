@@ -193,6 +193,8 @@ pessoa e sem o nome dos remédios. No app, `IA_URL` vazio esconde a IA; em
 localhost usa a porta 8350. `cd servidor && npm test` usa uma API simulada. Rodar:
 copiar `.env.example` para `.env` e `npm start`. Na VPS é o serviço `ia` (perfil `ia` do compose), com a
 chave em `/opt/treino/ia.env`; no endereço oficial a IA só aparece se `/api/ia/saude` responder (`ligarIA()`).
+Quem está com a conta aberta usa a IA sem código: o serviço `ia` confere o cookie em `contas` (`contaAberta()`,
+`TREINO_CONTAS`), com o limite diário por conta. O código fica para quem não tem conta e é pedido uma vez por aparelho.
 `tw1:iacod` (código de acesso) nunca sai do aparelho; `tw1:ia:` fica fora da cópia
 automática.
 
