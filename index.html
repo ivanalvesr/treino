@@ -4327,6 +4327,18 @@ document.addEventListener("change", function(ev){ if(ev.target.id === "arqexame"
 var AREA_MES = { treino:"Treino", cardio:"Cardio", comida:"Alimentação", descanso:"Descanso", rotina:"Rotina" };
 function idsExame(){ return MEDIDAS.filter(function(c){ return c[5]; }).map(function(c){ return c[0]; }); }
 function examesDe(v){ var ids = idsExame(); return diasMed(v).filter(function(d){ return ids.some(function(id){ return v.m[d][id]; }); }); }
+/* cintura do período: a última e a primeira, se há ao menos 14 dias entre elas (menos que isso é variação da fita) */
+function cinturaIA(v, de){
+  var ds = diasMed(v, "cintura").filter(function(d){ return d >= somarDias(de, -14); }), z = ds[ds.length-1], n = z ? diasEntre(ds[0], z) : 0;
+  return z ? { agora:v.m[z].cintura, antes:n >= 14 ? v.m[ds[0]].cintura : null, dias:Math.min(400, n) } : null;
+}
+/* a etapa em andamento com a conclusão pronta: a IA explica, não conclui */
+function metaIA(v){
+  if(!v.meta) return null;
+  var o = situacaoMeta(v), m = v.meta, rr = o.ritmo;
+  return { de:m.de, para:m.para, agora:o.kg, falta:o.falta, semanas:Math.max(0, Math.min(200, Math.floor(diasEntre(m.ini, state.date)/7))), ritmo:rr === null ? null : Math.max(-20, Math.min(20, Math.round(rr*100)/100)),
+    situacao:o.concluida ? "concluida" : rr === null ? "comecando" : -rr > o.kg*0.01 ? "rapido" : o.troca ? "troca" : rr > 0.1 ? "subindo" : rr > -0.1 ? "parado" : -rr < ritmoMeta(m.de)*0.6 ? "lento" : "ok" };
+}
 function pedidoMes(){
   var v = lerMed(), r = respostas() || {}, ids = ["peso"].concat(idsExame()), ds = examesDe(v).slice(-6), ate = ds[ds.length-1];
   /* do exame anterior até este; com um exame só (ou dois muito próximos), os últimos 30 dias */
@@ -4338,7 +4350,8 @@ function pedidoMes(){
     if(!ex[n]) ex[n] = { a:b, z:b, n:1 }; else if(ex[n].a.c === b.c){ ex[n].z = b; ex[n].n++; }
   }); });
   var o = calcSup(lerSup()), ant = v.mes && v.mes.d < ate ? v.mes.res.focos : [];
-  return { semLiberacao:avisosDe(r).some(function(a){ return a.nivel === "alto"; }), anamnese:anamneseIA(r),
+  var alto = avisosDe(r).some(function(a){ return a.nivel === "alto"; });
+  return { semLiberacao:alto, anamnese:anamneseIA(r), cintura:cinturaIA(v, de), meta:alto || marcou(r,"idade","m18") || marcou(r,"cond","gest") ? null : metaIA(v),
     exames:ds.map(function(d){ var x = {}; ids.forEach(function(id){ if(v.m[d][id]) x[id] = v.m[d][id]; }); return { d:d, v:x }; }),
     treinos:{ dias:Math.min(400, diasEntre(de, ate)), previstosSemana:diasDeTreino().length, sessoes:Math.min(400, ss.length), series:series,
       exercicios:Object.keys(ex).filter(function(n){ return ex[n].n > 1; }).slice(0,60).map(function(n){
@@ -4353,15 +4366,16 @@ function cartaoMes(){
   var h = '<section class="ini" id="cmes" aria-live="polite">'+titulo("ia", "Análise do mês"), erro = '<div class="erro" role="alert">'+esc(state.mesErro || "")+'</div>';
   if(state.mes === "lendo") return h+'<div class="rot">Cruzando o exame com os treinos e a anamnese. Pode levar cerca de um minuto.</div></section>';
   if(state.mes === "pedir") return h+
-    '<div class="rot" style="line-height:1.5">Para analisar, o app envia ao servidor do Treino e à Anthropic, empresa que faz a IA: os números dos seus últimos exames, suas respostas da anamnese, a meta de proteína e um resumo dos treinos. A Anthropic pode guardar esses dados por 30 dias ou mais.<br><br>'+
+    '<div class="rot" style="line-height:1.5">Para analisar, o app envia ao servidor do Treino e à Anthropic, empresa que faz a IA: os números dos seus últimos exames, suas respostas da anamnese, a sua meta de peso, a medida da cintura, a meta de proteína e um resumo dos treinos. A Anthropic pode guardar esses dados por 30 dias ou mais.<br><br>'+
     '<b>Não vão:</b> seu nome e o nome dos seus remédios. O que você escreveu em lesão e observações vai como está.<br><br>A IA pode errar e não substitui médico, nutricionista nem profissional de educação física.</div>'+
     campoCodigo("mescod")+
     erro+'<div class="acoes"><button class="btn" data-mes="nao">Agora não</button><button class="btn cheio" data-mes="concordar">Concordo, analisar</button></div></section>';
-  if(!m || m.d !== ate) return h+'<div class="rot">Cruza o exame de '+brDate(ate)+' com seus treinos e a anamnese, e sugere até 3 focos.'+(ds.length < 2 ? ' Com um exame só, ela mostra o ponto de partida.' : '')+
+  if(!m || m.d !== ate) return h+'<div class="rot">Cruza o exame de '+brDate(ate)+' com seus treinos, a anamnese, a cintura'+(v.meta ? ' e a sua meta' : '')+', e sugere até 3 focos.'+(ds.length < 2 ? ' Com um exame só, ela mostra o ponto de partida.' : '')+
     (r ? '' : ' <b>Responda a anamnese antes:</b> sem ela, a análise fica bem mais fraca.')+'</div>'+erro+
     '<div class="acoes">'+(r ? '' : '<button class="btn" data-go="ANAM">Responder</button>')+'<button class="btn cheio" data-mes="analisar">Analisar</button></div></section>';
   return h+'<div class="rot">Exame de '+brDate(ate, true)+'</div><p class="mestxt">'+esc(m.res.resumo)+'</p>'+
     (m.res.ligacoes.length ? '<div class="rot">O que pode explicar</div><ul class="mesli">'+m.res.ligacoes.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("")+'</ul>' : '')+
+    (m.res.meta ? '<div class="rot">Sua meta</div><p class="mestxt">'+esc(m.res.meta)+'</p>' : '')+
     (m.res.focos.length ? '<div class="rot">Focos até o próximo exame</div>'+m.res.focos.map(function(f, i){ return '<div class="subir"><b>'+(i+1)+'. '+esc(f.titulo)+'</b>'+esc(f.texto)+'</div>'; }).join("") : '')+
     htmlAvisos(avisosMes(v.m[ate], r))+erro+
     '<div class="acoes"><button class="btn" data-mes="apagar">Apagar</button><button class="btn" data-mes="analisar">Analisar de novo</button></div>'+
@@ -4379,11 +4393,12 @@ function acaoMes(a){
   if(a === "concordar"){
     var falta = guardarCodigo("mescod");
     if(falta){ document.querySelector("#cmes .erro").textContent = falta; return; }
-    v.mesok = true; LS.set(medKey(), JSON.stringify(v));
+    v.mesok = 2; LS.set(medKey(), JSON.stringify(v));
   }
   if(a === "apagar"){ delete v.mes; LS.set(medKey(), JSON.stringify(v)); }
   if(a === "nao" || a === "apagar"){ state.mes = null; return redesenharMedidas(); }
-  if(!v.mesok || !temAcessoIA()){ state.mes = "pedir"; return redesenharMedidas(); }
+  if(v.mesok !== 2 || !temAcessoIA())      /* 2: aceite que já inclui meta e cintura */
+   { state.mes = "pedir"; return redesenharMedidas(); }
   var dono = state.perfil, p = pedidoMes(), d = p.exames[p.exames.length-1].d, ctl = new AbortController(), relogio = setTimeout(function(){ ctl.abort(); }, 150000);
   function fim(erro){ clearTimeout(relogio); state.mes = null; if(state.perfil === dono){ state.mesErro = erro || ""; redesenharMedidas(); } }
   state.mes = "lendo"; redesenharMedidas();
@@ -4444,7 +4459,8 @@ function situacaoMeta(v){
     return base && fim > m.ini ? Math.round((v.m[fim][id] - v.m[base][id])*10)/10 : 0;
   }
   var gor = exame("gordurakg"), mus = exame("musculo");
-  if(rr !== null && rr > -0.1 && gor < -1 && mus > -1) o.txt = "O peso quase não mudou, mas nos exames a gordura caiu "+fmtKg(-gor)+" kg e o músculo se manteve. Está funcionando: olhe a gordura, não só a balança.";
+  o.troca = rr !== null && rr > -0.1 && gor < -1 && mus > -1;
+  if(o.troca) o.txt = "O peso quase não mudou, mas nos exames a gordura caiu "+fmtKg(-gor)+" kg e o músculo se manteve. Está funcionando: olhe a gordura, não só a balança.";
   if(avisosDe(respostas() || {}).some(function(a){ return a.nivel === "alto"; })) o.avisos.push({ nivel:"alto", tit:"Fale com o médico sobre a meta", txt:"Sua anamnese pede uma avaliação médica. Combine com o médico se vale seguir perdendo peso agora." });
   if(mus <= -1)
     o.avisos.push({ nivel:"medio", tit:"Cuidado com o músculo", txt:"Nos exames, a massa muscular caiu "+fmtKg(-mus)+" kg desde o início da etapa. Mantenha as cargas do treino, a proteína e vá mais devagar." });

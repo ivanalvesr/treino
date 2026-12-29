@@ -178,7 +178,10 @@ Sem `OPENAI_API_KEY` no servidor, `/saude` responde `exame:false` e o cartão so
 período (do exame anterior até este; com um exame só, 30 dias). As contas são do app e do servidor; a IA só explica e
 propõe até 3 focos. `RUIDO` diz qual diferença cabe na variação do aparelho. `filtrarMes()` corta frase com número que
 não veio do app, dose, caloria e doença, e tira treino e cardio de quem está sem liberação. O aviso da gordura visceral
-(nível 10 ou mais) é do app, não da IA. Aceite próprio (`mesok`); só a última análise fica guardada, em `tw1:med:`.
+(nível 10 ou mais) é do app, não da IA. Aceite próprio (`mesok`, hoje 2: dado novo no envio pede aceite de novo, subindo o
+número); só a última análise fica guardada, em `tw1:med:`. A meta vai com a conclusão pronta (`metaIA()`, `SITUACAO`) e a cintura
+com a diferença (`cinturaIA()`, mínimo de 14 dias entre medidas): a IA explica, não conclui, não propõe outra meta e não prevê
+prazo (`PRAZO`). Sem liberação médica, menor de 18 ou gestante, a meta não vai.
 
 **Meta por etapas** (`cartaoMeta()`, `etapaPara()`, `situacaoMeta()`): conta do app, sem IA. Uma etapa por vez, de 5% do
 peso, a 0,5 kg por semana; não mostra o total a perder, que desanima. A previsão usa as pesagens das últimas 6 semanas e só

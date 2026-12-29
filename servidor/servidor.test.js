@@ -134,7 +134,7 @@ test("mês: contas prontas para a IA, e nada de número inventado, dieta ou trei
     treinos: { dias: 28, previstosSemana: 4, sessoes: 9, series: 180, exercicios: [{ nome: "Leg press", grupo: "Pernas", de: 8 }] }, ...extra });
   const pedir = (corpo) => fetch(url + "/mes", { method: "POST", headers: { origin: ORIGEM, authorization: "Bearer " + CODIGO }, body: JSON.stringify(corpo) });
   const foco = (area, texto) => ({ area, titulo: "Foco", texto });
-  resposta = { resumo: "Sua gordura subiu 2,6 kg. Você vai perder 12 kg até março.", ligacoes: ["Você fez 9 de 16 treinos, e pode ser por isso.", "Isso é sinal de diabetes."],
+  resposta = { meta: "", resumo: "Sua gordura subiu 2,6 kg. Você vai perder 12 kg até março.", ligacoes: ["Você fez 9 de 16 treinos, e pode ser por isso.", "Isso é sinal de diabetes.", "A proteína está em 95 g. Chegar mais perto dela ajuda."],
     focos: [foco("comida", "Coma 1800 kcal por dia."), foco("comida", "Tome 30 g de whey."), foco("cardio", "Caminhe 20 a 40 minutos, 3 vezes por semana."), foco("descanso", "Durma mais cedo.")] };
   const j = await (await pedir(mes())).json();
   assert.equal(j.resumo, "Sua gordura subiu 2,6 kg.");
@@ -148,6 +148,24 @@ test("mês: contas prontas para a IA, e nada de número inventado, dieta ou trei
   assert.equal("mudancas" in JSON.parse(recebido.corpo.messages[0].content), false);
   assert.equal((await pedir({ ...mes(), nome: "Fulano" })).status, 400);
   assert.equal((await pedir(mes({ exames: [] }))).status, 400);
+});
+test("mês: meta e cintura vão com a conclusão pronta, e a meta some sem liberação", async () => {
+  await subir(20);
+  const base = { semLiberacao: false, anamnese: [], proteina: null, focosAnteriores: [], exames: [{ d: "2026-12-28", v: { peso: 113.1 } }],
+    treinos: { dias: 30, previstosSemana: 4, sessoes: 9, series: 180, exercicios: [] },
+    cintura: { agora: 108.5, antes: 111, dias: 30 }, meta: { de: 116.3, para: 110.5, agora: 113.1, falta: 2.6, semanas: 6, ritmo: -0.53, situacao: "ok" } };
+  const pedir = (extra) => fetch(url + "/mes", { method: "POST", headers: { origin: ORIGEM, authorization: "Bearer " + CODIGO }, body: JSON.stringify({ ...base, ...extra }) });
+  resposta = { resumo: "Sua cintura diminuiu 2,5 cm.", ligacoes: [], focos: [], meta: "Faltam 2,6 kg para esta etapa. Você chega lá em 9 semanas. Seu peso ideal é 86 kg." };
+  const j = await (await pedir()).json(), dado = () => JSON.parse(recebido.corpo.messages[0].content);
+  assert.equal(j.resumo, "Sua cintura diminuiu 2,5 cm."); assert.equal(j.meta, "Faltam 2,6 kg para esta etapa.");
+  assert.deepEqual(dado().cintura, { agoraCm: 108.5, antesCm: 111, diferencaCm: -2.5, diasEntreAsMedidas: 30, pequena: false });
+  assert.equal(dado().meta.situacao, "perdendo peso no ritmo planejado"); assert.equal(dado().meta.variacaoKgPorSemana, -0.5);
+  assert.equal((await (await pedir({ semLiberacao: true })).json()).meta, ""); assert.equal("meta" in dado(), false);
+  assert.equal((await pedir({ meta: null, cintura: null })).status, 502);                /* número que o app não mandou */
+  resposta = { ...resposta, resumo: "Este é o seu ponto de partida." };
+  assert.equal((await (await pedir({ meta: null, cintura: { agora: 110, antes: null, dias: 0 } })).json()).meta, ""); assert.deepEqual(dado().cintura, { agoraCm: 110 });
+  assert.equal((await pedir({ meta: undefined, cintura: undefined })).status, 200);          /* app ainda na versão anterior */
+  assert.equal((await pedir({ meta: { ...base.meta, situacao: "x" } })).status, 400);
 });
 test("conta aberta entra sem código, com limite próprio e só pela origem do app", async () => {
   let visto;
