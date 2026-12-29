@@ -147,7 +147,7 @@ main{padding:12px 10px 0}
 .medt thead th{border-top:0;font-size:14px;color:var(--fg2)}
 #meddia{padding-right:12px;text-align:left}
 .medaviso{margin:10px 0 0;font-size:15px;color:var(--fg)}
-.medaviso:empty{display:none}
+.medaviso:empty,.ini .erro:empty{display:none}
 .medl{display:flex;align-items:center;gap:8px;min-height:56px;margin:0 2px;padding:6px 0 6px 10px;border-top:1px solid var(--line);font-size:15px;line-height:1.4;color:var(--fg2)}
 .medl span{flex:1;min-width:0}
 .medl b{display:block;color:var(--fg)}
@@ -1204,6 +1204,7 @@ button.num{cursor:pointer}
   <button data-go="HIST"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 15l4-5 3 3 5-7"/></svg><span>Evolução</span></button>
 </nav>
 
+<input type="file" id="arqexame" accept="application/pdf,image/*" hidden>
 <script>
 /* ==========================================================================
    BLOCO DE DADOS DO TREINO — EDITE SOMENTE DAQUI ATÉ O FIM DESTE BLOCO
@@ -3817,13 +3818,16 @@ function renderProgresso(){
   window.scrollTo(0,0);
 }
 /* ---------------------- peso, medidas e bioimpedância ----------------------
-   tw1:med:<nome> = { m:{ "AAAA-MM-DD":{ t, peso, cintura, braco, gordura, musculo, visceral, tmb } } },
+   tw1:med:<nome> = { m:{ "AAAA-MM-DD":{ t, peso, cintura, braco, gordura, musculo... } } },
+   os ids são os de MEDIDAS e, nos do exame, também os de CAMPOS em servidor/exame.js;
    números; um registro por dia. Dia apagado fica só com t, para um arquivo antigo não trazê-lo
    de volta. Dado de saúde.
    Campo: [id, nome, unidade, mín, máx, vem do exame?, nome curto na tabela] */
 var MEDIDAS = [["peso","Peso","kg",25,300,false,"Peso"],["cintura","Cintura","cm",40,200],["braco","Braço","cm",15,70],
-  ["gordura","Gordura corporal","%",2,75,true,"Gord. %"],["musculo","Massa muscular","kg",5,100,true,"Músc."],
-  ["visceral","Gordura visceral","nível",1,60,true,"Visc."],["tmb","Metabolismo basal","kcal",500,5000,true]];
+  ["gordura","Gordura corporal","%",2,75,true,"Gord. %"],["gordurakg","Massa de gordura","kg",1,200,true],["musculo","Massa muscular","kg",5,100,true,"Músc."],
+  ["agua","Água corporal","L",10,120,true],["proteina","Proteína","kg",2,40,true],["minerais","Minerais","kg",0.5,15,true],
+  ["visceral","Gordura visceral","nível",1,60,true,"Visc."],["tmb","Metabolismo basal","kcal",500,5000,true],
+  ["pontos","Pontuação do exame","pontos",1,150,true]];
 var MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 function medKey(nome){ return PREFIX+"med:"+encodeURIComponent(nome === undefined ? state.perfil : nome); }
 function lerMed(){ var v = lerObj(medKey()); v.m = v.m || {}; return v; }
@@ -3858,7 +3862,7 @@ function renderMedidas(aviso){
   }
   var exame = MEDIDAS.filter(function(c){ return c[5]; }), fita = MEDIDAS.filter(function(c){ return !c[5]; }), ge = exame.map(graf).join("");
   var html = '<div class="sechead"><h1>Evolução</h1><div class="sub">'+plural(dias.length,"registro","registros")+'</div></div>'+abaHist()+
-    '<section class="ini"><h2>Novo registro</h2><div class="rot">Preencha só o que você tem.</div>'+
+    cartaoExame()+'<section class="ini"><h2>Novo registro</h2><div class="rot">Preencha só o que você tem.</div>'+
     '<label class="campo">Data<span class="fld"><input type="date" id="meddia" value="'+dia+'" max="'+state.date+'"></span></label>'+
     '<div class="med3">'+fita.map(campo).join("")+'</div>'+
     '<details class="medex"'+(state.medEx || exame.some(function(c){ return reg[c[0]]; }) ? " open" : "")+'><summary>Bioimpedância</summary>'+
@@ -3871,10 +3875,101 @@ function renderMedidas(aviso){
       '<button data-medac="apagar" data-d="'+d+'" aria-label="Apagar registro de '+brDate(d, true)+'">&times;</button></div>'; }).join("");
   html += '<div class="pgnota">Peso e fita: uma vez por semana basta, de manhã, antes de comer, fita na altura do umbigo e braço relaxado.</div>'+
     '<div class="pgnota">Bioimpedância é uma estimativa e muda com água, comida e treino. Compare exames do mesmo aparelho, feitos nas mesmas condições, e olhe a tendência de alguns meses.</div>'+
-    '<div class="pgnota">Fica só neste aparelho e no arquivo que você salvar em Sessões.</div>';
+    '<div class="pgnota">Os registros ficam só neste aparelho e no arquivo que você salvar em Sessões.</div>';
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();
+  if(state.exLido) mostrarExame();
 }
+/* Importar exame: o arquivo vai ao servidor, a OpenAI lê os números e eles entram no
+   formulário. Nada é gravado sem a pessoa conferir e tocar em Salvar. */
+function cartaoExame(){
+  if(!EXAME_ON) return "";
+  var h = '<section class="ini" aria-live="polite"><h2>Importar bioimpedância</h2>';
+  if(state.exame === "lendo") return h+'<div class="rot">Lendo o exame. Costuma levar menos de um minuto.</div></section>';
+  if(state.exame === "pedir") return h+
+    '<div class="rot" style="line-height:1.5">Para ler os números, o app envia o arquivo inteiro ao servidor do Treino e à OpenAI, empresa do ChatGPT. <b>Se o seu nome estiver no exame, ele vai junto.</b><br><br>'+
+    'O servidor do Treino não guarda o arquivo. A OpenAI pode guardar os dados por um tempo, conforme as regras dela.</div>'+
+    (LS.get(PREFIX+"iacod") ? '' : '<label class="campo">Código de acesso<span class="fld"><input type="text" id="excod" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="80"></span></label>')+
+    '<div class="erro" role="alert"></div><div class="acoes"><button class="btn" data-exame="nao">Agora não</button><button class="btn cheio" data-exame="concordar">Concordo, escolher</button></div></section>';
+  return h+'<div class="rot">Escolha o PDF ou uma foto do resultado. Você confere antes de salvar.</div>'+
+    '<div class="erro" role="alert">'+esc(state.exErro || "")+'</div><div class="acoes"><button class="btn cheio" data-exame="escolher">Escolher arquivo</button></div></section>';
+}
+function redesenharMedidas(){ if(state.view === "HIST" && state.histAba === "medidas"){ var y = window.scrollY, d = document.getElementById("meddia"), leu = state.exLido; if(d && diaMedOk(d.value)) mudarDiaMed(d); else renderMedidas(); if(!leu) window.scrollTo(0, y); } }
+function acaoExame(a){
+  state.exErro = "";
+  if(a === "concordar"){
+    var c = document.getElementById("excod"), v = lerMed();
+    if(c){
+      if(!/^[\x21-\x7e]{12,}$/.test(c.value.trim())){ viewEl.querySelector(".erro").textContent = "Digite o código de acesso que você recebeu."; return; }
+      LS.set(PREFIX+"iacod", c.value.trim());
+    }
+    v.exok = true; LS.set(medKey(), JSON.stringify(v));
+  }
+  state.exame = a === "escolher" && !(lerMed().exok && LS.get(PREFIX+"iacod")) ? "pedir" : null;
+  redesenharMedidas();
+  if(a !== "nao" && !state.exame){ var i = document.getElementById("arqexame"); i.value = ""; i.click(); }
+}
+/* foto do celular é grande demais: reduz, sem perder a leitura dos números */
+function arquivoExame(f, pronto, falha){
+  var url;
+  if(f.type === "application/pdf" || /\.pdf$/i.test(f.name)){
+    if(f.size > 8e6) return falha("O PDF passa de 8 MB. Tente uma foto do resultado.");
+    var l = new FileReader();
+    l.onload = function(){ pronto("data:application/pdf;base64,"+String(l.result).split(",")[1]); };
+    l.onerror = function(){ falha("Não consegui abrir este arquivo."); };
+    return l.readAsDataURL(f);
+  }
+  var img = new Image(); url = URL.createObjectURL(f);
+  img.onload = function(){
+    var k = Math.min(1, 2400/Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth*k); c.height = Math.round(img.naturalHeight*k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    pronto(c.toDataURL("image/jpeg", 0.88));
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); falha("Não consegui abrir este arquivo. Use PDF, JPG ou PNG."); };
+  img.src = url;
+}
+function lerArquivoExame(f){
+  var dono = state.perfil, ctl = new AbortController(), relogio;
+  function fim(erro, lido){
+    clearTimeout(relogio);
+    state.exame = null;
+    if(state.perfil !== dono) return;
+    state.exErro = erro || ""; state.exLido = lido || null;
+    redesenharMedidas();
+  }
+  state.exame = "lendo"; state.exErro = ""; state.exLido = null;
+  redesenharMedidas();
+  arquivoExame(f, function(dado){
+    relogio = setTimeout(function(){ ctl.abort(); }, 120000);
+    fetch(IA_URL+"/exame", { method:"POST", signal:ctl.signal, headers:{ "content-type":"application/json", authorization:"Bearer "+LS.get(PREFIX+"iacod") }, body:JSON.stringify({ arquivo:dado }) })
+      .then(function(x){ return x.json().then(function(j){
+        if(x.status === 401) LS.del(PREFIX+"iacod");
+        if(x.status !== 200) return fim(j.erro || "Não deu certo. Tente de novo.");
+        fim("", j);
+      }); })
+      .catch(function(){ fim("Sem resposta do servidor. Confira a internet e tente de novo."); });
+  }, fim);
+}
+/* põe o que foi lido no formulário, na data do exame */
+function mostrarExame(){
+  var l = state.exLido, temData = !!l.data && diaMedOk(l.data), faltou = [], tinha;
+  state.exLido = null; state.medEx = true;
+  if(temData) state.medD = l.data;
+  tinha = diasMed(lerMed()).indexOf(state.medD || state.date) >= 0;
+  renderMedidas();
+  MEDIDAS.forEach(function(c){
+    var n = l.valores[c[0]];
+    if(typeof n === "number" && n >= c[3] && n <= c[4]) viewEl.querySelector('[data-med="'+c[0]+'"]').value = fmtKg(n);
+    else if(c[5] || c[0] === "peso") faltou.push(c[1].toLowerCase());
+  });
+  var av = document.getElementById("medaviso");
+  av.textContent = "Confira com o papel e toque em Salvar."+(temData ? "" : " Não achei a data do exame: escolha acima.")+
+    (tinha ? " Já há registro nesta data: salvar troca os valores." : "")+(faltou.length ? " Não li: "+faltou.join(", ")+"." : "");
+  window.scrollTo(0, viewEl.querySelectorAll(".ini")[1].getBoundingClientRect().top + window.scrollY - 60);
+}
+document.addEventListener("change", function(ev){ if(ev.target.id === "arqexame" && ev.target.files[0]) lerArquivoExame(ev.target.files[0]); });
 /* troca de data: mostra o que há naquele dia e mantém o que foi digitado e ainda não salvo */
 function diaMedOk(d){ return /^20\d\d-\d\d-\d\d$/.test(d) && d <= state.date; }
 function mudarDiaMed(el){
@@ -4061,10 +4156,18 @@ function conferirConta(){
   if(!CONTA_ON || !LS.get(PREFIX+"conectado")) return;
   pedirConta("eu", null, function(st){ if(st === 401) LS.del(PREFIX+"conectado"); else if(st === 200) sincronizar(true); });
 }
-/* no endereço oficial a IA só aparece quando o serviço dela responde */
+/* no endereço oficial a IA só aparece quando o serviço dela responde; a leitura do
+   exame, só quando o servidor tem a chave da OpenAI */
+var EXAME_ON = false;
 function ligarIA(){
-  if(location.origin !== MUDANCA.para) return;
-  fetch("/api/ia/saude", { cache:"no-store" }).then(function(x){ if(!x.ok) return; IA_URL = "/api/ia"; if(state.view === "INICIO") renderInicio(); }).catch(function(){});
+  var u = location.origin === MUDANCA.para ? "/api/ia" : IA_URL;
+  if(!u) return;
+  fetch(u+"/saude", { cache:"no-store" }).then(function(x){
+    if(!x.ok) return;
+    IA_URL = u;
+    if(state.view === "INICIO") renderInicio();
+    return x.json().then(function(j){ EXAME_ON = !!j.exame; redesenharMedidas(); });
+  }).catch(function(){});
 }
 var conta = { modo:"", dados:null, rec:"", nome:"" };
 function campoConta(id, rot, attrs, dica){
@@ -4492,10 +4595,11 @@ function go(id){
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-gsem],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-gsem],[data-exame],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-gsem")) return verSemana(t);
+  if(t.hasAttribute("data-exame")) return acaoExame(t.getAttribute("data-exame"));
   if(t.hasAttribute("data-medac")) return acaoMedidas(t);
   if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); state.medD = null; state.medEx = false; return renderHist(); }
 

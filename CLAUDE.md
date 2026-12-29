@@ -148,6 +148,12 @@ regras da anamnese (dado de saúde, fora da cópia automática). Sem cor de bom 
 ou descer depende do objetivo. Salvar o peso mais recente atualiza o peso dos suplementos.
 A bioimpedância usa o mesmo registro (campos marcados em `MEDIDAS`) e aceita data passada.
 
+**Importar exame** (`cartaoExame()`, `servidor/exame.js`): o PDF ou a foto vai ao servidor, que chama a OpenAI
+(HTTP direto, como no MarcouBem) e devolve só números; eles entram no formulário e só a pessoa salva. Campo novo
+do exame: em `MEDIDAS` e em `CAMPOS`, com o mesmo id. O arquivo vai inteiro, com o nome impresso nele, por isso
+há um aceite próprio (`exok` em `tw1:med:`). `conferir()` descarta número fora da faixa e gordura que não bate com o peso.
+Sem `OPENAI_API_KEY` no servidor, `/saude` responde `exame:false` e o cartão some. Conta no mesmo limite diário da análise.
+
 **Fase de adaptação** (`tw1:adap:<nome>`): 3 semanas com no máximo 2 séries por
 exercício, só na tela (`treinosComTrocas()`); o programa não muda. Oferecida no Início a
 quem está começando; liga e desliga em Dias de treino.
