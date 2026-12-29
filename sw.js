@@ -9,7 +9,7 @@
    A v1 respondia tudo do cache e so atualizava depois, o que fazia uma
    versao nova demorar varias aberturas para aparecer.
    Ao mudar algo importante aqui, troque o numero de CACHE. */
-var CACHE = "treino-v4";
+var CACHE = "treino-v5";
 var ARQUIVOS = [
   "./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png", "./favicon-48.png"
@@ -59,9 +59,11 @@ function redePrimeiro(req, c) {
   });
 }
 
-/* arquivos fixos: cache primeiro, atualizando por tras */
+/* arquivos fixos: cache primeiro, atualizando por tras. As imagens de ex3d/ tem versao no endereco (?v=):
+   o endereco conta na busca, e a que ja foi baixada nao gasta internet de novo */
 function cachePrimeiro(req, c) {
-  return c.match(req, { ignoreSearch: true }).then(function (hit) {
+  return c.match(req).then(function (hit) {
+    if (hit && /\/ex3d\//.test(req.url)) return hit;
     var rede = fetch(req).then(function (res) {
       if (res && res.ok) c.put(req, res.clone());
       return res;

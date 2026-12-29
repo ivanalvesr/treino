@@ -3144,10 +3144,52 @@ var ANIM = {
    ANIM = a ida é a descida). Quem pede menos movimento vê a posição final. */
 var ANIM_SOBE = 1200, ANIM_DESCE = 2100, ANIM_PAUSA = 350;
 var animados = [], animQuadro = null;      /* desenhos visíveis agora */
+/* Exercícios com imagem 3D (ferramentas/3d): um arquivo com os 20 quadros do movimento em grade de 5 x 4,
+   pequeno (id-p.webp) para as listas e grande (id.webp) para o desenho aberto. "d" = a ida é a descida,
+   "a" = tem músculo auxiliar marcado. Se o arquivo não vier, entra o desenho antigo do mesmo exercício. */
+var FOTO3D = {
+  "ex-hack-squat":{d:1}, "ex-supino-inc-halteres":{a:1}, "ex-puxada-frontal":{a:1}, "ex-elev-lateral-polia":{}, "ex-triceps-polia":{},
+  "ex-extensora":{}, "ex-mesa-flexora":{a:1}, "ex-panturrilha-pe":{}, "ex-rosca-direta":{a:1}
+};
+var FOTO_VER = 1;                          /* subir ao trocar imagens já publicadas */
+var fotoTam = window.ResizeObserver ? new ResizeObserver(function(l){ l.forEach(function(x){ if(x.target._maior) x.target._maior(); }); }) : null;
+function montarFoto(svg, id){
+  var velho = svg.innerHTML, quadro = null, im = null, grande = false, onde = 0, NS = "http://www.w3.org/2000/svg";
+  svg.innerHTML = "";
+  svg._desce = FOTO3D[id].d;
+  function por(el){ el.setAttribute("x", -200*(onde % 5)); el.setAttribute("y", -200*Math.floor(onde/5)); }
+  svg._posicionar = function(p){
+    var q = Math.round(p*19);
+    if(q !== onde){ onde = q; if(im) por(im); }
+  };
+  function buscar(g){
+    var novo = document.createElementNS(NS, "image");
+    novo.setAttribute("width", 1000); novo.setAttribute("height", 800);
+    novo.addEventListener("load", function(){ if(im) im.remove(); im = novo; por(im); quadro.appendChild(im); });
+    novo.addEventListener("error", function(){
+      novo.remove();
+      if(im) return;                             /* sem a grande, fica a pequena */
+      if(g){ buscar(grande = false); return; }
+      svg.innerHTML = velho; svg._maior = null;
+      if(ANIM[id]){ montarMovimento(svg, ANIM[id]); svg._posicionar(1); }
+    });
+    novo.setAttribute("x", -2000);               /* fora do quadro até carregar */
+    quadro.appendChild(novo);
+    novo.setAttribute("href", "ex3d/"+id.slice(3)+(g ? "" : "-p")+".webp?v="+FOTO_VER);
+  }
+  svg._carregar = function(){                    /* só quando aparece na tela, e no tamanho em que aparece */
+    svg._carregar = null;
+    quadro = document.createElementNS(NS, "svg"); quadro.setAttribute("width", 200); quadro.setAttribute("height", 200); quadro.setAttribute("overflow", "hidden");
+    svg.appendChild(quadro);
+    buscar(grande = svg.clientWidth > 90);
+    svg._maior = function(){ if(!grande && svg.clientWidth > 90) buscar(grande = true); };   /* a linha abriu */
+    if(fotoTam) fotoTam.observe(svg);
+  };
+}
 function legendaMusculos(nome){
-  var a = ANIM[ILLU[nome]];
+  var a = ANIM[ILLU[nome]], f = FOTO3D[ILLU[nome]];
   return a ? '<span class="legm"><span><i style="background:var(--mus)"></i>principal</span>'+
-    (a.m.indexOf('"mus2"') >= 0 ? '<span><i style="background:var(--mus2)"></i>auxiliar</span>' : '')+'</span>' : '';
+    ((f ? f.a : a.m.indexOf('"mus2"') >= 0) ? '<span><i style="background:var(--mus2)"></i>auxiliar</span>' : '')+'</span>' : '';
 }
 /* monta o desenho uma vez e guarda quais atributos mudam; depois cada quadro
    só troca esses atributos, o que é leve no celular */
@@ -3189,22 +3231,29 @@ function girarMovimento(agora){
   animQuadro = animados.length ? requestAnimationFrame(girarMovimento) : null;
   animados.forEach(function(s){ s._posicionar(faseMovimento(agora, s._desce)); });
 }
+var semMovimento = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 var animVigia = window.IntersectionObserver ? new IntersectionObserver(function(lista){
   lista.forEach(function(x){
     animados = animados.filter(function(s){ return s !== x.target; });
-    if(x.isIntersecting) animados.push(x.target);
+    if(!x.isIntersecting) return;
+    if(x.target._carregar) x.target._carregar();
+    if(semMovimento) x.target._posicionar(1); else animados.push(x.target);
   });
   if(animados.length && !animQuadro) animQuadro = requestAnimationFrame(girarMovimento);
 }) : null;
 /* chamada depois de desenhar uma tela com ilustrações */
 function ligarMovimento(){
   if(animVigia) animVigia.disconnect();
-  var parado = !animVigia || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   Array.prototype.forEach.call(viewEl.querySelectorAll("svg"), function(svg){
-    var use = svg.querySelector("use"), a = use && ANIM[use.getAttribute("href").slice(1)];
-    if(!a) return;
-    montarMovimento(svg, a);
-    if(parado) svg._posicionar(1); else animVigia.observe(svg);
+    if(!svg._posicionar){
+      var use = svg.querySelector("use"), id = use && use.getAttribute("href").slice(1);
+      if(!id) return;
+      if(FOTO3D[id]) montarFoto(svg, id);
+      else if(ANIM[id]) montarMovimento(svg, ANIM[id]);
+      else return;
+    }
+    if(animVigia) animVigia.observe(svg);
+    else{ if(svg._carregar) svg._carregar(); svg._posicionar(1); }
   });
 }
 
