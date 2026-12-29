@@ -3783,6 +3783,43 @@ function contarSeries(wk, s){
   });
   return { total:total, feitas:feitas };
 }
+/* Lembretes de peso (7 dias) e de exame (30 dias), só para quem já registrou um: quem nunca usou não é cobrado, e
+   quem parou há muito tempo deixa de ser. "Agora não" fica em lemb, dentro de tw1:med, só neste aparelho */
+var LEMBRETE = { peso:{ dias:7, para:56 }, exame:{ dias:30, para:90 } };
+function lembreteVale(v, id){
+  var r = respostas() || {}, ds = id === "peso" ? diasMed(v, "peso") : examesDe(v), n = ds.length ? diasEntre(ds[ds.length-1], state.date) : -1, l = LEMBRETE[id];
+  if(marcou(r,"cond","gest") || (id === "peso" && marcou(r,"idade","m18"))) return 0;
+  return n >= l.dias && n <= l.para && !((v.lemb || {})[id] > state.date) ? n : 0;
+}
+function cartaoLembrete(){
+  var v = lerMed(), n = lembreteVale(v, "exame");
+  if(n) return linhaIni("exame", "Refazer a bioimpedância", "Último exame há "+n+" dias", "Faça no mesmo aparelho e no mesmo horário do último, para dar para comparar. Quem usa marca-passo não deve fazer. Depois, importe o resultado em Evolução, Medidas.",
+    '<button class="btn" data-lemb="depois" data-id="exame">Agora não</button><button class="btn cheio" data-lemb="exame">Já fiz, importar</button>');
+  n = lembreteVale(v, "peso"); if(!n) return "";
+  var ds = diasMed(v, "peso");
+  return linhaIni("medir", "Anotar o peso da semana", "Última vez há "+n+" dias", "De manhã, em jejum e com pouca roupa, o número varia menos."+(v.meta ? " A previsão da sua meta usa estas pesagens." : "")+
+    '<label class="campo">Peso de hoje<span class="fld"><input type="text" inputmode="decimal" enterkeyhint="done" id="lembpeso" placeholder="'+fmtKg(v.m[ds[ds.length-1]].peso)+'"><span class="u">kg</span></span></label><span class="erro" role="alert"></span>',
+    '<button class="btn" data-lemb="depois" data-id="peso">Agora não</button><button class="btn cheio" data-lemb="peso">Salvar</button>');
+}
+function acaoLembrete(t){
+  var a = t.getAttribute("data-lemb"), v = lerMed();
+  if(a === "exame"){ state.histAba = "medidas"; state.medD = null; return go("HIST"); }
+  if(a === "depois"){
+    var id = t.getAttribute("data-id");
+    v.lemb = v.lemb || {}; v.lemb[id] = somarDias(state.date, id === "peso" && v.meta ? 2 : 7);
+    LS.set(medKey(), JSON.stringify(v)); return renderInicio();
+  }
+  virarDia();      /* app aberto desde ontem: o peso é de hoje */
+  var i = document.getElementById("lembpeso"), txt = i.value.trim(), n = Math.round(numKg(txt)*10)/10, ds = diasMed(v, "peso"), ult = v.m[ds[ds.length-1]].peso;
+  if(!/^\d+([.,]\d+)?$/.test(txt) || n < 25 || n > 300){ i.closest("details").querySelector(".erro").textContent = "Digite o peso em kg, como "+fmtKg(ult)+"."; return; }
+  if(Math.abs(n - ult) > ult*0.08 && !confirm("O último peso foi "+fmtKg(ult)+" kg. Salvar "+fmtKg(n)+" kg mesmo assim?")) return;
+  v.m[state.date] = Object.assign({}, v.m[state.date], { t:Date.now(), peso:n });
+  LS.set(medKey(), JSON.stringify(v)); pesoNosSup(v, state.date);
+  renderInicio();
+  var ok = document.createElement("p"); ok.className = "medaviso"; ok.style.margin = "0 4px 12px"; ok.setAttribute("role", "status"); ok.textContent = "Peso de hoje salvo: "+fmtKg(n)+" kg.";
+  viewEl.querySelector(".hoje").insertAdjacentElement("afterend", ok);
+}
+document.addEventListener("keydown", function(ev){ if(ev.key === "Enter" && ev.target.id === "lembpeso"){ ev.preventDefault(); viewEl.querySelector('[data-lemb="peso"]').click(); } });
 function renderInicio(trocando){
   state.view = "INICIO"; state.sess = null;
   var sessoes = allSess().filter(temDado), h = treinoDeHoje(sessoes), wk = h.id && wkById(h.id);
@@ -3835,7 +3872,9 @@ function renderInicio(trocando){
 
   /* ---- só o que é do dia: aviso de saúde, suplementos de hoje e UMA sugestão por vez.
      Ajustes, saúde e dados moram no Perfil; números e gráficos, na Evolução ---- */
-  var anam = cartaoAnam(), alerta = anam.indexOf("<section") === 0, uma = cartaoCopia() || (alerta ? "" : anam) || cartaoAdaptacao();
+  var anam = cartaoAnam(), alerta = anam.indexOf("<section") === 0, uma = (alerta ? "" : anam) || cartaoAdaptacao();
+  /* sem conta em dia, a cópia é a única proteção e vem na frente de tudo */
+  uma = contaEmDia() ? uma || cartaoLembrete() || cartaoCopia() : cartaoCopia() || uma || cartaoLembrete();
   html += (alerta ? anam : "")+cartaoSup()+(uma ? '<section class="ini lista">'+uma+'</section>' : '')+semana+cardsNumeros(sessoes);
 
   viewEl.innerHTML = html;
@@ -4464,6 +4503,12 @@ function mudarDiaMed(el){
   Object.keys(novo).forEach(function(k){ viewEl.querySelector('[data-med="'+k+'"]').value = novo[k]; });
 }
 document.addEventListener("change", function(ev){ if(ev.target.id === "meddia") mudarDiaMed(ev.target); });
+/* quem já calculou os suplementos passa a ter a conta pelo peso novo */
+function pesoNosSup(v, dia){
+  var s = lerObj(supKey()), ds = diasMed(v, "peso"), kg = v.m[dia].peso;
+  if(!kg || !s.kg || ds[ds.length-1] !== dia || numKg(s.kg) === kg) return "";
+  s.kg = fmtKg(kg); gravarSup(s); return " A conta dos suplementos já usa este peso.";
+}
 function acaoMedidas(t){
   var v = lerMed(), d = t.getAttribute("data-d");
   if(d){
@@ -4483,9 +4528,7 @@ function acaoMedidas(t){
   if(erro){ document.getElementById("medaviso").textContent = erro; return; }
   v.m[dia] = novo;
   LS.set(medKey(), JSON.stringify(v));
-  var usou = "", s = lerObj(supKey()), ds = diasMed(v, "peso");
-  /* quem já calculou os suplementos passa a ter a conta pelo peso novo */
-  if(novo.peso && s.kg && ds[ds.length-1] === dia && numKg(s.kg) !== novo.peso){ s.kg = fmtKg(novo.peso); gravarSup(s); usou = " A conta dos suplementos já usa este peso."; }
+  var usou = pesoNosSup(v, dia);
   state.medEx = false; state.medD = null;
   renderMedidas("Salvo em "+brDate(dia, true)+"."+usou);
 }
@@ -4836,7 +4879,7 @@ function valorConta(nome, k, conhecido){
 function gravarDaConta(nome, k, v){
   var c = chaveLocal(nome, k);
   if(k === "exs"){ var o = lerObj(c), n = JSON.parse(v); o.t = n.t; o.fixas = n.fixas || {}; v = JSON.stringify(o); }
-  if(k === "med"){ var g = lerObj(c), m = JSON.parse(v); ["exok","mesok","mes"].forEach(function(x){ if(g[x]) m[x] = g[x]; }); v = JSON.stringify(m); }
+  if(k === "med"){ var g = lerObj(c), m = JSON.parse(v); ["exok","mesok","mes","lemb"].forEach(function(x){ if(g[x]) m[x] = g[x]; }); v = JSON.stringify(m); }
   LS.set(c, v);
   return LS.get(c) === v;                /* memória cheia: sem conferir, o valor velho subiria por cima do novo */
 }
@@ -5264,13 +5307,14 @@ function go(id){
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-gsem],[data-exame],[data-mes],[data-meta],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-gsem],[data-exame],[data-mes],[data-meta],[data-lemb],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-gsem")) return verSemana(t);
   if(t.hasAttribute("data-exame")) return acaoExame(t.getAttribute("data-exame"));
   if(t.hasAttribute("data-mes")) return acaoMes(t.getAttribute("data-mes"));
   if(t.hasAttribute("data-meta")) return acaoMeta(t.getAttribute("data-meta"));
+  if(t.hasAttribute("data-lemb")) return acaoLembrete(t);
   if(t.hasAttribute("data-medac")) return acaoMedidas(t);
   if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); state.medD = null; state.medEx = false; return renderHist(); }
 

@@ -81,7 +81,7 @@ Recurso novo entra em um desses lugares, não em dois. Tela aberta pelo Perfil e
 põe o link de voltar para onde a pessoa estava.
 
 **Layout do Início**: um destaque só, o treino de hoje. Abaixo, o aviso de saúde de nível alto e os suplementos do dia
-(quando existem), UMA sugestão por vez (cópia, anamnese ou adaptação), a semana e dois números. O gráfico de séries
+(quando existem), UMA sugestão por vez (cópia, anamnese, adaptação ou lembrete), a semana e dois números. O gráfico de séries
 (`graficoSemanas()`) e "Hora de subir a carga" (`cartaoSubir()`) ficam em Evolução, onde músculos e exercícios vêm dobrados.
 
 **Menu flutuante**: encolhe para só ícones ao rolar para baixo. A barra dos
@@ -152,6 +152,10 @@ tempo que a pessoa toca na barra passa a valer para aquele exercício.
 **Lembrete de cópia** (`tw1:copia`, por aparelho): no Início, a cada 14 dias sem
 salvar; "Depois" adia 5. No celular a cópia abre o compartilhar, como `.txt` se o
 aparelho não aceitar `.json`; cancelar não conta como salvo.
+
+**Lembretes** (`LEMBRETE`, `cartaoLembrete()`): no Início, peso a cada 7 dias (salva ali mesmo) e exame a cada 30. Só para quem já
+registrou um; depois de 56 e 90 dias sem registro, param sozinhos. Gestante não recebe nenhum, menor de 18 não recebe o de
+peso. São avisos dentro do app, não notificação do celular. Com a conta em dia vêm antes da cópia; sem conta, a cópia vem primeiro.
 
 **Suplementos** (`tw1:sup:<nome>`): `calcSup()` faz a conta por peso, objetivo e comida;
 as referências das doses estão ao lado de `SUPLEMENTOS`. Rim, fígado, gestação,
