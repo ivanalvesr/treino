@@ -144,7 +144,8 @@ da vez tem − / + e botão largo; ao completar, fecha e abre o próximo (pedido
 usuário). Sem reps, o card fechado mostra "anotar reps". O botão "Próximo"
 aparece em exercício completo reaberto. Pensada para uma
 mão. "Trocar exercício" é só um ícone, porque é pouco usado (pedido do usuário).
-Arrastar para os lados troca o dia (`abaVizinha()`): esquerda vai ao seguinte, direita ao anterior, sem dar a volta na semana.
+Arrastar para os lados troca o dia (`abaVizinha()`): esquerda vai ao seguinte, direita ao anterior, sem dar a volta na semana. Na Evolução, o mesmo gesto troca
+entre Progresso, Treinos e Medidas (menos com medida digitada e não salva).
 Não começa na borda da tela, que é o voltar do celular, nem com o teclado aberto. Só o miolo anda: o `#view` corta a sobra,
 porque página mais larga que a tela faz topo e menu se mexerem. O selo RIR abre a explicação ao toque (`rirTxt()`).
 

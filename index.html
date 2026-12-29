@@ -84,15 +84,15 @@ button,input{font-family:inherit;font-size:16px}
 #tema svg{display:block;width:22px;height:22px;margin:auto}
 #tema .sol,[data-tema="claro"] #tema .lua{display:none}
 [data-tema="claro"] #tema .sol{display:block}
-/* arrastar para os lados troca o dia: o navegador só rola para cima e para baixo */
-html:has(body.treinando){overscroll-behavior-x:none} body.treinando{touch-action:pan-y pinch-zoom}
+/* arrastar para os lados troca o dia do treino e a aba da Evolução: o navegador só rola para cima e para baixo */
+html:has(body.arrasta){overscroll-behavior-x:none} body.arrasta{touch-action:pan-y pinch-zoom}
 /* anda o que está dentro do #view, e ele corta a sobra: se a página ficar mais larga que a tela, topo e menu se mexem */
 /* dia já treinado: sem trocar exercício nem zerar */
 .jafeito.treinando .btroca,.jafeito.treinando #reset{display:none}
-.treinando #view{overflow-x:clip} #view.puxa>*{transform:translateX(var(--puxa))}
-#view.vemdir>*{animation:vemdir .2s ease-out} #view.vemesq>*{animation:vemesq .2s ease-out}
+.arrasta #view{overflow-x:clip} #view.puxa>:not(.seg){transform:translateX(var(--puxa))}
+#view.vemdir>:not(.seg){animation:vemdir .2s ease-out} #view.vemesq>:not(.seg){animation:vemesq .2s ease-out}
 @keyframes vemdir{from{transform:translateX(48px);opacity:.3}} @keyframes vemesq{from{transform:translateX(-48px);opacity:.3}}
-@media (prefers-reduced-motion:reduce){#view.vemdir>*,#view.vemesq>*{animation:none}}
+@media (prefers-reduced-motion:reduce){#view.vemdir>:not(.seg),#view.vemesq>:not(.seg){animation:none}}
 #tabs{display:flex;gap:4px;margin:0 12px 10px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:16px}
 .tab{
   flex:1 1 0;min-width:0;padding:0;min-height:var(--tap);
@@ -3226,6 +3226,7 @@ function renderTabs(){
     return '<button class="tab" data-go="'+p.id+'" data-aba="'+p.d+'" aria-selected="'+(p === sel)+'" aria-label="'+DIAS[p.d]+'">'+DIAS[p.d].slice(0,3).toUpperCase()+'</button>';
   }).join("");
   document.body.classList.toggle("treinando", emTreino);
+  document.body.classList.toggle("arrasta", emTreino || state.view === "HIST");
   document.body.classList.toggle("comdescanso", autoDescanso());
   document.body.classList.remove("compacto");
   document.body.classList.toggle("semperfil", !state.perfil);
@@ -5554,20 +5555,22 @@ function go(id){
   renderWorkout(id);
 }
 
-/* ---------------------- arrastar troca o dia do treino ----------------------
+/* ---------------------- arrastar troca o dia do treino e a aba da Evolução ----------------------
    Para a esquerda vai ao dia seguinte da semana; para a direita, ao anterior. Vale o toque na aba, então a
-   troca é a mesma de sempre. Fora: borda da tela (é o voltar do celular), dois dedos, teclado aberto, barras. */
+   troca é a mesma de sempre. Fora: borda da tela (é o voltar do celular), dois dedos, teclado aberto, barras
+   e Medidas com número digitado e não salvo, que a troca apagaria. */
 var arrasto = null, menuQuieto = 0;
 function abaVizinha(dx){
-  var l = [].slice.call(document.querySelectorAll("#tabs .tab")), i = l.findIndex(function(b){ return b.getAttribute("aria-selected") === "true"; });
+  var l = [].slice.call(document.querySelectorAll(state.view === "HIST" ? "#view .seg button" : "#tabs .tab")), i = l.findIndex(function(b){ return b.matches('.on,[aria-selected="true"]'); });
   return i < 0 ? null : l[i + (dx < 0 ? 1 : -1)] || null;
 }
 function soltarArrasto(){ viewEl.classList.remove("puxa"); arrasto = null; }
 document.addEventListener("touchstart", function(ev){
   if(arrasto) soltarArrasto();
   var t = ev.touches[0], l = document.documentElement.clientWidth;
-  if(ev.touches.length > 1 || !wkById(state.view) || t.clientX < 24 || t.clientX > l-24) return;
+  if(ev.touches.length > 1 || !document.body.classList.contains("arrasta") || t.clientX < 24 || t.clientX > l-24) return;
   if(ehTexto(document.activeElement) || ev.target.closest("#topbar,#menu,#timerbar")) return;
+  if([].some.call(viewEl.querySelectorAll("[data-med]"), function(c){ return c.value !== c.defaultValue; })) return;
   arrasto = { x:t.clientX, y:t.clientY, dx:0, t:Date.now(), lado:false };
 }, { passive:true });
 document.addEventListener("touchmove", function(ev){
@@ -5587,7 +5590,7 @@ document.addEventListener("touchend", function(){
   soltarArrasto();
   if(!aba) return;
   var curto = document.body.classList.contains("compacto");
-  aba.click();
+  aba.click(); window.scrollTo(0,0);
   if(curto){ document.body.classList.add("compacto"); menuQuieto = Date.now() + 400; }      /* a volta ao topo não reabre o menu */
   viewEl.className = ""; void viewEl.offsetWidth; viewEl.className = dx < 0 ? "vemdir" : "vemesq";
 });
