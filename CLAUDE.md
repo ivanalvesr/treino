@@ -72,7 +72,7 @@ não mexe no programa. A ordem de escolha do treino do dia está em
 
 **Onde fica cada assunto** (reorganizado a pedido do usuário, que achou tudo misturado): cinco lugares no menu, e
 cada assunto em um só. Início = hoje e esta semana. Treino = anotar. Exercícios = consulta. Evolução = números, gráficos,
-treinos feitos e medidas. Perfil (`renderPerfil()`) = índice em linhas do que se ajusta de vez em quando: programa, dias, IA,
+treinos feitos e medidas. Perfil (`renderPerfil()`) = quadrantes com ícone (`ICO`) do que se ajusta de vez em quando: programa, dias, IA,
 anamnese, suplementos, conta, cópia (`renderCopia()`) e troca de pessoa (`renderPessoas()`, também a entrada sem perfil).
 Recurso novo entra em um desses lugares, não em dois. Tela aberta pelo Perfil entra em `DENTRO` e usa `topoDe()`, que
 põe o link de voltar para onde a pessoa estava.
