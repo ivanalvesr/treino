@@ -10,6 +10,10 @@ def LIN(s):
     'triceps':[([e(A,B,.22,(0,1,.35)),e(A,B,.50,(0,1,.45)),e(A,B,.76,(0,.9,.4))],.029,.5),([e(A,B,.16,(0,1,-.5)),e(A,B,.50,(0,1,-.5)),e(A,B,.84,(0,1,-.2))],.031,.5),([e(A,B,.3,(0,1,0)),e(A,B,.6,(0,1,0))],.022,.4)],
     'deltfrente':[([p(.165,-.075,1.445),e(A,B,.20,(0,-1,.35)),pt],.032,.5)],
     'deltlado':[([p(.198,-.02,1.475),e(A,B,.22,(.1,-.05,1)),pt],.040,.45)],
+    'deltpost':[([p(.150,.045,1.440),e(A,B,.18,(0,1,.35)),e(A,B,.54,(.25,.5,.9))],.034,.5)],
+    'trapezio':[([p(.001,.10,1.45),p(.001,.10,1.19)],.082,.9)],
+    'lombar':[([p(.034,.10,1.27),p(.036,.10,1.02)],.034,.2)],
+    'abdomen':[([f(.043,1.245),f(.043,1.02)],.046,.1)],
     'dorsal':[([p(.175,.06,1.345),p(.150,.08,1.235),p(.070,.10,1.095)],.047,.35),([p(.105,.10,1.29),p(.075,.10,1.19),p(.045,.10,1.09)],.044,.3),([p(.06,.10,1.27),p(.04,.10,1.12)],.032,.3)],
     'posterior':[([e(H,K,.12,(.45,1,0)),e(H,K,.5,(.5,1,0)),e(H,K,.94,(.75,.8,0))],.036,.4),([e(H,K,.12,(-.45,1,0)),e(H,K,.5,(-.5,1,0)),e(H,K,.94,(-.75,.8,0))],.036,.4),([e(H,K,.10,(0,1,0)),e(H,K,.72,(0,1,0))],.030,.3)],
     'panturrilha':[([e(K,F,.04,(-.6,.8,0)),e(K,F,.24,(-.8,.8,0)),e(K,F,.53,(-.6,.8,0))],.056,.45),([e(K,F,.04,(.6,.8,0)),e(K,F,.23,(.7,.9,0)),e(K,F,.48,(.6,.9,0))],.053,.45)],
@@ -27,10 +31,12 @@ def mascara(prin,aux=(),lado=None):
         E=np.empty(len(c.ob.data.edges)*2,int); c.ob.data.edges.foreach_get('vertices',E); E=E.reshape(-1,2); g=np.zeros(len(P)); np.add.at(g,E[:,0],1); np.add.at(g,E[:,1],1)
         def campo(n):
             if n=='quadriceps': return quadri(c,P)
-            r=np.full(len(P),-1.); pl=np.array([1,0,1]) if n in ('peito','dorsal') else np.ones(3)
+            r=np.full(len(P),-1.); pl=np.array([1,0,1]) if n in ('peito','dorsal','abdomen','trapezio','lombar') else np.ones(3)
             for l in D[n]: 
                 d=dist(s.Q*pl,[np.array(p)*pl for p in l[0]],l[1],l[2]); k=.004 if n=='panturrilha' else .014; h=np.clip(.5+.5*(d-r)/k,0,1); r=r*(1-h)+d*h+k*h*(1-h)
             if n=='peito': r=np.minimum(r,np.minimum(s.Q[:,0]-.0085,np.where((c.N[:,1]<.35)&(s.Q[:,1]<.02),1,-1)))
+            if n=='abdomen': r=np.minimum(r,np.minimum(s.Q[:,0]-.004,np.where((c.N[:,1]<.2)&(s.Q[:,1]<0),1,-1)))
+            if n in ('trapezio','lombar'): r=np.minimum(r,np.minimum(s.Q[:,0]-(.004 if n=='lombar' else -1),np.where((c.N[:,1]>-.2)&(s.Q[:,1]>0),1,-1)))
             if n=='dorsal': r=np.minimum(r,np.where(c.N[:,1]>-.35,1,-1)*np.where(s.Q[:,1]>-.03,1,-1)*.02+0*r) if False else np.where((c.N[:,1]>-.3)&(s.Q[:,1]>-.04),r,-.02)
             r=np.clip(r,-.02,.02)
             for _ in range(8):

@@ -3149,9 +3149,15 @@ var animados = [], animQuadro = null;      /* desenhos visíveis agora */
    "a" = tem músculo auxiliar marcado. Se o arquivo não vier, entra o desenho antigo do mesmo exercício. */
 var FOTO3D = {
   "ex-hack-squat":{d:1}, "ex-supino-inc-halteres":{a:1}, "ex-puxada-frontal":{a:1}, "ex-elev-lateral-polia":{}, "ex-triceps-polia":{},
-  "ex-extensora":{}, "ex-mesa-flexora":{a:1}, "ex-panturrilha-pe":{}, "ex-rosca-direta":{a:1}
+  "ex-extensora":{}, "ex-mesa-flexora":{a:1}, "ex-panturrilha-pe":{}, "ex-rosca-direta":{a:1},
+  "ex-stiff-halteres":{d:1}, "ex-remada-baixa":{a:1}, "ex-supino-maquina":{a:1}, "ex-leg-press":{}, "ex-desenvolvimento-maquina":{a:1}, "ex-crucifixo-inverso":{a:1},
+  "ex-rosca-martelo":{a:1}, "ex-triceps-testa-alta":{}, "ex-abdominal-maquina":{},
+  "ex-agacho-smith":{d:1}, "ex-peck-deck":{}, "ex-puxada-neutra":{a:1}, "ex-flexora-sentada":{a:1}, "ex-elev-lateral-maquina":{}, "ex-panturrilha-sentada":{},
+  "ex-rosca-scott":{a:1}, "ex-triceps-testa":{},
+  "ex-hiperextensao":{a:1}, "ex-remada-apoiada":{a:1}, "ex-supino-reto-halteres":{a:1}, "ex-afundo":{d:1}, "ex-elev-lateral":{}, "ex-rosca-inclinada":{a:1},
+  "ex-face-pull":{a:1}, "ex-triceps-corda":{}
 };
-var FOTO_VER = 1;                          /* subir ao trocar imagens já publicadas */
+var FOTO_VER = 2;                          /* subir ao trocar imagens já publicadas */
 var fotoTam = window.ResizeObserver ? new ResizeObserver(function(l){ l.forEach(function(x){ if(x.target._maior) x.target._maior(); }); }) : null;
 function montarFoto(svg, id){
   var velho = svg.innerHTML, quadro = null, im = null, grande = false, onde = 0, NS = "http://www.w3.org/2000/svg";

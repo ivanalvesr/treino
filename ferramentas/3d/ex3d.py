@@ -6,7 +6,8 @@ from corpo import *
 from musculos import mascara
 V=Vector; LS=(('L',1),('R',-1))
 def mats():
-    global ferro,preto,couro,cromo,borr
+    global ferro,preto,couro,cromo,borr,aco
+    aco=mat('cabo',(.33,.33,.34),.45,.4)   # claro o bastante para o fundo escuro, escuro o bastante para o claro
     ferro=mat('ferro',(.105,.107,.112),.42,.5); preto=mat('preto',(.022,.022,.024),.45,.5); couro=mat('couro',(.027,.027,.030),.55,.45); cromo=mat('cromo',(.55,.55,.56),.22,.5,.85); borr=mat('borracha',(.018,.018,.019),.7,.3)
 def vazio(p=(0,0,0),rot=None):
     e=bpy.data.objects.new('e',None); bpy.context.collection.objects.link(e); e.location=p
@@ -15,8 +16,8 @@ def vazio(p=(0,0,0),rot=None):
 def prende(e,p,x,z=(0,0,1)):
     """poe o vazio em p com o eixo X na direcao x"""
     x=V(x).normalized(); z=V(z); z=(z-x*z.dot(x)).normalized(); e.matrix_world=Matrix.Translation(p)@Matrix((x,z.cross(x),z)).transposed().to_4x4(); bpy.context.view_layer.update()
-def corda(r=.004):
-    o=cil((0,0,0),(0,0,1),r,borr,.0004)
+def corda(r=.0055,m=None):
+    o=cil((0,0,0),(0,0,1),r,m or aco,.0004)
     def f(a,b):
         a,b=V(a),V(b); o.location=(a+b)/2; o.rotation_euler=(b-a).to_track_quat('Z','Y').to_euler(); o.scale=(1,1,(b-a).length)
     return f
@@ -83,27 +84,33 @@ def supino():
             d=V((s*.05*(1-T),-.16,1)); n=V((0,-1,-.1)); c.segura(L,p,d,n,(s*1,-.10,-1.0)); q,x=c.punho(L); prende(e,q,x)
     return pose,((-2.6,-3.7,2.15),(0,.13,.66),76)
 
-def puxada():
+def puxada(neutra=False):
     c=Corpo(mascara(('dorsal',),('biceps',)),short=(.36,)); mats(); hz=.60; BY=-.20
     almofada((0,.02,hz-.125),(.34,.34,.075),couro); barra([(0,.02,hz-.17),(0,.02,.05)]); barra([(0,-.80,.035),(0,.34,.035)]); barra([(-.27,.32,.035),(.27,.32,.035)]); [ponta(s*.27,.32) for s in (1,-1)]
     f=torre(0,-.80,2.12,'x',16,8); barra([(0,-.80,2.10),(0,-.80,2.20),(0,BY-.05,2.20)],(.06,.06),.05); barra([(0,.02,hz-.25),(0,-.60,hz-.25)],(.05,.05))
     cil((-.02,BY-.055,2.13),(.02,BY-.055,2.13),.055,preto,.006); caixa((0,BY-.055,2.165),(.06,.03,.08),ferro,.004)
     barra([(0,-.62,.05),(0,-.42,hz+.02),(0,-.30,hz+.135)],(.045,.045)); cil((-.26,-.30,hz+.135),(.26,-.30,hz+.135),.012,cromo)
     for s in (1,-1): cil((s*.05,-.30,hz+.135),(s*.25,-.30,hz+.135),.052,couro,.016)
-    e=vazio(); tubo([(-.60,0,-.085),(-.42,0,0),(.42,0,0),(.60,0,-.085)],.0135,cromo,raio=.07,pai=e); caixa((0,0,.03),(.022,.022,.06),cromo,.004,pai=e); cb=corda()
-    for s in (1,-1): cil((s*.45,0,-.0142),(s*.60,0,-.085),.0165,borr,.004,pai=e)
+    e=vazio(); caixa((0,0,.03),(.022,.022,.06),cromo,.004,pai=e); cb=corda()
+    if neutra:   # duas pegas paralelas
+        for s in (1,-1): tubo([(0,0,.01),(s*.10,0,-.03),(s*.10,-.075,-.05),(s*.10,.075,-.05),(s*.10,0,-.03)],.009,cromo,raio=.015,pai=e); cil((s*.10,-.07,-.05),(s*.10,.07,-.05),.0165,borr,.004,pai=e)
+    else:
+        tubo([(-.60,0,-.085),(-.42,0,0),(.42,0,0),(.60,0,-.085)],.0135,cromo,raio=.07,pai=e)
+        for s in (1,-1): cil((s*.45,0,-.0142),(s*.60,0,-.085),.0165,borr,.004,pai=e)
     def pose(T):
         c.limpa(); c.gira('root',(1,0,0),-4-9*T); h=(c.cab_('upperleg01.L')+c.cab_('upperleg01.R'))/2; c.move(V((0,.03,hz))-h); pernas(c,(.17,-.30,ZT),(.1,-1,.4),abre=4); c.gira('neck01',(1,0,0),-6+8*T); c.gira('spine01',(1,0,0),-7*T)
         bz=lerp((0,BY,1.655),(0,BY+.0,1.215),T); e.location=bz; cb(bz+V((0,0,.055)),(0,BY,2.13)); f(.44*T)
         for L,s in LS:
-            c.gira('clavicle.'+L,(0,1,0),-s*(24-22*T)); c.segura(L,bz+V((s*.505,0,-.040)),V((s*.12*(1-T)+s*.05,-.12+.10*T,1)),(0,-1,0),(s*1,.35+.25*T,-1.0))
+            c.gira('clavicle.'+L,(0,1,0),-s*(24-22*T))
+            if neutra: c.segura(L,bz+V((s*.10,0,-.05)),(-s*.10*(1-T),-.15,1),(-s,0,0),(s*.75,-.35+.5*T,-1.0)); continue
+            c.segura(L,bz+V((s*.505,0,-.040)),V((s*.12*(1-T)+s*.05,-.12+.10*T,1)),(0,-1,0),(s*1,.35+.25*T,-1.0))
     return pose,((2.35,4.3,2.05),(0,-.22,1.09),66)
 
 def lateral():
     c=Corpo(mascara(('deltlado',),(),1),short=(.40,)); mats(); tx=-.66; f=torre(tx-.10,.0,1.95,'y',15,8)
     cx=tx+.055; caixa((cx-.02,-.14,1.0),(.05,.05,1.90),ferro,.008); PZ=.16; PY=-.34; cil((cx+.045,PY-.014,PZ),(cx+.045,PY+.014,PZ),.045,preto,.006); caixa((cx+.02,PY,PZ),(.05,.045,.08),ferro,.005); barra([(cx-.02,-.15,PZ),(cx-.02,PY-.01,PZ)],(.045,.045))
     barra([(tx-.10,-.17,.035),(tx-.10,-.42,.035)]); barra([(tx-.10,.17,.035),(tx-.10,.42,.035)])
-    e=vazio(); cil((-.055,0,0),(.055,0,0),.0165,borr,.005,pai=e); cb=corda(.0045); al=[corda(.0045),corda(.0045)]
+    e=vazio(); cil((-.055,0,0),(.055,0,0),.0165,borr,.005,pai=e); cb=corda(); al=[corda(),corda()]
     def pose(T):
         c.limpa(); c.move((.02,0,-.010)); pernas(c,(.13,0,ZT),(.12,-1,0),abre=6)
         c.gira('clavicle.L',(0,1,0),5-13*T); S=c.cab_('upperarm01.L'); a=math.radians(6+80*T); l=.50
@@ -117,7 +124,7 @@ def lateral():
 def triceps():
     c=Corpo(mascara(('triceps',)),short=(.40,)); mats(); PY=-.30; f=torre(0,-.80,2.08,'x',16,8)
     barra([(0,-.80,2.06),(0,-.80,2.14),(0,PY-.06,2.14)],(.06,.06),.05); cil((-.02,PY-.055,2.07),(.02,PY-.055,2.07),.055,preto,.006); caixa((0,PY-.055,2.105),(.06,.03,.08),ferro,.004); [barra([(s*.0,-.80,.035),(s*.34,-.62,.035)]) for s in (1,-1)]
-    e=vazio(); cil((-.24,0,0),(.24,0,0),.0135,cromo,pai=e); caixa((0,0,.03),(.022,.022,.055),cromo,.004,pai=e); cb=corda(.0045)
+    e=vazio(); cil((-.24,0,0),(.24,0,0),.0135,cromo,pai=e); caixa((0,0,.03),(.022,.022,.055),cromo,.004,pai=e); cb=corda()
     for s in (1,-1): cil((s*.10,0,0),(s*.235,0,0),.0165,borr,.004,pai=e)
     def pose(T):
         c.limpa(); c.move((0,.06,-.022)); pernas(c,(.13,.05,ZT),(.12,-1,0),abre=5); c.gira('spine05',(1,0,0),9); c.gira('spine03',(1,0,0),4); c.gira('neck01',(1,0,0),-3)
@@ -228,8 +235,8 @@ def extensora():
         caixa((tx+.0585,ty,.11+.036*i),(.003,.05,.008),cromo,.001,pai=pl if i>7 else None)
     cil((tx+.05,ty,.11+.036*8),(tx+.095,ty,.11+.036*8),.007,cromo,pai=pl); cil((tx,ty,.11+.036*13),(tx,ty,.70),.013,cromo,pai=pl)
     cil((tx-.022,ty,1.44),(tx+.022,ty,1.44),.055,preto,.006)
-    cabo=[cil((tx,ty+.055,.10),(tx,ty+.055,1.44),.004,borr)]
-    cb=cil((tx,ty,0),(tx,ty,1),.004,borr,.0005)
+    cabo=[cil((tx,ty+.055,.10),(tx,ty+.055,1.44),.0055,aco)]
+    cb=cil((tx,ty,0),(tx,ty,1),.0055,aco,.0005)
     tubo([(tx,ty-.17,.24),(tx+.42,ty-.17,.24),(0,-.05,.24)],0,ferro,quad=(.045,.045),raio=.05)
     # chapa lateral fina, transparente nao: so a moldura
     def pose(T):
@@ -240,12 +247,14 @@ def extensora():
         h=(c.cab_('lowerleg01.L')+c.cab_('lowerleg01.R'))/2; c.move((0,JY-h.y,ph-h.z)); c.gira('neck01',(1,0,0),7); c.gira('head',(1,0,0),6)
         for L,sg in (('L',1),('R',-1)):
             c.gira('clavicle.'+L,(0,1,0),sg*4)
-            c.ik('upperarm01.'+L,'lowerarm01.'+L,'wrist.'+L,(sg*.325,-.055,top+.178),(sg*.45,1,.05)); print('torcao',L,round(c.torce)); c.mao(L,(-sg*.10,-.22,-1),(-sg,0,-.05)); c.fecha(L,(58,78,45))
+            c.ik('upperarm01.'+L,'lowerarm01.'+L,'wrist.'+L,(sg*.325,-.055,top+.178),(sg*.45,1,.05)); c.mao(L,(-sg*.10,-.22,-1),(-sg,0,-.05)); c.fecha(L,(58,78,45))
             w=c.arm.pose.bones['finger1-1.'+L]; c.gira('finger1-1.'+L,(0,0,1),0)
         ei.rotation_euler=(-a,0,0); z=.30*T; pl.location=(0,0,z); bpy.context.view_layer.update(); z0=.70+z; cb.scale=(1,1,1.44-z0); cb.location=(tx,ty,(1.44+z0)/2)
     return pose,((2.35,-3.75,1.75),(-.10,-.13,.76),80)
 EX={'extensora':extensora,'rosca-direta':rosca,'supino-inc-halteres':supino,'puxada-frontal':puxada,'elev-lateral-polia':lateral,'triceps-polia':triceps,'mesa-flexora':flexora,'panturrilha-pe':panturrilha,'hack-squat':hack}
 if __name__=='__main__':
+    sys.modules['ex3d']=sys.modules['__main__']
+    from ex3d_b import EXB; EX.update(EXB)
     a=sys.argv[sys.argv.index('--')+1:]; n=a[0]; limpar(); pose,cam=EX[n](); cena(int(a[2]),*cam,int(a[3])); O=os.path.dirname(os.path.abspath(__file__))+'/out/'
     if len(a)>4 and a[1]!='quadros': 
         t=[float(x) for x in a[4].split(',')]; zoom(t[:3],t[3])

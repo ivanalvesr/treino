@@ -45,8 +45,9 @@ com um mês de dados fictícios: `node ferramentas/mkexemplo.js` (fica em
 `ferramentas/`, não commitar).
 
 **Imagens 3D** (`FOTO3D`, `montarFoto()`, `ferramentas/3d/`): manequim cinza sem rosto, músculo em laranja e aparelho cinza-escuro, no
-estilo que o usuário aprovou. Por enquanto só os exercícios da segunda do Full body 4 dias; os outros seguem com o desenho. Cada exercício é
-uma função em `ex3d.py` (pose de 0 a 1, aparelho e câmera); `bash baixar.sh` traz o corpo (MakeHuman, CC0) e `BLENDER=... bash gerar.sh id`
+estilo que o usuário aprovou. Por enquanto só os exercícios do Full body 4 dias; os outros programas seguem com o desenho. Cada exercício é
+uma função em `ex3d.py` (segunda) ou `ex3d_b.py` (os outros dias): pose de 0 a 1, aparelho e câmera. `prova.sh` mostra início e fim de vários em uma folha. O cabo é cinza médio
+para aparecer nos dois temas. O glúteo não é marcado, porque fica sob o short; `bash baixar.sh` traz o corpo (MakeHuman, CC0) e `BLENDER=... bash gerar.sh id`
 gera os 20 quadros em uma folha só, grande e pequena (~270 KB por exercício). A pasta do modelo e os quadros ficam fora do git. Entrou em
 `FOTO3D`, substitui o desenho, que continua como reserva: não apagar o `<symbol>` nem o `ANIM` dele. A imagem só é baixada quando aparece na tela e fica
 guardada para uso sem internet. Trocou imagem já publicada: subir `FOTO_VER`. As imagens do RepDB, que serviram de referência de estilo, são pagas: não usar.

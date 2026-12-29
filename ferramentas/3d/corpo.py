@@ -175,8 +175,18 @@ class Corpo:
         for d in range(2,6):
             for j in range(3): s.gira(f'finger{d}-{j+1}.{L}',e,g[j])
         return f,n,lado
+def placa():
+    """usa a placa de video se houver; sem ela, o processador"""
+    p=bpy.context.preferences.addons['cycles'].preferences
+    for t in ('OPTIX','CUDA','HIP','ONEAPI','METAL'):
+        try: p.compute_device_type=t; p.get_devices()
+        except Exception: continue
+        g=[d for d in p.devices if d.type==t]
+        if g:
+            for d in p.devices: d.use=d.type==t
+            bpy.context.scene.cycles.device='GPU'; return t
 def cena(W,cam,alvo,lente,am=48,fundo=None):
-    sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.samples=am; sc.cycles.use_denoising=True; sc.render.film_transparent=True; sc.render.resolution_x=sc.render.resolution_y=W; sc.cycles.max_bounces=5; sc.cycles.diffuse_bounces=1
+    sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.samples=am; sc.cycles.use_denoising=True; sc.render.film_transparent=True; sc.render.resolution_x=sc.render.resolution_y=W; sc.cycles.max_bounces=5; sc.cycles.diffuse_bounces=1; sc.render.use_persistent_data=True; placa()
     sc.view_settings.view_transform='Standard'; sc.render.image_settings.color_mode='RGBA'
     w=sc.world or bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1); w.node_tree.nodes['Background'].inputs[1].default_value=.29
     c=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); bpy.context.collection.objects.link(c); c.location=cam; c.rotation_euler=(Vector(alvo)-Vector(cam)).to_track_quat('-Z','Y').to_euler(); c.data.lens=lente; sc.camera=c
