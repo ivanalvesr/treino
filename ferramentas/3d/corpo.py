@@ -1,5 +1,5 @@
 """Corpo de manequim (malha CC0 do MakeHuman), esqueleto, short, pose, aparelhos e luz."""
-import bpy, bmesh, json, math, os
+import bpy, bmesh, json, math, os, hashlib
 import numpy as np
 from mathutils import Vector, Matrix, Quaternion
 MH=os.path.join(os.path.dirname(os.path.abspath(__file__)),'modelo')   # baixado por baixar.sh
@@ -25,6 +25,22 @@ def mat(n,c,r=.55,esp=.4,metal=0,sss=0):
 def rampa(x,a,b): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 class Corpo:
     def __init__(s, mascara=None, short=(.30,)):
+        """monta o corpo, ou abre o ja montado (guardado em modelo/pronto; muda sozinho se estes arquivos mudarem)"""
+        D=os.path.dirname(os.path.abspath(__file__)); h=hashlib.md5(repr((getattr(mascara,'chave',None),short)).encode())
+        for f in ('corpo.py','escultura.py','musculos.py'): h.update(open(D+'/'+f,'rb').read())
+        arq=MH+'/pronto/'+h.hexdigest()[:16]+'.blend'; N=('esq','pele','short','cabeca')
+        if os.path.exists(arq):
+            with bpy.data.libraries.load(arq) as (a,b): b.objects=list(N)
+            for o in b.objects: bpy.context.collection.objects.link(o)
+            s.arm,s.ob,s.sh,s.ovo=b.objects; s.pele=s.ob.data.materials[0]; e=json.loads(s.arm['estado']); s.H={k:Vector(v) for k,v in e['H'].items()}; s.zc,s.zb=e['z']; s.cab=s.H['head']
+        else:
+            s.monta(mascara,short); s.arm['estado']=json.dumps({'H':{k:list(v) for k,v in s.H.items()},'z':[float(s.zc),float(s.zb)]})
+            os.makedirs(MH+'/pronto',exist_ok=True); t=arq+f'.{os.getpid()}.blend'; bpy.data.libraries.write(t,{s.arm,s.ob,s.sh,s.ovo}); os.replace(t,arq)
+        # a malha so precisa ser deformada na hora da foto; nas poses basta o esqueleto
+        for o in (s.ob,s.sh,s.ovo):
+            for m in o.modifiers: m.show_viewport=False
+        bpy.context.view_layer.update()
+    def monta(s, mascara, short):
         V,F=ler(); sk=json.load(open(MH+'/default.mhskel')); W=json.load(open(MH+'/default_weights.mhw'))['weights']
         J={k:V[v].mean(0) for k,v in sk['joints'].items()}
         used=sorted({i for f in F for i in f}); mp={o:n for n,o in enumerate(used)}
@@ -101,8 +117,9 @@ class Corpo:
         N=np.empty_like(P).ravel(); o.data.vertices.foreach_get('normal',N); s.N=N.reshape(-1,3)
         E=np.empty(len(o.data.edges)*2,int); o.data.edges.foreach_get('vertices',E); E=E.reshape(-1,2)
         lis=(np.abs(np.abs(P[:,0])-.092)<.05)&(np.abs(P[:,2]-1.278)<.055)&(s.N[:,1]<-.3); pr=np.exp(-((np.abs(P[:,0])-.085)/.036)**2-((P[:,2]-1.274)/.026)**2)*lis; g0=np.zeros(len(P)); np.add.at(g0,E[:,0],1); np.add.at(g0,E[:,1],1)
+        E_=E[(pr[E[:,0]]>0)|(pr[E[:,1]]>0)]
         for _ in range(140):
-            A=np.zeros_like(P); np.add.at(A,E[:,0],P[E[:,1]]); np.add.at(A,E[:,1],P[E[:,0]]); P+=(A/g0[:,None]-P)*pr[:,None]
+            A=np.zeros_like(P); np.add.at(A,E_[:,0],P[E_[:,1]]); np.add.at(A,E_[:,1],P[E_[:,0]]); P+=(A/g0[:,None]-P)*pr[:,None]
         M=np.zeros((len(P),3)); M[:,0]=-1; M[:,1]=-1
         P+=s.N*esculpe(s,P,s.N)[:,None]
         if mascara: M=mascara(s,P)
@@ -115,12 +132,25 @@ class Corpo:
         x1=nt.nodes.new('ShaderNodeMix'); x1.data_type='RGBA'; x1.inputs[6].default_value=(.60,.60,.605,1); x1.inputs[7].default_value=(.93,.38,.17,1)
         x2=nt.nodes.new('ShaderNodeMix'); x2.data_type='RGBA'; x2.inputs[7].default_value=(.95,.125,.008,1)
         L=nt.links; m2=nt.nodes.new('ShaderNodeMapRange'); m2.interpolation_type='SMOOTHSTEP'; m2.inputs[1].default_value=-.0007; m2.inputs[2].default_value=.0009; L.new(c2.outputs['Fac'],m2.inputs[0]); lq=nt.nodes.new('ShaderNodeLightPath'); mv=nt.nodes.new('ShaderNodeMath'); mv.operation='MULTIPLY'; L.new(m2.outputs[0],mv.inputs[0]); L.new(lq.outputs['Is Camera Ray'],mv.inputs[1]); L.new(mv.outputs[0],x1.inputs[0]); L.new(x1.outputs[2],x2.inputs[6]); mr=nt.nodes.new('ShaderNodeMapRange'); mr.interpolation_type='SMOOTHSTEP'; mr.inputs[1].default_value=-.0007; mr.inputs[2].default_value=.0009; L.new(c1.outputs['Fac'],mr.inputs[0]); lp=nt.nodes.new('ShaderNodeLightPath'); mu=nt.nodes.new('ShaderNodeMath'); mu.operation='MULTIPLY'; L.new(mr.outputs[0],mu.inputs[0]); L.new(lp.outputs['Is Camera Ray'],mu.inputs[1]); L.new(mu.outputs[0],x2.inputs[0]); L.new(x2.outputs[2],b.inputs['Base Color'])
-        o.data.materials.clear(); o.data.materials.append(p); sh.data.materials.clear(); sh.data.materials.append(mat('pano',(.028,.028,.031),.8,.2)); s.pele=p
+        o.data.materials.clear(); o.data.materials.append(p); sh.data.materials.clear(); sh.data.materials.append(s.pano(sh,mascara)); s.pele=p
         jt=[np.array(s.H[k]) for k in ('lowerarm01.L','lowerarm01.R')]; vg=o.vertex_groups.new(name='dobras'); dd=np.minimum(np.linalg.norm(P-jt[0],axis=1),np.linalg.norm(P-jt[1],axis=1))
         for i in np.where(dd<.10)[0]: vg.add([int(i)],float(np.clip((.10-dd[i])/.05,0,1)),'REPLACE')
         m=o.modifiers.new('relaxa','SMOOTH'); m.factor=.5; m.iterations=22; m.vertex_group='dobras'
         cabeca(s,mat('ovo',(.60,.60,.605),.5,.35))
         s.arm.hide_render=True
+    def pano(s,sh,mk):
+        p=mat('pano',(.028,.028,.031),.8,.2); G=getattr(mk,'short',[])
+        if not G: return p
+        from musculos import no_short
+        n=len(sh.data.vertices); P=np.empty(n*3); sh.data.vertices.foreach_get('co',P); N=np.empty(n*3); sh.data.vertices.foreach_get('normal',N); nt=p.node_tree; ant=(.028,.028,.031,1); L=nt.links; saida=None
+        for k,(m,aux) in enumerate(sorted(G,key=lambda g:-g[1])):
+            at=sh.data.attributes.new(f'g{k}','FLOAT','POINT'); at.data.foreach_set('value',np.clip(no_short(P.reshape(-1,3),N.reshape(-1,3),m,mk.lado),-.02,.02).astype('f'))
+            a=nt.nodes.new('ShaderNodeAttribute'); a.attribute_name=f'g{k}'; r=nt.nodes.new('ShaderNodeMapRange'); r.interpolation_type='SMOOTHSTEP'; r.inputs[1].default_value=-.0008; r.inputs[2].default_value=.0008; L.new(a.outputs['Fac'],r.inputs[0])
+            c=nt.nodes.new('ShaderNodeLightPath'); u=nt.nodes.new('ShaderNodeMath'); u.operation='MULTIPLY'; L.new(r.outputs[0],u.inputs[0]); L.new(c.outputs['Is Camera Ray'],u.inputs[1])
+            x=nt.nodes.new('ShaderNodeMix'); x.data_type='RGBA'; x.inputs[6].default_value=ant; x.inputs[7].default_value=(.93,.38,.17,1) if aux else (.95,.125,.008,1); L.new(u.outputs[0],x.inputs[0])
+            if saida: L.new(saida,x.inputs[6])
+            saida=x.outputs[2]
+        L.new(saida,nt.nodes['Principled BSDF'].inputs['Base Color']); return p
     def realca(s,me,k,it):
         n=len(me.vertices); P=np.empty(n*3); me.vertices.foreach_get('co',P); P=P.reshape(-1,3); E=np.empty(len(me.edges)*2,int); me.edges.foreach_get('vertices',E); E=E.reshape(-1,2)
         g=np.zeros(n); np.add.at(g,E[:,0],1); np.add.at(g,E[:,1],1); Q=P.copy()

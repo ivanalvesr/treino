@@ -42,13 +42,15 @@ def dois():
     es=[vazio(),vazio()]; [halter(x) for x in es]; return es
 
 # ---------------- terca ----------------
-def stiff():
-    c=Corpo(mascara(('posterior',)),short=(.20,)); mats(); es=dois()
+def stiff(barra_=False):
+    c=Corpo(mascara(('posterior',),('gluteo',)),short=(.20,)); mats(); es=[] if barra_ else dois(); e=vazio(); barra_ and reta(e,comp=.86,disco=(.19,.16))
     def pose(T):
         c.limpa(); a=2+74*T; quadril(c,(0,.03+.19*T,.925-.035*T),a); pernas(c,(.115,.02,ZT),(.06,-1,0),abre=4); c.gira('neck01',(1,0,0),-14*T); c.gira('head',(1,0,0),-10*T)
-        for (L,s),e in zip(LS,es):
+        for L,s in LS if barra_ else (): S=c.cab_('upperarm01.'+L); p=V((s*.25,-.155*(1-T)-.135*T,S.z-.58)); d=p-S; d.x=0; c.segura(L,p,d,(0,1,0),(s*1,.5,0))
+        if barra_: prende(e,meio(c),(1,0,0))
+        for (L,s),e_ in zip(LS,es):
             S=c.cab_('upperarm01.'+L); p=V((s*.215,(-.21)*(1-T)-.17*T,S.z-.585)); d=(p-S); d.x=0
-            c.segura(L,p,d,(0,1,0),(s*1,.5,0)); q,x=c.punho(L); prende(e,q,x)
+            c.segura(L,p,d,(0,1,0),(s*1,.5,0)); q,x=c.punho(L); prende(e_,q,x)
     return pose,((3.7,2.7,1.5),(0,-.02,.84),72)
 def remada():
     c=Corpo(mascara(('dorsal',),('biceps',)),short=(.36,)); mats(); hz=.47; HY=.32; PY=-1.02
@@ -90,22 +92,24 @@ def empurra(cima):
     return pose,(((-2.3,-4.1,2.0),(0,.08,.93),68) if cima else ((-3.0,-3.4,1.95),(0,.02,.90),66))
 def desenvolvimento(): return empurra(True)
 def supino_maquina(): return empurra(False)
-def leg():
-    c=Corpo(mascara(('quadriceps',)),short=(.36,)); mats(); H=V((0,.42,.44)); u=V((0,-.7071,.7071)); t=V((0,.7071,.7071)); I=52; w=V((0,sen(I),cos(I))); nb=V((0,-cos(I),sen(I)))
+def leg(pant=False):
+    c=Corpo(mascara(('panturrilha',)) if pant else mascara(('quadriceps',),('gluteo',)),short=(.36,)); mats(); H=V((0,.42,.44)); u=V((0,-.7071,.7071)); t=V((0,.7071,.7071)); I=52; w=V((0,sen(I),cos(I))); nb=V((0,-cos(I),sen(I)))
     b=H-nb*.150; almofada(b+w*.36,(.36,.08,.80),couro,rot=(-I,0,0)); caixa(b+w*.36-nb*.05,(.26,.02,.70),preto,.005,rot=(-I,0,0)); almofada(H+V((0,-.09,-.135)),(.38,.32,.08),couro,rot=(-20,0,0))
     X=.36; at=lambda k,q,x=0:H+u*k-t*q+V((x,0,0))
     for s in (1,-1): barra([at(.16,.36,s*X),at(1.36,.36,s*X)]); cil(at(.24,.315,s*X),at(1.30,.315,s*X),.019,cromo); e1=at(1.30,.38,s*X); barra([e1,(s*X,e1.y,.05)]); barra([(s*X,e1.y-.10,.035),(s*X,1.12,.035)])
     e1=at(1.30,.38); barra([(-X,e1.y,.035),(X,e1.y,.035)]); barra([(-X,1.10,.035),(X,1.10,.035)]); barra([at(1.33,.36,-X),at(1.33,.36,X)]); p0=at(.17,.37); barra([(-X,p0.y,.035),(X,p0.y,.035)]); [barra([(s*X,p0.y,.05),at(.17,.37,s*X)],(.05,.05)) for s in (1,-1)]
     q=b+w*.60-nb*.08; barra([q,(0,1.08,.05)],(.05,.05)); barra([H+V((0,-.02,-.19)),(0,H.y-.02,.05)],(.05,.05)); barra([b+w*.62-nb*.085,b+w*.0-nb*.085],(.05,.05)); barra([(0,p0.y,.035),(0,1.10,.035)])
-    m=vazio()
+    m=vazio(); qp=-.05
     caixa(at(.105,-.05),(.62,.50,.03),ferro,.006,rot=(45,0,0),pai=m); caixa(at(.088,-.05),(.58,.46,.010),borr,.003,rot=(45,0,0),pai=m)
     for s in (1,-1):
         barra([at(.135,-.12,s*.24),at(.135,.24,s*.24),at(.135,.315,s*X)],(.05,.05),pai=m); cil(at(.07,.315,s*X),at(.20,.315,s*X),.036,preto,.006,pai=m); cil(at(.135,.315,s*X),at(.135,.315,s*.58),.024,cromo,pai=m)
         for k in range(2): x=.425+.045*k; cil(at(.135,.315,s*x),at(.135,.315,s*(x+.038)),.18,preto,.009,pai=m,n=72); cil(at(.135,.315,s*(x+.036)),at(.135,.315,s*(x+.042)),.14,borr,.003,pai=m,n=72); cil(at(.135,.315,s*(x+.03)),at(.135,.315,s*(x+.046)),.046,ferro,.004,pai=m)
         tubo([(s*.14,H.y-.02,H.z-.19),(s*.30,H.y-.02,H.z-.19),(s*.30,H.y+.0,H.z-.03),(s*.30,H.y-.13,H.z-.0)],.0135,ferro,raio=.04); cil((s*.30,H.y-.02,H.z-.025),(s*.30,H.y-.135,H.z+.001),.0185,borr,.006)
     def pose(T):
-        c.limpa(); quadril(c,H,-I); D=.52+.325*T; m.location=u*D
-        for L,s in LS: c.ik('upperleg01.'+L,'lowerleg01.'+L,'foot.'+L,at(D,.03,s*.15),(s*.25,.7,.7)); c.pe(L,-135,8)
+        c.limpa(); quadril(c,H,-I); D=.52+.325*T; m.location=u*D; q=.03; g=0
+        if pant:   # so a ponta dos pes na borda de baixo; a plataforma acompanha a bola do pe
+            g=-16+44*T; D=.80; q=.24; r=math.radians(-135+g); m.location=u*(D+(V((0,.105*-math.cos(r)+(ZT-.018)*math.sin(r),.105*-math.sin(r)-(ZT-.018)*math.cos(r))).dot(u))-(ZT-.018)-.0)
+        for L,s in LS: c.ik('upperleg01.'+L,'lowerleg01.'+L,'foot.'+L,at(D,q,s*.15),(s*.25,.7,.7)); c.pe(L,-135+g,8,-max(g,0)*.9)
         c.gira('neck01',(1,0,0),12); c.gira('head',(1,0,0),10)
         for L,s in LS: c.segura(L,(s*.30,H.y-.075,H.z-.012),(-s*.1,-.35,-1),(-s,0,-.05),(s*.5,1,.1))
     return pose,((4.1,1.0,2.0),(0,.12,.70),60)
@@ -165,12 +169,14 @@ def abdominal():
     return pose,((-3.1,-3.3,1.75),(0,.03,.82),66)
 
 # ---------------- quarta ----------------
-def smith():
+def smith(livre=False):
     c=Corpo(mascara(('quadriceps',)),short=(.36,)); mats(); BY=.10; X=.60; e=vazio()
-    for s in (1,-1): barra([(s*X,BY+.06,.05),(s*X,BY+.06,2.02)]); cil((s*X,BY,.10),(s*X,BY,1.98),.017,cromo); barra([(s*X,-.42,.035),(s*X,.62,.035)]); ponta(s*X,-.42); ponta(s*X,.62); barra([(s*X,BY+.09,1.45),(s*X,.60,.05)],(.045,.045)); caixa((s*X,BY+.01,.09),(.08,.10,.05),ferro,.005); caixa((s*X,BY+.01,1.985),(.08,.10,.04),ferro,.005)
-    barra([(-X,BY+.06,2.02),(X,BY+.06,2.02)]); barra([(-X,.60,.035),(X,.60,.035)])
+    for s in (() if livre else (1,-1)): barra([(s*X,BY+.06,.05),(s*X,BY+.06,2.02)]); cil((s*X,BY,.10),(s*X,BY,1.98),.017,cromo); barra([(s*X,-.42,.035),(s*X,.62,.035)]); ponta(s*X,-.42); ponta(s*X,.62); barra([(s*X,BY+.09,1.45),(s*X,.60,.05)],(.045,.045)); caixa((s*X,BY+.01,.09),(.08,.10,.05),ferro,.005); caixa((s*X,BY+.01,1.985),(.08,.10,.04),ferro,.005)
+    if not livre: barra([(-X,BY+.06,2.02),(X,BY+.06,2.02)]); barra([(-X,.60,.035),(X,.60,.035)])
     cil((-.92,0,0),(.92,0,0),.0145,cromo,.003,pai=e)
-    for s in (1,-1): cil((s*(X-.045),0,0),(s*(X+.045),0,0),.034,preto,.006,pai=e); cil((s*.655,0,0),(s*.69,0,0),.024,ferro,pai=e); anilha(e,.71,s,.19,.034); anilha(e,.748,s,.16,.03)
+    for s in (1,-1):
+        if not livre: cil((s*(X-.045),0,0),(s*(X+.045),0,0),.034,preto,.006,pai=e)
+        cil((s*.655,0,0),(s*.69,0,0),.024,ferro,pai=e); anilha(e,.71,s,.19,.034); anilha(e,.748,s,.16,.03)
     def pose(T):
         c.limpa(); a=5+27*T; hy=BY-(.088*cos(a)-.492*sen(a)); quadril(c,(0,hy,.915-.405*T),a); pernas(c,(.165,-.10+.0*T,ZT),(.28,-1,0),abre=12); c.gira('neck01',(1,0,0),-a*.45); c.gira('head',(1,0,0),-a*.3)
         S=(c.cab_('upperarm01.L')+c.cab_('upperarm01.R'))/2; R=Matrix.Rotation(math.radians(a),3,'X'); b=S+R@V((0,.118,.030)); b.y=BY; e.location=b
@@ -254,7 +260,7 @@ def supino_reto():
             c.gira('clavicle.'+L,(0,1,0),s*3); S=c.cab_('upperarm01.'+L); p=lerp(S+V((s*.215,-.115,.185)),S+V((s*.03,-.06,.575)),T); p.x+=s*.05*math.sin(math.pi*T); c.segura(L,p,(s*.05*(1-T),-.04,1),(0,-1,0),(s*1,-.35,-1)); q,x=c.punho(L); prende(e,q,x)
     return pose,((-2.5,-3.0,3.2),(0,.20,.60),70)
 def hiper():
-    c=Corpo(mascara(('posterior',),('lombar',)),short=(.20,)); mats(); H=V((0,-.10,.90)); d=V((0,.7071,-.7071)); fr=V((0,-.7071,-.7071)); A=H+d*.868
+    c=Corpo(mascara(('posterior',),('lombar','gluteo')),short=(.20,)); mats(); H=V((0,-.10,.90)); d=V((0,.7071,-.7071)); fr=V((0,-.7071,-.7071)); A=H+d*.868
     for s in (1,-1): almofada(H+d*.15+fr*.155+V((s*.095,0,0)),(.16,.08,.26),couro,rot=(45,0,0))
     p=H+d*.18+fr*.215; barra([H+d*.05+fr*.215,A+d*.02+fr*.17]); caixa(H+d*.15+fr*.205,(.32,.02,.20),preto,.005,rot=(45,0,0))
     pl=A+d*(ZT+.016)+fr*.06; caixa(pl,(.44,.30,.025),ferro,.006,rot=(45,0,0)); caixa(pl-d*.014,(.42,.28,.008),borr,.003,rot=(45,0,0)); 
@@ -279,7 +285,7 @@ def remada_apoiada():
         for L,s in LS: c.gira('clavicle.'+L,(0,0,1),s*(-6+14*T)); c.segura(L,p+V((s*.268,0,0)),(0,-.08-.25*T,-1),(0,1,0),(s*.7,1,.35))
     return pose,((2.7,3.7,2.2),(0,.12,.68),66)
 def afundo():
-    c=Corpo(mascara(('quadriceps',)),short=(.36,)); mats(); es=dois()
+    c=Corpo(mascara(('quadriceps',),('gluteo',)),short=(.36,)); mats(); es=dois()
     def pose(T):
         c.limpa(); quadril(c,(0,.02,.845-.345*T),3+3*T)
         c.ik('upperleg01.R','lowerleg01.R','foot.R',(-.10,-.36,ZT),(-.08,-1,.2)); c.pe('R',0,4); g=32+22*T; r=math.radians(g); by=.34; A=(.10,by+.105*math.cos(r)-(ZT-.018)*math.sin(r),.018+.105*math.sin(r)+(ZT-.018)*math.cos(r))

@@ -13,6 +13,8 @@ def LIN(s):
     'deltpost':[([p(.150,.045,1.440),e(A,B,.18,(0,1,.35)),e(A,B,.54,(.25,.5,.9))],.034,.5)],
     'trapezio':[([p(.001,.10,1.45),p(.001,.10,1.19)],.082,.9)],
     'lombar':[([p(.034,.10,1.27),p(.036,.10,1.02)],.034,.2)],
+    'obliquo':[([p(.135,-.05,1.24),p(.140,-.03,1.05)],.042,.3)],
+    'adutor':[([p(.045,-.03,.86),p(.070,-.02,.74),p(.105,-.01,.60)],.046,.35)],
     'abdomen':[([f(.043,1.245),f(.043,1.02)],.046,.1)],
     'dorsal':[([p(.175,.06,1.345),p(.150,.08,1.235),p(.070,.10,1.095)],.047,.35),([p(.105,.10,1.29),p(.075,.10,1.19),p(.045,.10,1.09)],.044,.3),([p(.06,.10,1.27),p(.04,.10,1.12)],.032,.3)],
     'posterior':[([e(H,K,.12,(.45,1,0)),e(H,K,.5,(.5,1,0)),e(H,K,.94,(.75,.8,0))],.036,.4),([e(H,K,.12,(-.45,1,0)),e(H,K,.5,(-.5,1,0)),e(H,K,.94,(-.75,.8,0))],.036,.4),([e(H,K,.10,(0,1,0)),e(H,K,.72,(0,1,0))],.030,.3)],
@@ -26,6 +28,7 @@ def dist(Q,pts,w,pon):
         u=b-a; l=u@u; t=np.clip((Q-a)@u/l,0,1); d=np.linalg.norm(Q-a-t[:,None]*u,axis=1); m=d<best; best[m]=d[m]; T[m]=(L[i]+t[m]*math.sqrt(l))/L[-1]
     return w*(np.sin(np.pi*np.clip(T,0,1))**pon*.72+.28)-best
 def mascara(prin,aux=(),lado=None):
+    SH=('gluteo','medio'); sh=[(n,0) for n in prin if n in SH]+[(n,1) for n in aux if n in SH]; prin=[n for n in prin if n not in SH]; aux=[n for n in aux if n not in SH]
     def faz(c,P):
         s=Esc(c,P,c.N); D=LIN(s); M=np.zeros((len(P),3)); M[:,:2]=-1
         E=np.empty(len(c.ob.data.edges)*2,int); c.ob.data.edges.foreach_get('vertices',E); E=E.reshape(-1,2); g=np.zeros(len(P)); np.add.at(g,E[:,0],1); np.add.at(g,E[:,1],1)
@@ -49,7 +52,14 @@ def mascara(prin,aux=(),lado=None):
                 M[:,j]=np.maximum(M[:,j],np.clip(d,-.02,.02))
                 M[:,2]+=(ramp(d,0,.02)*.0016-np.exp(-(d/.004)**2)*.0016)
         return M
+    faz.short=sh; faz.lado=lado; faz.chave=(tuple(prin),tuple(aux),lado,tuple(sh))
     return faz
+def no_short(P,N,n,lado=None):
+    """marca o gluteo por cima do short (o short cobre o musculo)"""
+    x=np.abs(P[:,0])
+    if n=='gluteo': r=np.sqrt(((x-.088)/.079)**2+((P[:,2]-.925)/.098)**2); d=np.minimum((1-r)*.079,(N[:,1]-.12)*.06)
+    else: r=np.sqrt(((P[:,1]+.0)/.072)**2+((P[:,2]-.985)/.066)**2); d=np.minimum((1-r)*.066,(np.abs(N[:,0])-.45)*.06)
+    return np.where(P[:,0]*lado>0,d,-.02) if lado else d
 def quadri(s,P):
     r=np.full(len(P),-1.)
     for L,sg in (('L',1),('R',-1)):

@@ -3150,14 +3150,22 @@ var animados = [], animQuadro = null;      /* desenhos visíveis agora */
 var FOTO3D = {
   "ex-hack-squat":{d:1}, "ex-supino-inc-halteres":{a:1}, "ex-puxada-frontal":{a:1}, "ex-elev-lateral-polia":{}, "ex-triceps-polia":{},
   "ex-extensora":{}, "ex-mesa-flexora":{a:1}, "ex-panturrilha-pe":{}, "ex-rosca-direta":{a:1},
-  "ex-stiff-halteres":{d:1}, "ex-remada-baixa":{a:1}, "ex-supino-maquina":{a:1}, "ex-leg-press":{}, "ex-desenvolvimento-maquina":{a:1}, "ex-crucifixo-inverso":{a:1},
+  "ex-stiff-halteres":{d:1,a:1,v:3}, "ex-remada-baixa":{a:1}, "ex-supino-maquina":{a:1}, "ex-leg-press":{a:1,v:3}, "ex-desenvolvimento-maquina":{a:1}, "ex-crucifixo-inverso":{a:1},
   "ex-rosca-martelo":{a:1}, "ex-triceps-testa-alta":{}, "ex-abdominal-maquina":{},
   "ex-agacho-smith":{d:1}, "ex-peck-deck":{}, "ex-puxada-neutra":{a:1}, "ex-flexora-sentada":{a:1}, "ex-elev-lateral-maquina":{}, "ex-panturrilha-sentada":{},
   "ex-rosca-scott":{a:1}, "ex-triceps-testa":{},
-  "ex-hiperextensao":{a:1}, "ex-remada-apoiada":{a:1}, "ex-supino-reto-halteres":{a:1}, "ex-afundo":{d:1}, "ex-elev-lateral":{}, "ex-rosca-inclinada":{a:1},
-  "ex-face-pull":{a:1}, "ex-triceps-corda":{}
+  "ex-hiperextensao":{a:1,v:3}, "ex-remada-apoiada":{a:1}, "ex-supino-reto-halteres":{a:1}, "ex-afundo":{d:1,a:1,v:3}, "ex-elev-lateral":{}, "ex-rosca-inclinada":{a:1},
+  "ex-face-pull":{a:1}, "ex-triceps-corda":{},
+  /* outros programas e trocas */
+  "ex-hip-thrust":{a:1}, "ex-hip-thrust-maquina":{a:1}, "ex-gluteo-coice":{a:1}, "ex-gluteo-maquina":{a:1}, "ex-agacho-bulgaro":{d:1,a:1}, "ex-abdutora":{}, "ex-adutora":{},
+  "ex-stiff-barra":{d:1,a:1}, "ex-terra":{a:1}, "ex-flexora-pe":{a:1}, "ex-belt-squat":{d:1,a:1}, "ex-agacho-livre":{d:1}, "ex-agacho-goblet":{d:1}, "ex-pendulo":{d:1},
+  "ex-leg-press-horizontal":{a:1}, "ex-panturrilha-leg":{},
+  "ex-supino-inc-maquina":{a:1}, "ex-supino-declinado-maquina":{a:1}, "ex-supino-reto-barra":{a:1}, "ex-crossover":{a:1}, "ex-flexao":{d:1,a:1}, "ex-mergulho":{d:1,a:1},
+  "ex-barra-fixa":{a:1}, "ex-remada-curvada":{a:1}, "ex-remada-unilateral":{a:1}, "ex-remada-articulada":{a:1}, "ex-puxada-articulada":{a:1}, "ex-remada-cavalinho":{a:1}, "ex-pullover-maquina":{}, "ex-pulldown":{a:1},
+  "ex-desenvolvimento-halteres":{a:1}, "ex-elev-frontal":{}, "ex-rosca-polia":{a:1}, "ex-triceps-unilateral":{}, "ex-triceps-coice":{a:1}, "ex-triceps-banco":{d:1,a:1}, "ex-mergulho-maquina":{a:1},
+  "ex-ab-wheel":{d:1,a:1}, "ex-abdominal-polia":{}, "ex-abdominal-supra":{}, "ex-elev-pernas":{a:1}, "ex-prancha":{a:1}
 };
-var FOTO_VER = 2;                          /* subir ao trocar imagens já publicadas */
+var FOTO_VER = 2;                          /* subir ao trocar todas; para trocar só uma, pôr "v" nela */
 var fotoTam = window.ResizeObserver ? new ResizeObserver(function(l){ l.forEach(function(x){ if(x.target._maior) x.target._maior(); }); }) : null;
 function montarFoto(svg, id){
   var velho = svg.innerHTML, quadro = null, im = null, grande = false, onde = 0, NS = "http://www.w3.org/2000/svg";
@@ -3181,7 +3189,7 @@ function montarFoto(svg, id){
     });
     novo.setAttribute("x", -2000);               /* fora do quadro até carregar */
     quadro.appendChild(novo);
-    novo.setAttribute("href", "ex3d/"+id.slice(3)+(g ? "" : "-p")+".webp?v="+FOTO_VER);
+    novo.setAttribute("href", "ex3d/"+id.slice(3)+(g ? "" : "-p")+".webp?v="+(FOTO3D[id].v || FOTO_VER));
   }
   svg._carregar = function(){                    /* só quando aparece na tela, e no tamanho em que aparece */
     svg._carregar = null;

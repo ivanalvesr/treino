@@ -255,6 +255,7 @@ EX={'extensora':extensora,'rosca-direta':rosca,'supino-inc-halteres':supino,'pux
 if __name__=='__main__':
     sys.modules['ex3d']=sys.modules['__main__']
     from ex3d_b import EXB; EX.update(EXB)
+    from ex3d_c import EXC; EX.update(EXC)
     a=sys.argv[sys.argv.index('--')+1:]; n=a[0]; limpar(); pose,cam=EX[n](); cena(int(a[2]),*cam,int(a[3])); O=os.path.dirname(os.path.abspath(__file__))+'/out/'
     if len(a)>4 and a[1]!='quadros': 
         t=[float(x) for x in a[4].split(',')]; zoom(t[:3],t[3])
