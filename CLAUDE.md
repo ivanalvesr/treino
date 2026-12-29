@@ -167,6 +167,11 @@ propõe até 3 focos. `RUIDO` diz qual diferença cabe na variação do aparelho
 não veio do app, dose, caloria e doença, e tira treino e cardio de quem está sem liberação. O aviso da gordura visceral
 (nível 10 ou mais) é do app, não da IA. Aceite próprio (`mesok`); só a última análise fica guardada, em `tw1:med:`.
 
+**Meta por etapas** (`cartaoMeta()`, `etapaPara()`, `situacaoMeta()`): conta do app, sem IA. Uma etapa por vez, de 5% do
+peso, a 0,5 kg por semana; não mostra o total a perder, que desanima. A previsão usa as pesagens das últimas 6 semanas e só
+aparece com 14 dias delas. Não é oferecida a menor de 18, gestante, sem liberação médica, com IMC perto de 25 ou com menos
+de 22% de gordura. Peso parado com gordura caindo no exame conta como progresso. Guardada em `tw1:med:` (`meta`, `etapas`, `alt`).
+
 **Fase de adaptação** (`tw1:adap:<nome>`): 3 semanas com no máximo 2 séries por
 exercício, só na tela (`treinosComTrocas()`); o programa não muda. Oferecida no Início a
 quem está começando; liga e desliga em Dias de treino.

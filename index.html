@@ -147,6 +147,10 @@ main{padding:12px 10px 0}
 .medt thead th{border-top:0;font-size:14px;color:var(--fg2)}
 #meddia{padding-right:12px;text-align:left}
 .medaviso{margin:10px 0 0;font-size:15px;color:var(--fg)}
+.metan{margin:10px 0 8px;font-size:20px}
+.metab{height:12px;border-radius:999px;background:var(--card2);border:1px solid var(--line);overflow:hidden}
+.metab i{display:block;height:100%;background:var(--accent)}
+.metap{display:flex;justify-content:space-between;margin-top:6px;font-size:14px;color:var(--fg2);font-variant-numeric:tabular-nums}
 .mestxt{margin:10px 0 14px;font-size:16px;line-height:1.5}
 .mesli{margin:6px 0 14px;padding-left:18px;font-size:15px;line-height:1.45}
 .mesli li{margin-top:6px}
@@ -2796,8 +2800,9 @@ function unirDados(dados){
       return;
     }
     if(k.indexOf(PREFIX+"med:") === 0){                  /* medidas: une por dia, fica a mais recente */
-      var meus = lerObj(k), vindos; try{ vindos = (JSON.parse(dados[orig]) || {}).m || {}; }catch(e){ return; }
+      var meus = lerObj(k), vindos, outro; try{ outro = JSON.parse(dados[orig]) || {}; vindos = outro.m || {}; }catch(e){ return; }
       meus.m = meus.m || {};
+      if(!meus.meta && !meus.etapas) ["meta","etapas","alt"].forEach(function(x){ if(outro[x]) meus[x] = outro[x]; });
       Object.keys(vindos).forEach(function(d){ if(vindos[d] && !((meus.m[d]||{}).t >= vindos[d].t)) meus.m[d] = vindos[d]; });
       LS.set(k, JSON.stringify(meus));
       return;
@@ -4132,7 +4137,7 @@ function renderMedidas(aviso){
   }
   var exame = MEDIDAS.filter(function(c){ return c[5]; }), fita = MEDIDAS.filter(function(c){ return !c[5]; }), ge = exame.map(graf).join("");
   var html = '<div class="sechead"><h1>Evolução</h1><div class="sub">'+plural(dias.length,"registro","registros")+'</div></div>'+abaHist()+
-    cartaoExame()+cartaoMes()+'<section class="ini"><h2>Novo registro</h2><div class="rot">Preencha só o que você tem.</div>'+
+    cartaoExame()+cartaoMes()+cartaoMeta()+'<section class="ini"><h2>Novo registro</h2><div class="rot">Preencha só o que você tem.</div>'+
     '<label class="campo">Data<span class="fld"><input type="date" id="meddia" value="'+dia+'" max="'+state.date+'"></span></label>'+
     '<div class="med3">'+fita.map(campo).join("")+'</div>'+
     '<details class="medex"'+(state.medEx || exame.some(function(c){ return reg[c[0]]; }) ? " open" : "")+'><summary>Bioimpedância</summary>'+
@@ -4318,6 +4323,99 @@ function acaoMes(a){
       fim();
     }); })
     .catch(function(){ fim("Sem resposta do servidor da IA. Confira a internet e tente de novo."); });
+}
+/* Meta por etapas: só conta do app, nada sai do aparelho. Uma etapa por vez, de 5% do peso,
+   a META_KG por semana (no máximo 0,7% do peso). Em tw1:med: meta = { de, para, ini } e
+   etapas = [{ de, para, ini, fim }], as já concluídas; alt = altura, se não veio da anamnese.
+   Não oferece perder peso a menor de 18, gestante, quem espera liberação médica nem a quem
+   já está com IMC perto de 25 ou, no exame, com menos de 22% de gordura (o app não sabe o sexo; para mulher isso já é baixo). */
+var META_KG = 0.5;
+function alturaDe(v){ var r = respostas() || {}, cm = numKg(r.altura) || numKg(lerSup().cm) || v.alt; return cm >= 100 && cm <= 230 ? cm : null; }
+function ritmoMeta(kg){ return Math.min(META_KG, kg*0.007); }
+/* { para, semanas } ou { nao:motivo } */
+function etapaPara(v){
+  var r = respostas() || {}, cm = alturaDe(v), ps = diasMed(v, "peso"), g = diasMed(v, "gordura"), kg = ps.length ? v.m[ps[ps.length-1]].peso : null;
+  if(marcou(r,"idade","m18") || marcou(r,"cond","gest")) return { nao:"fora" };
+  if(avisosDe(r).some(function(a){ return a.nivel === "alto"; })) return { nao:"medico" };
+  if(!kg || diasEntre(ps[ps.length-1], state.date) > 14) return { nao:"peso" };
+  if(!cm) return { nao:"altura" };
+  var piso = 25*cm*cm/10000, para = Math.round(Math.max(kg*0.95, piso)*2)/2;
+  if(kg - para < 1 || (g.length && v.m[g[g.length-1]].gordura < 22)) return { nao:"faixa" };
+  return { de:kg, para:para, semanas:Math.ceil((kg - para)/ritmoMeta(kg)) };
+}
+/* kg por semana, pela reta que melhor passa pelos pesos das últimas 6 semanas da etapa.
+   Com menos de 14 dias de pesagens, água e comida pesam mais que a tendência: devolve null */
+function ritmoReal(v, ini){
+  var ds = diasMed(v, "peso").filter(function(d){ return d >= ini; }), fim = ds[ds.length-1];
+  ds = ds.filter(function(d){ return diasEntre(d, fim) <= 42; });
+  if(ds.length < 2 || diasEntre(ds[0], fim) < 14) return null;
+  var x = ds.map(function(d){ return diasEntre(ds[0], d)/7; }), y = ds.map(function(d){ return v.m[d].peso; }), n = ds.length;
+  var mx = x.reduce(function(a,b){ return a+b; })/n, my = y.reduce(function(a,b){ return a+b; })/n, c = 0, q = 0;
+  x.forEach(function(xi, i){ c += (xi-mx)*(y[i]-my); q += (xi-mx)*(xi-mx); });
+  return c/q;
+}
+function situacaoMeta(v){
+  var m = v.meta, ds = diasMed(v, "peso").filter(function(d){ return d >= m.ini; }), ult = ds[ds.length-1], kg = ult ? v.m[ult].peso : m.de;
+  var o = { kg:kg, ult:ult, falta:Math.max(0, Math.round((kg - m.para)*10)/10), feito:Math.max(0, Math.min(100, Math.round((m.de - kg)/(m.de - m.para)*100))), avisos:[] };
+  o.concluida = kg <= m.para;
+  o.prazo = somarDias(m.ini, Math.ceil((m.de - m.para)/ritmoMeta(m.de))*7);
+  var rr = o.ritmo = ritmoReal(v, m.ini);
+  if(rr === null) o.txt = "Pelo ritmo de "+fmtKg(ritmoMeta(m.de))+" kg por semana, a etapa termina por volta de "+brDate(o.prazo, true)+". A previsão pelo seu ritmo aparece com 2 semanas de pesagens.";
+  else if(rr > -0.1) o.txt = "Nas últimas semanas o peso "+(rr > 0.1 ? "subiu" : "ficou estável")+", então ainda não dá para prever a data. Uma ou duas semanas assim é comum; mais que isso, vale rever a alimentação.";
+  else o.txt = "Você está perdendo cerca de "+fmtKg(-rr)+" kg por semana. Nesse ritmo, a etapa termina por volta de "+brDate(somarDias(state.date, Math.ceil(o.falta/-rr*7)), true)+".";
+  if(rr !== null && -rr > kg*0.01) o.avisos.push({ nivel:"medio", tit:"Está rápido demais", txt:"Perder mais de 1% do peso por semana costuma levar músculo junto. Coma um pouco mais e, se não foi de propósito, procure um médico." });
+  /* exame da época do início contra o último */
+  function exame(id){
+    var ex = diasMed(v, id), base = ex.filter(function(d){ return d <= m.ini && diasEntre(d, m.ini) <= 45; }).pop(), fim = ex[ex.length-1];
+    return base && fim > m.ini ? Math.round((v.m[fim][id] - v.m[base][id])*10)/10 : 0;
+  }
+  var gor = exame("gordurakg"), mus = exame("musculo");
+  if(rr !== null && rr > -0.1 && gor < -1 && mus > -1) o.txt = "O peso quase não mudou, mas nos exames a gordura caiu "+fmtKg(-gor)+" kg e o músculo se manteve. Está funcionando: olhe a gordura, não só a balança.";
+  if(avisosDe(respostas() || {}).some(function(a){ return a.nivel === "alto"; })) o.avisos.push({ nivel:"alto", tit:"Fale com o médico sobre a meta", txt:"Sua anamnese pede uma avaliação médica. Combine com o médico se vale seguir perdendo peso agora." });
+  if(mus <= -1)
+    o.avisos.push({ nivel:"medio", tit:"Cuidado com o músculo", txt:"Nos exames, a massa muscular caiu "+fmtKg(-mus)+" kg desde o início da etapa. Mantenha as cargas do treino, a proteína e vá mais devagar." });
+  o.velho = !ult || diasEntre(ult, state.date) > 9;
+  return o;
+}
+function cartaoMeta(){
+  var v = lerMed(), m = v.meta, r = respostas() || {}, feitas = v.etapas || [], erro = '<div class="erro" role="alert"></div>', p = etapaPara(v);
+  if(p.nao === "fora") return "";
+  var h = '<section class="ini" id="cmeta"><h2>Meta por etapas</h2>', hist = feitas.length ? '<div class="rot">'+plural(feitas.length,"etapa concluída","etapas concluídas")+': '+fmtKg(feitas[0].de)+' &rarr; '+fmtKg(feitas[feitas.length-1].para)+' kg</div>' : '';
+  if(!m){
+    var cm = alturaDe(v), ps = diasMed(v, "peso"), kg = ps.length ? v.m[ps[ps.length-1]].peso : null;
+    /* quem quer outra coisa só vê a oferta se o peso já pesa na saúde */
+    if(!feitas.length && r.obj !== "emag" && !(cm && kg/(cm*cm/10000) >= 30)) return "";
+    if(p.nao === "medico") return h+hist+'<div class="rot">Sua anamnese pede uma avaliação médica. Combine a meta de peso com o médico antes de começar.</div></section>';
+    if(p.nao === "peso") return h+hist+'<div class="rot">Registre o seu peso de hoje, logo abaixo, para o app montar a primeira etapa.</div></section>';
+    if(p.nao === "altura") return h+hist+'<div class="rot">Falta só a sua altura para montar a etapa.</div><label class="campo">Altura<span class="fld"><input type="text" inputmode="numeric" id="metaalt" maxlength="5"><span class="u">cm</span></span></label>'+erro+'<div class="acoes"><button class="btn cheio" data-meta="altura">Continuar</button></div></section>';
+    if(p.nao === "faixa") return feitas.length ? h+hist+'<div class="rot">Pelo seu peso e pelo exame, não há motivo para outra etapa de perda. Agora é manter.</div></section>' : "";
+    return h+hist+'<div class="rot">'+(feitas.length ? 'Próxima etapa' : 'Em vez de um número distante, uma etapa por vez')+':</div>'+
+      '<p class="mestxt"><b>'+fmtKg(p.de)+' &rarr; '+fmtKg(p.para)+' kg</b><br>'+fmtKg(p.de - p.para)+' kg em cerca de '+plural(p.semanas,"semana","semanas")+', perto de '+fmtKg(ritmoMeta(p.de))+' kg por semana.</p>'+
+      (["pressao","coracao","diabetes","outra"].some(function(c){ return marcou(r,"cond",c); }) || marcou(r,"remedio","sim") ? '<div class="nota">Você tem uma condição de saúde ou toma remédio todo dia: mostre esta meta ao seu médico, porque perder peso pode mudar o tratamento.</div>' : '')+
+      '<div class="acoes"><button class="btn cheio" data-meta="comecar">Começar esta etapa</button></div></section>';
+  }
+  var o = situacaoMeta(v);
+  h += hist+'<div class="rot">Etapa '+(feitas.length+1)+' &middot; desde '+brDate(m.ini, true)+'</div>'+
+    '<div class="metan"><b>'+(o.concluida ? 'Etapa concluída' : 'Faltam '+fmtKg(o.falta)+' kg')+'</b></div>'+
+    '<div class="metab" role="progressbar" aria-label="Progresso da etapa" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+o.feito+'"><i style="width:'+o.feito+'%"></i></div>'+
+    '<div class="metap"><span>'+fmtKg(m.de)+' kg</span><span>hoje '+fmtKg(o.kg)+'</span><span>'+fmtKg(m.para)+' kg</span></div>';
+  if(o.concluida) return h+'<p class="mestxt">Você chegou a '+fmtKg(o.kg)+' kg. Pode seguir para a próxima ou passar umas semanas só mantendo.</p>'+htmlAvisos(o.avisos)+
+    '<div class="acoes"><button class="btn cheio" data-meta="concluir">Fechar esta etapa</button></div></section>';
+  return h+'<p class="mestxt">'+o.txt+'</p>'+(o.velho ? '<div class="nota">Pese-se uma vez por semana, de manhã, e registre abaixo para a previsão acompanhar.</div>' : '')+
+    htmlAvisos(o.avisos)+'<div class="acoes"><button class="btn" data-meta="encerrar">Encerrar meta</button></div></section>';
+}
+function acaoMeta(a){
+  var v = lerMed(), p;
+  if(a === "altura"){
+    var n = numKg(document.getElementById("metaalt").value); if(n && n < 3) n *= 100;                /* 1,86 vira 186 */
+    if(!(n >= 100 && n <= 230)){ document.querySelector("#cmeta .erro").textContent = "Digite a altura em centímetros, como 175."; return; }
+    v.alt = Math.round(n);
+  }
+  if(a === "comecar"){ p = etapaPara(v); if(p.nao) return redesenharMedidas(); v.meta = { de:p.de, para:p.para, ini:diasMed(v, "peso").pop() }; }
+  if(a === "concluir" && v.meta){ v.etapas = (v.etapas || []).concat([{ de:v.meta.de, para:v.meta.para, ini:v.meta.ini, fim:situacaoMeta(v).ult }]); delete v.meta; }
+  if(a === "encerrar"){ if(!confirm("Encerrar esta meta? Seus pesos continuam guardados.")) return; delete v.meta; }
+  LS.set(medKey(), JSON.stringify(v));
+  redesenharMedidas();
 }
 /* troca de data: mostra o que há naquele dia e mantém o que foi digitado e ainda não salvo */
 function diaMedOk(d){ return /^20\d\d-\d\d-\d\d$/.test(d) && d <= state.date; }
@@ -4990,12 +5088,13 @@ function go(id){
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-gsem],[data-exame],[data-mes],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-gsem],[data-exame],[data-mes],[data-meta],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-gsem")) return verSemana(t);
   if(t.hasAttribute("data-exame")) return acaoExame(t.getAttribute("data-exame"));
   if(t.hasAttribute("data-mes")) return acaoMes(t.getAttribute("data-mes"));
+  if(t.hasAttribute("data-meta")) return acaoMeta(t.getAttribute("data-meta"));
   if(t.hasAttribute("data-medac")) return acaoMedidas(t);
   if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); state.medD = null; state.medEx = false; return renderHist(); }
 
