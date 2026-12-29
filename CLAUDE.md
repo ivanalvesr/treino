@@ -61,7 +61,8 @@ precisa de grupamento em `GRUPO_FORA` e de aparelho em `APARELHO`, no bloco
 de dados.
 
 **Ícones dos cartões** (`ICO`, `icone()`, `titulo()`): Início, Evolução e Perfil usam o mesmo ícone e a mesma cor por
-assunto (`COR_ICO`): treino azul, saúde verde, IA roxo, conta e dados cinza. Amarelo é só para pendência.
+assunto (`COR_ICO`): treino azul, saúde verde, IA roxo, conta e dados cinza. Amarelo é só para pendência. Em Treino e Exercícios
+há poucos ícones de propósito; o desenho fica em um quadro que redefine `--card`, porque o contorno do corpo (`.cont`) usa a cor do fundo.
 
 **Cores**: sempre pelas variáveis de `:root`, com o par em
 `:root[data-tema="claro"]`. O escuro é o padrão; a escolha fica em `tw1:tema`,

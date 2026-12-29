@@ -84,13 +84,13 @@ button,input{font-family:inherit;font-size:16px}
 #tema svg{display:block;width:22px;height:22px;margin:auto}
 #tema .sol,[data-tema="claro"] #tema .lua{display:none}
 [data-tema="claro"] #tema .sol{display:block}
-#tabs{display:flex;gap:6px;padding:0 8px 8px}
+#tabs{display:flex;gap:4px;margin:0 12px 10px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:16px}
 .tab{
   flex:1 1 0;min-width:0;padding:0;min-height:var(--tap);
-  background:var(--card);color:var(--fg);border:1px solid var(--line);
-  border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;
+  background:transparent;color:var(--fg2);border:0;
+  border-radius:12px;font-weight:700;font-size:15px;cursor:pointer;
 }
-.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--sobre-accent)}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--sobre-accent)}
 body:not(.treinando) #tabs,body:not(.treinando) #progwrap{display:none}
 #progwrap{height:6px;background:var(--trilho)}
 #progfill{height:100%;width:0;background:var(--done);transition:width .15s linear}
@@ -104,8 +104,9 @@ main{padding:12px 10px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;overflow:hidden}
 .card.full{border-color:var(--done)}
 /* um exercício aberto por vez; os outros viram uma linha */
-.cab{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:6px 12px 6px 8px;background:transparent;border:0;color:var(--fg);text-align:left;cursor:pointer}
-.cab .mini{flex:0 0 52px;height:52px;color:var(--fg2)}
+.cab{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:9px 14px 9px 10px;background:transparent;border:0;color:var(--fg);text-align:left;cursor:pointer}
+.cab .mini,.topt>svg,.illu>svg,.bibi>svg{--card:var(--card2);background:var(--card2);border-radius:13px}
+.cab .mini{flex:0 0 52px;height:52px;overflow:hidden;color:var(--fg2)}
 .cab .mini svg{display:block;width:52px;height:52px}
 .cab .ctx{flex:1;min-width:0}
 .cab .csub{display:block;margin-top:1px;font-size:14px;color:var(--fg2)}
@@ -113,16 +114,15 @@ main{padding:12px 10px 0}
 .card.full .cnt{background:var(--done);color:var(--sobre-done)}
 .card.aberto{border-color:var(--accent)}
 .card.aberto .mini,.card:not(.aberto) .corpo{display:none}
-.card.aberto .cab{padding-left:12px}
 .card.aberto .cname{font-size:20px}
-.corpo{padding:0 12px 12px}
-.cinfo{display:flex;align-items:center;gap:10px}
+.corpo{padding:0 14px 14px}
+.cinfo{display:flex;align-items:center;gap:12px}
 .cinfo:has(.illu[data-open="1"]){flex-direction:column}
 .cinfo .lado{flex:1;min-width:0}
 .ultima{margin-top:8px;font-size:14px;line-height:1.35;color:var(--fg2)}
 .ultima b{color:var(--amber)}
 .card{position:relative}
-.card.aberto .cab{align-items:flex-start;padding:10px 54px 6px 12px}
+.card.aberto .cab{align-items:flex-start;padding:12px 54px 8px 14px}
 .card.aberto .cnt{margin-top:4px}
 .btroca{position:absolute;top:6px;right:6px;width:var(--tap);height:var(--tap);padding:0;background:transparent;border:0;border-radius:10px;color:var(--fg2);cursor:pointer}
 .btroca svg{display:block;width:20px;height:20px;margin:auto}
@@ -194,7 +194,7 @@ main{padding:12px 10px 0}
 .troca{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .troca[hidden]{display:none}
 .troca .rot{font-size:14px;color:var(--fg2);line-height:1.4}
-.topt{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;margin-top:8px;padding:6px 10px;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:10px;font-size:16px;font-weight:700;text-align:left;cursor:pointer}
+.topt{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;margin-top:8px;padding:6px 10px;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:14px;font-size:16px;font-weight:700;text-align:left;cursor:pointer}
 .topt svg{flex:0 0 52px;width:52px;height:52px;color:var(--fg2)}
 .topt small{display:block;font-size:14px;font-weight:400;color:var(--fg2)}
 .topt small.al{color:var(--amber)}
@@ -209,7 +209,7 @@ main{padding:12px 10px 0}
 .pill.apa{background:var(--apa-bg);color:var(--apa)}   /* aparelho/estação */
 /* orientação de progressão (texto de personal): dica por exercício e ciclo de 15 dias */
 .ciclo{font-size:14px;color:var(--fg2);margin:-4px 2px 12px;line-height:1.35}
-.dica{margin-top:8px;padding:8px 10px;border-radius:8px;font-size:14px;line-height:1.35;background:var(--card2);color:var(--fg2)}
+.dica{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.35;background:var(--card2);color:var(--fg2)}
 .dica.subir{background:var(--amber-bg);color:var(--amber);font-weight:600}
 .dica.inicio{color:var(--fg)}
 .dica.cuidado{background:var(--amber-bg);color:var(--fg)}
@@ -243,8 +243,9 @@ main{padding:12px 10px 0}
 
 /* séries */
 .sets{margin-top:12px}
-.aquece{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:14px;line-height:1.4;color:var(--fg2)}
+.aquece{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;font-size:14px;line-height:1.4;color:var(--fg2)}
 .aquece[hidden]{display:none}
+.aquece .ic{width:40px;height:40px;border-radius:12px} .aquece .ic svg{width:22px;height:22px}
 .aquece b{display:block;font-size:16px;color:var(--fg)}
 .fimnum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .fimnum span{font-size:14px;line-height:1.25;color:var(--fg2)}
@@ -255,17 +256,17 @@ main{padding:12px 10px 0}
 .setrow .num{font-size:15px;font-weight:700;color:var(--fg2);text-align:center}
 .pm{display:none}
 /* a série da vez: campos grandes, − e + e um botão da largura da tela */
-.setrow.atual{grid-template-columns:1fr 1fr;gap:10px;margin:6px 0;padding:12px 10px;border:1px solid var(--accent);border-radius:12px;background:var(--card2)}
+.setrow.atual{grid-template-columns:1fr 1fr;gap:10px;margin:6px 0;padding:12px;border:1px solid var(--accent);border-radius:16px;background:var(--card2)}
 .setrow.atual .num{grid-column:1/-1;text-align:left;color:var(--fg)}
 .setrow.atual .fld{display:grid;grid-template-columns:var(--tap) minmax(0,1fr) var(--tap)}
 .setrow.atual .fld input{min-height:52px;padding:0 2px 16px;border-radius:0;border-width:1px 0;font-size:21px;text-align:center}
 .setrow.atual .fld .u{top:auto;bottom:3px;right:0;left:0;transform:none;text-align:center;font-size:13px}
-.setrow.atual .pm{display:block;min-height:52px;padding:0;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px 0 0 10px;font-size:24px;font-weight:600;line-height:1;cursor:pointer;touch-action:manipulation}
-.setrow.atual input+.pm{border-radius:0 10px 10px 0}
+.setrow.atual .pm{display:block;min-height:52px;padding:0;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px 0 0 12px;font-size:24px;font-weight:600;line-height:1;cursor:pointer;touch-action:manipulation}
+.setrow.atual input+.pm{border-radius:0 12px 12px 0}
 .setrow.atual .chk{grid-column:1/-1;min-height:54px;background:var(--accent);border-color:var(--accent);color:var(--sobre-accent);font-size:18px}
 .setrow.falta .fld:has(input[data-f="r"]) input{border-color:var(--amber)}
 .chk{
-  min-width:var(--tap);min-height:var(--tap);border-radius:10px;
+  min-width:var(--tap);min-height:var(--tap);border-radius:12px;
   background:var(--card2);border:2px solid var(--line);color:var(--fg);
   font-size:16px;font-weight:700;cursor:pointer;
 }
@@ -273,7 +274,7 @@ main{padding:12px 10px 0}
 .fld{position:relative}
 .fld input{
   width:100%;min-height:var(--tap);padding:0 36px 0 10px;
-  background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;
+  background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:12px;
   font-size:17px;font-weight:600;
 }
 .fld input:focus{outline:2px solid var(--accent);outline-offset:1px}
@@ -282,7 +283,7 @@ main{padding:12px 10px 0}
 /* ações */
 .actions{display:flex;gap:8px;margin:14px 2px 20px}
 .btn{
-  flex:1;min-height:var(--tap);border-radius:10px;cursor:pointer;
+  flex:1;min-height:var(--tap);border-radius:14px;cursor:pointer;
   background:var(--card);color:var(--fg);border:1px solid var(--line);font-weight:700;
 }
 .btn.danger{color:var(--danger);border-color:var(--danger-line)}
@@ -336,19 +337,20 @@ main{padding:12px 10px 0}
 .pgeixo{display:flex;justify-content:space-between;font-size:12px;color:var(--fg2);margin-top:2px}
 
 /* biblioteca de exercícios */
+.busca{position:relative;grid-column:1/-1} .busca svg{position:absolute;left:14px;top:50%;width:20px;height:20px;margin-top:-10px;color:var(--fg2);pointer-events:none}
 .bibf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 2px 12px}
-.bibf input,.bibf select{width:100%;min-width:0;min-height:var(--tap);padding:0 8px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:16px}
-.bibf input{grid-column:1/-1;background:var(--bg)}
+.bibf input,.bibf select{width:100%;min-width:0;min-height:48px;padding:0 10px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:14px;font-family:inherit;font-size:16px}
+.bibf input{padding-left:44px}
 .bibf input:focus,.bibf select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .bibgrid{display:grid;grid-auto-flow:dense;grid-template-columns:1fr 1fr;gap:8px;margin:0 2px 16px}
-.bibi{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:10px 8px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);font-size:15px;line-height:1.25;text-align:center;cursor:pointer}
-.bibi svg{width:min(120px,100%);height:120px;color:var(--fg2)}
+.bibi{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:10px 10px 12px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);font-size:15px;line-height:1.25;text-align:center;cursor:pointer}
+.bibi svg{width:100%;height:124px;color:var(--fg2)}
 .bibi b{overflow-wrap:anywhere}
 .bibi .cmeta{justify-content:center;margin-top:0}
 .bibd{display:none;font-size:14px;line-height:1.5;color:var(--fg2)}
 .bibd .ult{color:var(--amber);font-weight:600}
 .bibi[aria-expanded="true"]{grid-column:1/-1;border-color:var(--accent)}
-.bibi[aria-expanded="true"] svg{width:min(240px,70vw);height:min(240px,70vw);color:var(--fg)}
+.bibi[aria-expanded="true"] svg{height:min(240px,70vw);color:var(--fg)}
 .bibi[aria-expanded="true"] .bibd{display:block}
 
 /* cópia de segurança */
@@ -425,7 +427,8 @@ body.treinando.comdescanso,body.descansando{padding-bottom:calc(158px + env(safe
 }
 #tclock.run{color:var(--accent);border-color:var(--accent)}
 #tclock.done{color:var(--done);border-color:var(--done)}
-.tb{flex:1 1 0;min-width:0;min-height:var(--tap);border-radius:10px;background:var(--card);color:var(--fg);border:1px solid var(--line);font-weight:700;font-size:15px;cursor:pointer}
+.tb{flex:1 1 0;min-width:0;min-height:var(--tap);border-radius:14px;background:var(--card);color:var(--fg);border:1px solid var(--line);font-weight:700;font-size:15px;cursor:pointer}
+#timerbar .tb{padding:0;font-size:14px}
 .tb.stop{flex:0 0 72px;background:var(--danger-bg);color:var(--danger);border-color:var(--danger-line)}
 .auto{min-height:var(--tap);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-size:14px;color:var(--fg2)}
 .auto input{width:20px;height:20px;accent-color:var(--accent)}
@@ -3234,7 +3237,7 @@ function renderWorkout(id, abrir){
         (name === aquecer ? '<div class="aquece" hidden></div>' : '')+
         '<div class="sets">'+linhas+'</div><button class="btn cheio prox" data-prox="1"></button></div></section>';
   });
-  html += '<section class="ini" id="fim" hidden><h2>Treino concluído</h2><div></div>'+
+  html += '<section class="ini" id="fim" hidden>'+titulo("certo", "Treino concluído")+'<div class="fimres"></div>'+
     '<div class="acoes"><button class="btn cheio" data-go="INICIO">Voltar ao Início</button></div></section>';
 
   html += '<label class="auto"><input type="checkbox" id="autochk"'+(autoDescanso() ? ' checked' : '')+'> iniciar descanso ao marcar a série</label>';
@@ -3268,8 +3271,8 @@ function pintarAquecimento(card){
   var name = card.getAttribute("data-ex"), x = wkById(state.view).ex.filter(function(y){ return y[1] === name; })[0];
   var campo = campoSerie(card, "l", 0), kg = numKg(campo.value); if(kg === null) kg = numKg(campo.placeholder);
   el.hidden = (state.sess.e[name] || []).some(function(e){ return e && e.c; });
-  el.innerHTML = kg > 0 ? '<b>Aqueça antes: '+aquecimento(kg, x).join(", depois ")+'</b>Séries leves, que não contam no treino. Descanse 1 minuto e comece.'
-    : '<b>Aqueça antes: 10 repetições bem leves</b>Use cerca de metade da carga que pretende fazer. Não conta como série.';
+  el.innerHTML = icone("fogo")+'<span>'+(kg > 0 ? '<b>Aqueça antes: '+aquecimento(kg, x).join(", depois ")+'</b>Séries leves, que não contam no treino. Descanse 1 minuto e comece.'
+    : '<b>Aqueça antes: 10 repetições bem leves</b>Use cerca de metade da carga que pretende fazer. Não conta como série.')+'</span>';
 }
 
 /* ---- resumo ao terminar ---- */
@@ -3308,7 +3311,7 @@ function pintarFim(){
   fim.hidden = cardsDoTreino().some(function(c){ return !c.classList.contains("full") && !c.classList.contains("opc"); });
   if(fim.hidden) return;
   var o = resumoTreino(state.sess), rec = o.sobe.filter(function(x){ return x.recorde; }).length;
-  fim.querySelector("div").innerHTML = '<div class="fimnum"><span><b>'+o.series+'</b>séries</span>'+
+  fim.querySelector(".fimres").innerHTML = '<div class="fimnum"><span><b>'+o.series+'</b>séries</span>'+
       (o.volume ? '<span><b>'+Math.round(o.volume).toLocaleString("pt-BR")+'</b>kg somados</span>' : '')+(o.min ? '<span><b>'+o.min+'</b>minutos</span>' : '')+'</div>'+
     (o.sobe.length ? '<div class="rot" style="margin-bottom:4px">'+(rec ? plural(rec,"recorde","recordes")+' hoje' : 'Melhor que da última vez')+'</div>'+o.sobe.map(function(x){
         return '<div class="subir"><b>'+esc(x.nome)+(x.recorde ? '<span class="selo">recorde</span>' : '')+'</b>'+esc(x.de)+' &rarr; '+esc(x.para)+'</div>'; }).join("")
@@ -4659,7 +4662,7 @@ function renderBib(){
   state.view = "BIB"; state.sess = null;
   viewEl.innerHTML = '<div class="sechead"><h1>Exercícios</h1><div class="sub" id="bibn"></div></div>'+
     '<div class="bibf">'+
-      '<input type="search" id="bibq" enterkeyhint="search" autocomplete="off" placeholder="Buscar exercício" aria-label="Buscar exercício" value="'+esc(filtroBib.q)+'">'+
+      '<label class="busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="bibq" enterkeyhint="search" autocomplete="off" placeholder="Buscar exercício" aria-label="Buscar exercício" value="'+esc(filtroBib.q)+'"></label>'+
       '<select id="bibg" aria-label="Grupamento">'+opcoesBib("grupo", "Grupo: todos")+'</select>'+
       '<select id="biba" aria-label="Aparelho">'+opcoesBib("apa", "Aparelho: todos")+'</select>'+
     '</div><div id="bibres"></div>';
@@ -5158,6 +5161,7 @@ function blocoConta(){
 }
 /* ícones dos cartões e dos quadrantes, no mesmo traço dos do menu */
 var ICO = {
+  certo:'<path d="M4.5 12.5l5 5 10-11"/>',
   halter:'<path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/>',
   sobe:'<path d="M3.5 17l6-6 4 4 7-8M15 7h5.5v5.5"/>',
   fogo:'<path d="M12 3c.6 3.2 5.5 5.6 5.5 11a5.5 5.5 0 0 1-11 0c0-2 .9-3.3 2-4.5.3 1.3 1 2 1.8 2.3C10 8.5 10.5 5.5 12 3z"/>',
@@ -5176,7 +5180,7 @@ var ICO = {
   pessoas:'<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.6 3-5.5 6.5-5.500s5.9 1.9 6.5 5.500M16 5.200a3.5 3.5 0 0 1 0 6.600M18 14.800c2 .8 3.1 2.5 3.5 5.2"/>'
 };
 /* cor de cada assunto, a mesma em todas as telas: treino azul, saúde verde, IA roxo, conta e dados cinza */
-var COR_ICO = { ia:"ia", anam:"saude", sup:"saude", exame:"saude", alvo:"saude", medir:"saude", conta:"dados", copia:"dados", pessoas:"dados" };
+var COR_ICO = { certo:"saude", ia:"ia", anam:"saude", sup:"saude", exame:"saude", alvo:"saude", medir:"saude", conta:"dados", copia:"dados", pessoas:"dados" };
 function icone(id){
   return '<i class="ic '+(COR_ICO[id] || "")+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICO[id]+'</svg></i>';
 }
