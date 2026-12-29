@@ -445,22 +445,36 @@ body.treinando.comdescanso,body.descansando{padding-bottom:calc(158px + env(safe
 .trocas{display:grid;gap:8px;margin-top:10px}
 .trocas button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:var(--tap);padding:8px 12px;text-align:left;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer}
 .trocas span{font-size:14px;font-weight:400;color:var(--fg2);text-align:right}
-.ini.hoje{padding:18px 16px 14px;margin-top:4px}
-.ini.hoje h1{margin:4px 0;font-size:28px;line-height:1.15;text-wrap:balance}
-.ini.hoje .acoes{flex-direction:column;gap:4px;margin-top:14px}
+/* o destaque da tela: azul-escuro nos dois temas, por isso redefine as cores que usa por dentro */
+.ini.hoje{
+  --card:#12305a; --card2:#1c4076; --line:#34598f; --fg:#fff; --fg2:#cfdcf0; --accent:#6db4ff; --sobre-accent:#06121f; --amber:#ffc14d; --done:#3fd67c; --trilho:#0a1f3d;
+  --pele:#e6ebf1; --longe:#8fa3c2; --roupa:#51698f; --tenis:#aab5c3; --tenis2:#6d7888; --mus:#ff6a3d; --mus2:#ffb08f;
+  --pele-s:#aab5c4; --roupa-s:#34496b; --mus-s:#cf4218; --mus2-s:#e88a63; --mus-f:#8f2407; --mus2-f:#b9593a; --disco-l:#465e88;
+  --aco:#8a9bb8; --estof:#3f5a86; --estof2:#7089b3; --disco:#0c2140; --disco2:#93a6c6; --aro:#5f7aa6; --eixo:#c6d3e8;
+  padding:18px 16px 10px;border-color:transparent;border-radius:24px;color:var(--fg)}
+.ini.hoje h1{margin:0;font-size:29px;font-weight:800;line-height:1.1;letter-spacing:-.025em}
+.ini.hoje h1 span{display:block}
+.ini.hoje .acoes{flex-direction:column;gap:2px;margin-top:14px}
+.palco{display:grid;grid-template-columns:minmax(0,1fr) 164px;align-items:center;gap:4px}
+.palco .rot{margin-top:10px;line-height:1.45}
+.palco svg{display:block;width:176px;height:176px;margin:-8px -8px -4px -4px;color:var(--fg2)}
+@media (max-width:384px){.palco{grid-template-columns:minmax(0,1fr) 144px} .palco svg{width:154px;height:154px} .ini.hoje h1{font-size:27px}}
+@media (max-width:359px){.palco{grid-template-columns:minmax(0,1fr) 128px} .palco svg{width:136px;height:136px} .ini.hoje h1{font-size:23px}}
+/* a semana fica solta no fundo, sem cartão: é contexto, não tarefa */
+.semana{margin:2px 6px 16px}
+.semana ol{display:grid;grid-template-columns:repeat(7,1fr);margin:0;padding:0;list-style:none;text-align:center}
+.semana li{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 9px;border-radius:14px;font-size:13px;line-height:1.2;color:var(--fg2)}
+.semana li b{font-size:18px;font-weight:700;color:var(--fg);font-variant-numeric:tabular-nums}
+.semana li i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%} .semana li svg{width:14px;height:14px}
+.semana li.plano i::before{content:"";width:9px;height:9px;border:2px solid var(--fg2);border-radius:50%}
+.semana li.fez i{background:var(--done);color:var(--sobre-done)}
+.semana li.hoje{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.semana p{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 0;font-size:15px;color:var(--fg2)} .semana p b{color:var(--fg)}
 .ini.hoje .btn{flex:none;width:100%;min-height:54px;font-size:18px}
 .linkini{min-height:var(--tap);padding:0 4px;background:transparent;border:0;color:var(--accent);font-size:15px;font-weight:600;cursor:pointer}
-.previa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
-.previa span{border-radius:13px;background:var(--card2);overflow:hidden}
-.previa svg{display:block;width:100%;height:auto;color:var(--fg2)}
 .ini .initop{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .initop span{font-size:15px;color:var(--fg2);white-space:nowrap}
 .initop h2,.ini.lista h2,.ini.carga h2{font-size:18px}
-.calpe{position:relative;margin-top:6px;margin-bottom:-8px}
-.calpe summary{display:inline-flex;align-items:center;min-height:var(--tap);font-size:15px;font-weight:600;color:var(--accent);cursor:pointer;list-style:none}
-.calpe summary::-webkit-details-marker{display:none}
-.calpe .linkini{position:absolute;top:0;right:0}
-.calpe .cal{margin:2px 0 12px}
 .ini.lista{padding-bottom:4px}
 .pend{display:block;width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:var(--fg);text-align:left}
 h2+.pend{border-top:0}
@@ -477,6 +491,15 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
 .volta::before{content:"";width:8px;height:8px;margin-left:3px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
 .pend.dobra{margin:0 2px;width:auto} .pend.dobra[open]{padding-bottom:6px}
 .ini.lista h2{margin-bottom:2px} .ini.lista>.pend:first-child{border-top:0}
+/* "Para hoje": suplementos, sugestão e cardio na mesma lista, separados por uma linha */
+.ini.dia{padding:14px 14px 4px} .dia .pend{border-top:0} .dia>div+div{border-top:1px solid var(--line)} .dia>h2+div{border-top:0}
+.dia .supok{min-height:60px;margin:0;padding:8px 0;gap:12px;background:none;border:0;border-radius:0} .dia .supok+.supok{border-top:1px solid var(--line)}
+.dia .supok span{flex:1;min-width:0} .dia .supok .ic{width:40px;height:40px;border:0;border-radius:12px;background:color-mix(in srgb,var(--cor) 16%,transparent);color:var(--cor)}
+.dia .supok .marca{width:28px;height:28px;border-radius:50%} .dia .linkdias{margin:-8px 0 4px 52px;width:auto}
+.numeros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 2px 12px;padding:4px 0}
+.numeros button{display:flex;flex-direction:column;padding:8px 14px;text-align:left;background:none;border:0;color:var(--fg);cursor:pointer} .numeros button+button{border-left:1px solid var(--line)}
+.numeros b{display:block;font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.025em} .numeros b small{margin-left:5px;font-size:16px;font-weight:600;letter-spacing:0;color:var(--fg2)}
+.numeros b.up{color:var(--done)} .numeros b.down{color:var(--danger)} .numeros span{display:block;margin-top:4px;font-size:14px;line-height:1.3;color:var(--fg2)}
 .eu{display:flex;align-items:center;gap:14px;margin:6px 4px 20px}
 .eu i{flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:var(--accent);color:var(--sobre-accent);font-size:26px;font-weight:800;font-style:normal}
 .eu div{min-width:0} .eu h1{margin:0;font-size:24px;line-height:1.2;overflow-wrap:anywhere} .eu span{font-size:15px;color:var(--fg2)}
@@ -2530,7 +2553,7 @@ function acaoSup(t){
     s.feito[state.date] = l;
     Object.keys(s.feito).sort().slice(0, -60).forEach(function(d){ delete s.feito[d]; });
     gravarSup(s);
-    t.setAttribute("aria-pressed", i < 0); t.querySelector("i").textContent = i < 0 ? "✓" : "";
+    t.setAttribute("aria-pressed", i < 0); t.querySelector("i:not(.ic)").textContent = i < 0 ? "✓" : "";
     return;
   }
   if(a === "risco"){ s.risco = v; Array.prototype.forEach.call(viewEl.querySelectorAll('[data-sup="risco"]'), function(b){ b.setAttribute("aria-pressed", b === t); }); }
@@ -2549,10 +2572,10 @@ function acaoSup(t){
 }
 function cartaoSup(){
   var s = lerSup(), l = rotinaSup(s, calcSup(s)), hoje = s.feito[state.date] || [];
-  if(l.length) return '<section class="ini">'+titulo("sup", "Suplementos de hoje")+l.map(function(x){
+  if(l.length) return l.map(function(x){
       var ok = hoje.indexOf(x[0]) >= 0;
-      return '<button class="supok" data-sup="feito" data-v="'+x[0]+'" aria-pressed="'+ok+'"><i aria-hidden="true">'+(ok ? "✓" : "")+'</i><span>'+x[1]+'<small>'+x[2]+'</small></span></button>';
-    }).join("")+'<button class="linkdias" data-go="SUP">Ver quantidades</button></section>';
+      return '<button class="supok" data-sup="feito" data-v="'+x[0]+'" aria-pressed="'+ok+'">'+icone("sup")+'<span>'+x[1]+'<small>'+x[2]+'</small></span><i class="marca" aria-hidden="true">'+(ok ? "✓" : "")+'</i></button>';
+    }).join("")+'<button class="linkdias" data-go="SUP">Ver quantidades</button>';
   return "";
 }
 
@@ -3837,7 +3860,7 @@ function acaoLembrete(t){
   LS.set(medKey(), JSON.stringify(v)); pesoNosSup(v, state.date);
   renderInicio();
   var ok = document.createElement("p"); ok.className = "medaviso"; ok.style.margin = "0 4px 12px"; ok.setAttribute("role", "status"); ok.textContent = "Peso de hoje salvo: "+fmtKg(n)+" kg.";
-  viewEl.querySelector(".hoje").insertAdjacentElement("afterend", ok);
+  viewEl.querySelector(".ini.hoje").insertAdjacentElement("afterend", ok);
 }
 document.addEventListener("keydown", function(ev){ if(ev.key === "Enter" && ev.target.id === "lembpeso"){ ev.preventDefault(); viewEl.querySelector('[data-lemb="peso"]').click(); } });
 function renderInicio(trocando){
@@ -3846,13 +3869,15 @@ function renderInicio(trocando){
   var html = "";
 
   /* ---- treino de hoje ---- */
-  html += '<section class="ini hoje">';
+  html += '<section class="ini hoje" aria-label="Treino de hoje">';
   if(wk){
     var c = contarSeries(wk, loadSess(state.date, wk.id)), pronto = c.total > 0 && c.feitas >= c.total;
-    html += '<div class="tit">'+icone("halter")+'<div><div class="rot">'+(pronto ? "Treino de hoje concluído" : "Treino de hoje")+'</div></div></div><h1>'+esc(gruposDe(wk))+'</h1>'+
-      '<div class="rot">'+plural(wk.ex.length,"exercício","exercícios")+' &middot; '+(c.feitas ? c.feitas+" de "+c.total : c.total)+' séries</div>'+
+    /* o desenho é do próximo exercício a fazer; os músculos do dia, um por linha */
+    var vez = wk.ex.filter(function(x){ return !x[5]; }), feito = loadSess(state.date, wk.id);
+    vez = vez.filter(function(x){ var e = feito && feito.e[x[1]] || [], n = 0; e.forEach(function(k){ if(k && k.c) n++; }); return n < x[2]; })[0] || vez[0];
+    html += '<div class="palco"><div><h1>'+gruposDe(wk).split(", ").map(function(g){ return '<span>'+esc(g)+'</span>'; }).join(" ")+'</h1>'+
+      '<div class="rot">'+(pronto ? "Treino de hoje concluído" : c.feitas ? c.feitas+" de "+c.total+" séries feitas" : plural(wk.ex.length,"exercício","exercícios")+"<br>"+c.total+" séries")+'</div></div><div aria-hidden="true">'+illuSVG(vez[1])+'</div></div>'+
       (c.feitas ? '<div class="inibar"><i style="width:'+Math.round(c.feitas/c.total*100)+'%"></i></div>' : '');
-    html += '<div class="previa" aria-hidden="true">'+wk.ex.filter(function(x){ return !x[5]; }).slice(0,4).map(function(x){ return '<span>'+illuSVG(x[1])+'</span>'; }).join("")+'</div>';
     if(h.agenda && h.agenda !== wk.id) html += '<div class="nota">'+(h.rodizio
       ? 'No lugar do '+esc(wkById(h.agenda).ref)+', que fica para o próximo dia.' : h.feitos[h.agenda]
       ? 'É o '+esc(wk.ref)+'. O de hoje você já fez nesta semana.'
@@ -3860,8 +3885,8 @@ function renderInicio(trocando){
     html += '<div class="acoes"><button class="btn'+(pronto ? "" : " cheio")+'" data-go="'+wk.id+'">'+(pronto ? "Ver treino" : c.feitas ? "Continuar treino" : "Começar treino")+'</button>'+
       '<button class="linkini" data-trocar="'+(trocando ? "" : "abrir")+'" aria-expanded="'+!!trocando+'">Trocar treino</button></div>';
   } else {
-    html += '<div class="tit">'+icone("dias")+'<div><div class="rot">Hoje é '+DIAS[diaSemana(state.date)]+'</div></div></div><h1>'+(h.pendentes.length || (h.rodizio && h.feitas < h.meta) ? "Descanso / cardio" : "Semana completa")+'</h1>'+
-      '<div class="rot">'+(h.rodizio ? 'O próximo treino é de '+esc(gruposDe(wkById(h.proximo)))+'.' : h.pendentes.length && h.pendentes.length < WORKOUTS.length
+    html += '<h1>'+(h.pendentes.length || (h.rodizio && h.feitas < h.meta) ? "Dia de descanso" : "Semana completa")+'</h1>'+
+      '<div class="rot" style="margin-top:8px">'+(h.rodizio ? 'O próximo treino é de '+esc(gruposDe(wkById(h.proximo)))+'.' : h.pendentes.length && h.pendentes.length < WORKOUTS.length
         ? 'Nesta semana ainda falta: '+esc(h.pendentes.map(function(id){ return wkById(id).nome; }).join(", "))+'.'
         : h.pendentes.length ? 'Não há treino de força programado.' : 'Você fez todos os treinos. Aproveite o descanso.')+'</div>'+
       '<div class="acoes"><button class="btn" data-trocar="'+(trocando ? "" : "abrir")+'" aria-expanded="'+!!trocando+'">Treinar mesmo assim</button></div>';
@@ -3875,30 +3900,26 @@ function renderInicio(trocando){
   }
   html += '</section>';
 
-  /* ---- semana e, ao abrir, as três anteriores ---- */
-  var porDia = {}, seg = inicioSemana(state.date), dias = diasDeTreino();
-  sessoes.forEach(function(s){ if(!porDia[s.d]) porDia[s.d] = s.w; });
-  function dias7(de, n){
-    var x = "";
-    for(var i=0;i<n;i++){
-      var dia = somarDias(de, i), fez = porDia[dia], plano = de === seg && dias.indexOf(diaSemana(dia)) >= 0;
-      x += '<i role="img" class="'+(fez ? "fez" : plano ? "plano" : "")+(dia === state.date ? " hoje" : "")+'" aria-label="'+brDate(dia)+(fez ? ", treino feito" : plano ? ", dia de treino" : "")+(dia === state.date ? ", hoje" : "")+'">'+(fez ? "✓" : +dia.slice(8))+'</i>';
-    }
-    return x;
+  /* ---- semana: os meses ficam no calendário da Evolução ---- */
+  var porDia = {}, seg = inicioSemana(state.date), dias = diasDeTreino(), semana = "";
+  sessoes.forEach(function(s){ porDia[s.d] = 1; });
+  for(var i=0;i<7;i++){
+    var dia = somarDias(seg, i), fez = porDia[dia], plano = dias.indexOf(diaSemana(dia)) >= 0, ehHoje = dia === state.date;
+    semana += '<li class="'+(fez ? "fez" : plano ? "plano" : "")+(ehHoje ? " hoje" : "")+'"'+(ehHoje ? ' aria-current="date"' : '')+'><span aria-hidden="true">'+DIAS[diaSemana(dia)].slice(0,3)+'</span><b aria-hidden="true">'+(+dia.slice(8))+'</b>'+
+      '<i role="img" aria-label="'+DIAS[diaSemana(dia)]+", "+brDate(dia)+(fez ? ", treino feito" : plano ? ", dia de treino" : ", sem treino")+'">'+(fez ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">'+ICO.certo+'</svg>' : '')+'</i></li>';
   }
-  var semana = '<section class="ini">'+titulo("dias", "Esta semana", h.feitas+' de '+h.meta+' treinos')+'<div class="cal">'+
-    ["S","T","Q","Q","S","S","D"].map(function(d){ return '<span aria-hidden="true">'+d+'</span>'; }).join("")+dias7(seg, 7)+'</div>'+
-    '<div class="calpe"><details><summary>Semanas anteriores</summary><div class="cal">'+dias7(somarDias(seg, -21), 21)+'</div></details><button class="linkini" data-go="DIAS">Mudar dias</button></div></section>';
+  semana = '<section class="semana" aria-label="Esta semana"><ol>'+semana+'</ol><p><span><b>'+h.feitas+' de '+h.meta+'</b> treinos nesta semana</span><button class="linkini" data-hab="sessoes">Calendário</button></p></section>';
 
   /* ---- só o que é do dia: aviso de saúde, suplementos de hoje e UMA sugestão por vez.
      Ajustes, saúde e dados moram no Perfil; números e gráficos, na Evolução ---- */
   var anam = cartaoAnam(), alerta = anam.indexOf("<section") === 0, uma = (alerta ? "" : anam) || cartaoAdaptacao();
   /* sem conta em dia, a cópia é a única proteção e vem na frente de tudo */
   uma = contaEmDia() ? uma || cartaoLembrete() || cartaoCopia() : cartaoCopia() || uma || cartaoLembrete();
-  html += (alerta ? anam : "")+cartaoSup()+(uma ? '<section class="ini lista">'+uma+'</section>' : '')+semana+cartaoCardio()+cardsNumeros(sessoes);
+  /* semana e destaque primeiro; os dois números fecham a tela */
+  html = semana+html+(alerta ? anam : "")+'<section class="ini dia"><h2>Para hoje</h2>'+[cartaoSup(), uma].filter(Boolean).map(function(x){ return '<div>'+x+'</div>'; }).join("")+cartaoCardio()+'</section>'+cardsNumeros(sessoes);
 
   viewEl.innerHTML = html;
-  renderTabs(); renderProgress();
+  renderTabs(); renderProgress(); ligarMovimento();
 }
 /* ---- cardio: anotado no Início, listado em Evolução, Treinos ----
    Cada registro tem um id, para dois aparelhos poderem ser unidos. A meta é conta do app: começa em 30 min
@@ -3937,7 +3958,7 @@ function cartaoCardio(){
     return '<div class="rot">'+rot+'</div><div class="fila" role="group" aria-label="'+rot+'">'+itens.map(function(x){ return '<button class="opcao" data-car="'+a+'" data-v="'+x[0]+'" aria-pressed="'+(x[0] === atual)+'">'+x[1]+'</button>'; }).join("")+'</div>';
   }
   var sub = !meta ? (n ? n+" min nesta semana" : "Nada nesta semana") : n >= meta ? "Meta da semana feita: "+n+" min" : n ? n+" de "+meta+" min nesta semana" : l.length ? "Meta da semana: "+meta+" min" : "Comece com pouco: "+meta+" min na semana";
-  return '<section class="ini lista" id="ccar"><details class="pend"'+(c.aberto ? ' open' : '')+'><summary>'+icone("cardio")+'<span><b>Anotar cardio</b><small>'+sub+'</small></span></summary>'+
+  return '<div id="ccar"><details class="pend"'+(c.aberto ? ' open' : '')+'><summary>'+icone("cardio")+'<span><b>Anotar cardio</b><small>'+sub+'</small></span></summary>'+
     (meta && n ? '<div class="inibar" style="margin:0 0 14px"><i style="width:'+Math.min(100, Math.round(n/meta*100))+'%"></i></div>' : '')+
     fila("O que você fez", "tipo", CARDIO, c.tipo)+
     '<div class="supl"><span>Tempo<small>em minutos</small></span><button data-car="menos" aria-label="Tirar 5 minutos">−</button><b aria-live="polite">'+c.min+'</b><button data-car="mais" aria-label="Somar 5 minutos">+</button></div>'+
@@ -3945,7 +3966,7 @@ function cartaoCardio(){
     fila("Quando", "dia", [["hoje","Hoje"],["ontem","Ontem"]], c.ontem ? "ontem" : "hoje")+
     '<p>'+(precisaLiberar() ? "Pela sua anamnese, peça liberação médica antes de começar." : meta ? "A meta sobe aos poucos, só depois de uma semana cumprida." : "")+' Pare se sentir dor no peito, tontura ou falta de ar fora do normal.</p>'+
     '<div class="acoes"><button class="btn cheio" data-car="salvar">Salvar</button></div></details>'+
-    '<div role="status">'+(c.aviso ? '<p class="medaviso" style="margin:0 0 10px">'+c.aviso+(c.novo ? ' <button class="elo" data-car="desfazer">Desfazer</button>' : '')+'</p>' : '')+'</div></section>';
+    '<div role="status">'+(c.aviso ? '<p class="medaviso" style="margin:0 0 10px">'+c.aviso+(c.novo ? ' <button class="elo" data-car="desfazer">Desfazer</button>' : '')+'</p>' : '')+'</div></div>';
 }
 function acaoCardio(t){
   var a = t.getAttribute("data-car"), v = t.getAttribute("data-v"), c = state.car || {};
@@ -3995,13 +4016,9 @@ function cardsNumeros(sessoes){
   var sem = porSemana(sessoes, 104), atual = sem[103], r = relatorio(), seguidas = 0;
   /* a semana em curso sem treino ainda não quebra a sequência */
   for(var i = atual.treinou ? 103 : 102; i >= 0 && sem[i].treinou; i--) seguidas++;
-  function card(ico, tit, val, sub, aba, cl){
-    var tag = aba ? "button" : "div";
-    return '<'+tag+' class="quadnum"'+(aba ? ' data-hab="'+aba+'"' : '')+'>'+icone(ico)+'<span>'+tit+'</span><b'+(cl ? ' class="'+cl+'"' : '')+'>'+val+'</b><span>'+sub+'</span></'+tag+'>';
-  }
-  return '<div class="cards">'+
-    card("sobe", "Progressão", r.indice === null ? "—" : fmtDelta(r.indice), r.indice === null ? "aparece ao repetir um exercício" : "desde o início", "progresso", r.indice === null ? "" : classeDelta(r.indice))+
-    card("fogo", "Sequência", seguidas+'<small>'+(seguidas === 1 ? "semana" : "semanas")+'</small>', "com treino", "sessoes")+'</div>';
+  return '<section class="numeros">'+
+    '<button data-hab="progresso"><b class="'+(r.indice === null ? "" : classeDelta(r.indice))+'">'+(r.indice === null ? "—" : fmtDelta(r.indice))+'</b><span>'+(r.indice === null ? "Progressão: aparece ao repetir um exercício" : "Progressão desde o início")+'</span></button>'+
+    '<button data-hab="sessoes"><b>'+seguidas+'<small>'+(seguidas === 1 ? "semana" : "semanas")+'</small></b><span>Seguidas com treino</span></button></section>';
 }
 /* barras das últimas 8 semanas; tocar numa barra mostra o número dela */
 function graficoSemanas(sessoes){

@@ -81,9 +81,12 @@ anamnese, suplementos, conta, cópia (`renderCopia()`) e troca de pessoa (`rende
 Recurso novo entra em um desses lugares, não em dois. Tela aberta pelo Perfil entra em `DENTRO` e usa `topoDe()`, que
 põe o link de voltar para onde a pessoa estava.
 
-**Layout do Início**: um destaque só, o treino de hoje. Abaixo, o aviso de saúde de nível alto e os suplementos do dia
-(quando existem), UMA sugestão por vez (cópia, anamnese, adaptação ou lembrete), a semana e dois números. O gráfico de séries
-(`graficoSemanas()`) e "Hora de subir a carga" (`cartaoSubir()`) ficam em Evolução, onde músculos e exercícios vêm dobrados.
+**Layout do Início** (refeito a pedido do usuário, que queria algo mais moderno e profissional): a semana no alto, solta no fundo,
+sem cartão; um destaque só, o treino de hoje, em azul-escuro nos dois temas (`.ini.hoje` redefine as cores por dentro), com os
+músculos um por linha e o desenho animado do próximo exercício; o aviso de saúde de nível alto; e "Para hoje", uma lista só com
+suplementos, UMA sugestão por vez (cópia, anamnese, adaptação ou lembrete) e cardio. Os dois números fecham a tela, sem cartão.
+Não voltar a empilhar cartões iguais. Semanas anteriores ficam no calendário da Evolução e os dias de treino, no Perfil. O gráfico
+de séries (`graficoSemanas()`) e "Hora de subir a carga" (`cartaoSubir()`) ficam em Evolução, onde músculos e exercícios vêm dobrados.
 
 **Calendário** (`cartaoMesTreinos()`, Evolução, Treinos): um mês por vez (`state.calM`), com a lista só daquele mês. Tocar em um dia
 treinado deixa só ele, já aberto, logo abaixo (`state.calD`); tocar de novo volta ao mês. Nada disso é gravado. Dia só de cardio fica azul claro e não entra na conta de treinos. A semana do Início continua lá.
