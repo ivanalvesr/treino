@@ -142,7 +142,7 @@ usuário). Sem reps, o card fechado mostra "anotar reps". O botão "Próximo"
 aparece em exercício completo reaberto. Pensada para uma
 mão. "Trocar exercício" é só um ícone, porque é pouco usado (pedido do usuário).
 Arrastar para os lados troca o dia (`abaVizinha()`): esquerda vai ao seguinte, direita ao anterior, sem dar a volta na semana.
-Não começa na borda da tela, que é o voltar do celular, nem com o teclado aberto.
+Não começa na borda da tela, que é o voltar do celular, nem com o teclado aberto. O selo RIR abre a explicação ao toque (`rirTxt()`).
 
 **Programas** (`PROGRAMAS`, `ORDEM_PROG`, `renderProg()`): sete, escolhidos ao criar o nome e trocáveis em "Programa de
 treino". A troca só muda `tw1:prog:<nome>`; histórico, dias e trocas fixas ficam, e voltar recupera tudo. A chave

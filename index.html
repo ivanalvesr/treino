@@ -210,6 +210,9 @@ main{padding:12px 10px 0}
 .pill{font-size:14px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--card2);color:var(--fg)}
 .pill.grp{background:var(--accent-bg);color:var(--accent)}
 .pill.rir{background:var(--amber-bg);color:var(--amber)}
+button.pill{position:relative;border:0;font-family:inherit;line-height:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+button.pill::after{content:"";position:absolute;inset:-10px -4px}      /* área de toque de 44px */
+.rirtxt{margin:8px 0 0;font-size:15px;line-height:1.4} .rirtxt[hidden]{display:none}
 .pill.opc{background:transparent;color:var(--fg2);border:1px dashed var(--fg2);font-weight:700;letter-spacing:.3px}
 .pill.apa{background:var(--apa-bg);color:var(--apa)}   /* aparelho/estação */
 /* orientação de progressão (texto de personal): dica por exercício e ciclo de 15 dias */
@@ -3235,6 +3238,11 @@ function renderProgress(){
   if(sub) sub.textContent = done+"/"+total+(total===1 ? " série" : " séries") + (extra ? " +"+extra : "");
 }
 
+/* o que o selo RIR quer dizer, com o número daquele exercício */
+function rirTxt(rir, seg){
+  if(seg) return "Pare perto do seu limite, antes de perder a postura.";
+  return "RIR "+esc(rir)+": pare quando ainda conseguiria fazer mais "+esc(rir).replace("–", " ou ")+(rir === "1" ? " repetição" : " repetições")+".";
+}
 function renderWorkout(id, abrir){
   state.view = state.ultimo = id;
   state.sess = ensureSess(id);
@@ -3267,7 +3275,8 @@ function renderWorkout(id, abrir){
       '<div class="corpo"><div class="cinfo">'+
         '<button class="illu" data-open="0" data-illu="1" aria-expanded="false" aria-label="Ampliar o desenho">'+
           illuSVG(name)+legendaMusculos(name)+'<span class="cap">toque para recolher</span></button>'+
-        '<div class="lado"><div class="cmeta"><span class="pill grp">'+esc(grp)+'</span><span class="pill rir">RIR '+esc(rir)+'</span></div>'+
+        '<div class="lado"><div class="cmeta"><span class="pill grp">'+esc(grp)+'</span><button class="pill rir" data-rir="1" aria-expanded="false">RIR '+esc(rir)+'</button></div>'+
+          '<p class="rirtxt" hidden>'+rirTxt(rir, seg)+'</p>'+
           '<div class="ultima">'+(ultimas.length ? 'Última vez ('+quando+')<br><b>'+esc(ultimas.join("  ·  "))+'</b>' : 'Sem registro anterior')+'</div>'+
           (COMO[ILLU[name]] ? '<button class="bcomo" data-como="1" aria-expanded="false" aria-label="Como fazer" title="Como fazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/></svg></button>' : '')+
         '</div></div>'+
@@ -5535,7 +5544,7 @@ viewEl.addEventListener("animationend", function(ev){ if(ev.target === viewEl) v
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-gsem],[data-calm],[data-cald],[data-exame],[data-mes],[data-meta],[data-lemb],[data-car],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-gsem],[data-calm],[data-cald],[data-exame],[data-mes],[data-meta],[data-lemb],[data-car],[data-medac],[data-adap],[data-sup],[data-nota],[data-rir],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-gsem")) return verSemana(t);
@@ -5582,6 +5591,10 @@ document.addEventListener("click", function(ev){
   if(t.hasAttribute("data-prox")){
     var pr = proximoCard(t.closest(".card")); abrirCard(pr);
     return irPara(pr || document.getElementById("fim"));
+  }
+  if(t.hasAttribute("data-rir")){
+    var rt = t.closest(".card").querySelector(".rirtxt"); rt.hidden = !rt.hidden;
+    return t.setAttribute("aria-expanded", String(!rt.hidden));
   }
   if(t.hasAttribute("data-como")){
     var pc = t.closest(".card").querySelector(".como"); pc.hidden = !pc.hidden;
