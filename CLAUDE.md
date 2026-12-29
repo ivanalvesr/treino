@@ -115,7 +115,7 @@ que queda apareça como queda.
 **Anamnese**: perguntas em `ANAMNESE` e cuidados por região de dor em `CUIDADO`
 (usa o NOME do exercício), no bloco de dados; avisos em `avisosDe()`. Mudar o id
 de pergunta ou opção desconecta a resposta. São dados de saúde: não entram na
-cópia automática e não saem do aparelho, salvo no arquivo que a pessoa exporta.
+cópia automática e não saem do aparelho, salvo no arquivo que a pessoa exporta e na conta, com o aceite.
 Programa e séries não mudam pela anamnese; ela só avisa e segura a dica de subir.
 
 **Tela de treino**: um exercício aberto por vez, os outros em uma linha; a série
@@ -206,12 +206,19 @@ conta segue usando só o nome. `sw.js` não toca em `/api/`. Serviços: `bash se
 `docker compose exec contas node contas.js convite "Nome"` em `/opt/treino`.
 
 **Sincronização** (`sincronizar()`, rota `/api/conta/sincronizar`, `tw1:sync:<nome>`): o aparelho é a base e a
-conta guarda uma cópia. Sobem treinos, programa, dias, trocas fixas, descanso, anotações e adaptação; dado de
-saúde e IA não sobem, e a lista é conferida nos dois lados (`VAI_CONTA` e `CHAVE`). Dado que falta no aparelho
+conta guarda uma cópia. Sobem treinos, programa, dias, trocas fixas, descanso, anotações e adaptação; IA não
+sobe, e a lista é conferida nos dois lados (`VAI_CONTA` e `CHAVE`). Dado que falta no aparelho
 nunca apaga na conta: quem apaga de propósito chama `apagouDaConta()`, e o servidor guarda por 30 dias (`contas.js
 voltar TEL`). Mudou nos dois lados: o servidor recusa e o app une série por série (concluída ganha de preenchida,
 que ganha de vazia). Gravar por `LS.set` já agenda o envio; chave nova que deva subir entra nas duas listas e no
 `LS.aviso`. O banco tem cópia diária na própria VPS (`dados/contas/copias`, 7 dias).
+
+**Dados de saúde na conta** (`blocoSaude()`, `SAUDE`, rota `/api/conta/saude`): anamnese, suplementos e medidas (com exames
+e meta) só sobem com aceite próprio, pedido em Perfil, Conta. O aceite é da conta (tabela `saude`) e vale em todos os aparelhos;
+sem ele o servidor ignora esses itens. Desligar esvazia na hora o que está no servidor (some das cópias diárias em 7 dias) e
+não apaga nada nos aparelhos: um nulo do servidor nunca apaga dado de saúde. Apagar no app sobe como valor com `apagada`.
+Medidas se unem por dia (`unirSaude()`); na meta vale quem mexeu por último (`mt`). A análise do mês e os aceites da IA
+(`mes`, `exok`, `mesok`) ficam no aparelho. O "Agora não" da anamnese não sobe, para não cobrir respostas de outro aparelho.
 
 **Editar dados** (`renderDados()`): nome, celular e senha; o programa abre `renderProg()`. `renomearPerfil()` move todas as chaves do
 nome, copiando antes de apagar; chave nova por pessoa precisa seguir `tw1:<tipo>:<nome>`, senão fica para trás.

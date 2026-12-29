@@ -143,11 +143,28 @@ test("aparelho vazio não apaga; apagar é explícito e volta em 30 dias", async
   const b = (await c.sinc()).itens[0]; await c.sinc([{ k: S1, v: null, r: b.r }], b.r);
   c.db.exec("UPDATE dados SET apagado=1"); await c.sinc(); assert.equal(voltarApagados(c.db, TEL), 0);
 });
-test("dado de saúde e chave estranha são recusados, e nada do pacote entra", async (t) => {
+test("IA e chave estranha são recusadas, e nada do pacote entra", async (t) => {
   const c = await comConta(t);
-  for (const k of ["anam", "sup", "med", "ia", "iacod", "s:2026-12-01", "__proto__", "s:2026-12-01:A1:x"]) assert.equal((await c.sinc([{ k: S1, v: V(1), r: 0 }, { k, v: "{}", r: 0 }])).status, 400, k);
+  for (const k of ["ia", "iacod", "s:2026-12-01", "__proto__", "s:2026-12-01:A1:x"]) assert.equal((await c.sinc([{ k: S1, v: V(1), r: 0 }, { k, v: "{}", r: 0 }])).status, 400, k);
   for (const v of ["x", "[]", "null", 5, undefined, '{"a":"' + "x".repeat(40001) + '"}']) assert.equal((await c.sinc([{ k: S1, v, r: 0 }])).status, 400);
   assert.equal((await c.sinc()).total, 0);
+});
+test("dado de saúde só entra com o aceite, e desligar apaga o conteúdo na hora", async (t) => {
+  const c = await comConta(t), med = '{"m":{"2026-12-28":{"t":1,"peso":96}}}', aceite = (ok, h) => c.pedir("saude", { ok }, { cookie: c.a.cookie, ...h });
+  const cru = () => JSON.stringify(c.db.prepare("SELECT * FROM dados").all());
+  const n = await c.sinc([{ k: S1, v: V(1), r: 0 }, { k: "med", v: med, r: 0 }]);
+  assert.equal(n.status, 200); assert.equal(n.saude, false); assert.equal(n.aceitos.med, undefined); assert.ok(n.aceitos[S1]); assert.ok(!cru().includes("peso"));
+  assert.equal((await aceite("sim")).status, 400); assert.equal((await aceite(true, { cookie: "" })).status, 401); assert.equal((await aceite(true, { origin: "https://mal.test" })).status, 403);
+  assert.equal((await aceite(true)).saude, true); await aceite(true);
+  const s = await c.sinc([{ k: "med", v: med, r: 0 }, { k: "anam", v: '{"t":1,"r":{}}', r: 0 }], n.rev); assert.equal(s.saude, true); assert.ok(s.aceitos.med && s.aceitos.anam);
+  assert.equal((await c.sinc()).itens.find((i) => i.k === "med").v, med);
+  await c.sinc([{ k: "med", v: null, r: s.aceitos.med }], s.rev); assert.ok(cru().includes("peso"));
+  assert.equal((await aceite(false)).saude, false); assert.ok(!cru().includes("peso"));
+  const d = await c.sinc(); assert.deepEqual(d.itens.map((i) => i.k), [S1]); assert.equal(d.total, 1);
+  assert.equal((await c.sinc([], s.rev)).zerar, false); assert.equal(voltarApagados(c.db, TEL), 0);
+  await aceite(true); const v = await c.sinc([{ k: "med", v: med, r: 0 }], s.rev); assert.equal(v.itens[0].v, null);
+  assert.ok((await c.sinc([{ k: "med", v: med, r: v.itens[0].r }], v.rev)).aceitos.med);
+  await c.pedir("apagar", { senha: SENHA }, { cookie: c.a.cookie }); assert.equal(c.db.prepare("SELECT COUNT(*) n FROM saude").get().n, 0);
 });
 test("uma conta não lê nem grava na outra", async (t) => {
   const c = await comConta(t); await c.sinc([{ k: S1, v: V(1), r: 0 }]);

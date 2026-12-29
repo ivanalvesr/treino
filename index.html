@@ -2412,7 +2412,7 @@ function lerSup(){
   s.com = s.com || {}; s.feito = s.feito || {}; s.dose = s.dose || "24";
   return s;
 }
-function gravarSup(s){ s.t = Date.now(); LS.set(supKey(), JSON.stringify(s)); }
+function gravarSup(s){ s.t = Date.now(); delete s.apagada; LS.set(supKey(), JSON.stringify(s)); }
 /* devolve null enquanto falta peso ou a pergunta de saúde */
 function calcSup(s){
   var kg = numKg(s.kg), cm = numKg(s.cm), r = respostas() || {}, o = {};
@@ -2494,13 +2494,13 @@ function renderSup(){
     '<div id="supres" aria-live="polite">'+resultadoSup(s)+'</div>'+
     '<div class="actions"><button class="btn cheio" data-go="'+voltaDe()+'">Pronto</button><button class="btn danger" data-sup="apagar">Apagar</button></div>'+
     '<p class="anota">Conta geral para adultos saudáveis, com valores aproximados. Não substitui médico nem nutricionista. Compre produtos regularizados na Anvisa e siga o rótulo.</p>'+
-    '<p class="anota">Fica só neste aparelho e no arquivo que você salvar em Perfil, Cópia e dados.</p>';
+    '<p class="anota">'+ondeSaude()+'</p>';
   renderTabs(); renderProgress();
 }
 function acaoSup(t){
   var a = t.getAttribute("data-sup"), v = t.getAttribute("data-v"), s = lerSup();
 
-  if(a === "apagar"){ if(confirm("Apagar seus dados de suplementos?")){ LS.del(supKey()); go(voltaDe()); } return; }
+  if(a === "apagar"){ if(confirm("Apagar seus dados de suplementos?")){ LS.set(supKey(), JSON.stringify({ t:Date.now(), apagada:true })); go(voltaDe()); } return; }
   if(a === "feito"){
     var l = s.feito[state.date] || [], i = l.indexOf(v);
     if(i >= 0) l.splice(i, 1); else l.push(v);
@@ -2777,7 +2777,7 @@ function cartaoCopia(){
   var desde = c.t || new Date(datas.sort()[0]+"T12:00:00").getTime();
   if(Date.now() - desde < 14*dia || Date.now() - (c.adia || 0) < 5*dia) return "";
   return linhaIni("Salvar uma cópia do histórico", c.t ? "Última em "+brDate(isoDate(new Date(c.t))) : "Você ainda não salvou",
-    (contaEmDia() ? "Os seus treinos já estão na conta, mas a anamnese, os suplementos e as medidas não." : "Os treinos ficam só neste aparelho: se ele se perder, tudo se perde.")+" Guarde o arquivo fora dele, no Drive ou no e-mail. Ele leva os dados de todos os nomes, com a anamnese, os suplementos e as medidas.",
+    (contaEmDia() ? "Os seus treinos já estão na conta, "+(saudeNaConta() ? "com a anamnese, os suplementos e as medidas." : "mas a anamnese, os suplementos e as medidas não.") : "Os treinos ficam só neste aparelho: se ele se perder, tudo se perde.")+" Guarde o arquivo fora dele, no Drive ou no e-mail. Ele leva os dados de todos os nomes, com a anamnese, os suplementos e as medidas.",
     '<button class="btn" data-copia="depois">Depois</button><button class="btn cheio" id="exportar">Salvar cópia</button>');
 }
 /* importar UNE com o que já existe: sessão nova entra, sessão repetida só
@@ -2821,7 +2821,7 @@ function unirDados(dados){
     if(k.indexOf(PREFIX+"med:") === 0){                  /* medidas: une por dia, fica a mais recente */
       var meus = lerObj(k), vindos, outro; try{ outro = JSON.parse(dados[orig]) || {}; vindos = outro.m || {}; }catch(e){ return; }
       meus.m = meus.m || {};
-      if(!meus.meta && !meus.etapas) ["meta","etapas","alt"].forEach(function(x){ if(outro[x]) meus[x] = outro[x]; });
+      if(!meus.meta && !meus.etapas) ["meta","etapas","alt","mt"].forEach(function(x){ if(outro[x]) meus[x] = outro[x]; });
       Object.keys(vindos).forEach(function(d){ if(vindos[d] && !((meus.m[d]||{}).t >= vindos[d].t)) meus.m[d] = vindos[d]; });
       LS.set(k, JSON.stringify(meus));
       return;
@@ -3500,7 +3500,7 @@ function renderAnam(){
       return '<div class="subir">'+esc(p[1])+'<b>'+(esc(respostaTxt(p, r)) || "—")+'</b></div>';
     }).join("")+'</section>'+
     '<div class="actions"><button class="btn" data-anam="refazer">Refazer</button><button class="btn danger" data-anam="apagar">Apagar respostas</button></div>'+
-    '<p class="anota">Ficam só neste aparelho. O arquivo que você salvar em Perfil, Cópia e dados, também leva estas respostas.</p>';
+    '<p class="anota">'+ondeSaude()+'</p>';
   renderTabs(); renderProgress();
   window.scrollTo(0,0);
 }
@@ -3510,7 +3510,7 @@ function renderPergunta(){
   var q = state.anam = state.anam || { i:0, r:{} }, lista = perguntasDe(q.r), p = lista[q.i], x = extrasDe(p);
   viewEl.innerHTML = '<div class="sechead"><h1>Anamnese</h1><div class="sub">'+(q.i+1)+' de '+lista.length+'</div></div>'+
     '<div class="inibar" style="margin:0 2px 14px"><i style="width:'+Math.round((q.i+1)/lista.length*100)+'%;background:var(--accent)"></i></div>'+
-    (q.i === 0 ? '<p class="anota">As respostas ficam só neste aparelho e servem para orientar os avisos do treino. Não substituem avaliação médica.</p>' : '')+
+    (q.i === 0 ? '<p class="anota">As respostas servem para orientar os avisos do treino. Não substituem avaliação médica. '+ondeSaude(true)+'</p>' : '')+
     '<h2 class="perg" id="perg" tabindex="-1">'+esc(p[1])+'</h2>'+(p[2] || x.opcional ? '<p class="anota">'+esc(p[2])+(x.opcional ? (p[2] ? ' ' : '')+'Opcional: pode continuar sem responder.' : '')+'</p>' : '')+
     '<div class="opcoes" role="group" aria-labelledby="perg">'+p[3].map(function(o){
       return '<button class="opcao" data-op="'+o[0]+'" aria-pressed="'+marcou(q.r, p[0], o[0])+'">'+esc(o[1])+'</button>';
@@ -3550,7 +3550,7 @@ function acaoAnam(acao){
     return renderPergunta();
   }
   if(acao === "apagar"){
-    if(confirm("Apagar suas respostas da anamnese?\nO histórico de treino não é afetado.")){ LS.set(anamKey(), JSON.stringify({ t:Date.now(), adiada:true })); go("INICIO"); }
+    if(confirm("Apagar suas respostas da anamnese?\nO histórico de treino não é afetado.")){ LS.set(anamKey(), JSON.stringify({ t:Date.now(), adiada:true, apagada:true })); go("INICIO"); }
     return;
   }
   if(acao === "voltar" && q && q.i){ q.i--; return renderPergunta(); }
@@ -4183,7 +4183,7 @@ function renderMedidas(aviso){
       '<button data-medac="apagar" data-d="'+d+'" aria-label="Apagar registro de '+brDate(d, true)+'">&times;</button></div>'; }).join("");
   html += '<div class="pgnota">Peso e fita: uma vez por semana basta, de manhã, antes de comer, fita na altura do umbigo e braço relaxado.</div>'+
     '<div class="pgnota">Bioimpedância é uma estimativa e muda com água, comida e treino. Compare exames do mesmo aparelho, feitos nas mesmas condições, e olhe a tendência de alguns meses.</div>'+
-    '<div class="pgnota">Os registros ficam só neste aparelho e no arquivo que você salvar em Perfil, Cópia e dados.</div>';
+    '<div class="pgnota">'+ondeSaude()+'</div>';
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();
   if(state.exLido) mostrarExame();
@@ -4441,6 +4441,7 @@ function acaoMeta(a){
   if(a === "comecar"){ p = etapaPara(v); if(p.nao) return redesenharMedidas(); v.meta = { de:p.de, para:p.para, ini:diasMed(v, "peso").pop() }; }
   if(a === "concluir" && v.meta){ v.etapas = (v.etapas || []).concat([{ de:v.meta.de, para:v.meta.para, ini:v.meta.ini, fim:situacaoMeta(v).ult }]); delete v.meta; }
   if(a === "encerrar"){ if(!confirm("Encerrar esta meta? Seus pesos continuam guardados.")) return; delete v.meta; }
+  if(a !== "altura") v.mt = Date.now();      /* qual aparelho mexeu na meta por último */
   LS.set(medKey(), JSON.stringify(v));
   redesenharMedidas();
 }
@@ -4657,7 +4658,7 @@ function renderConta(modo, nome){
     entrar: ["Entrar", ligado ? esc(conta.nome)+' tem conta, com telefone final '+esc(ligado.fim)+'.' : "Use o telefone e a senha da sua conta.",
       tel + campoConta("senha", "Senha", 'type="password" autocomplete="current-password" maxlength="128"'), "Entrar",
       '<button type="button" class="elo" data-conta="recuperar">Esqueci a senha</button><button type="button" class="elo" data-conta="criar">Criar conta</button>'],
-    criar: ["Criar conta", "Você precisa de um convite, que vale para uma pessoa. Os treinos ficam guardados na conta. Anamnese, suplementos e medidas não vão para a conta.",
+    criar: ["Criar conta", "Você precisa de um convite, que vale para uma pessoa. Os treinos ficam guardados na conta. Anamnese, suplementos e medidas só vão se você aceitar depois, em Perfil, Conta.",
       campoConta("convite", "Convite", 'type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXXX-XXXXX"')+
       campoConta("nome", "Seu nome", 'type="text" autocomplete="given-name" autocapitalize="words" maxlength="30"') + tel + nova, "Criar conta",
       '<button type="button" class="elo" data-conta="entrar">Já tenho conta</button>'],
@@ -4725,12 +4726,53 @@ function ligarConta(nome, prog){
    "h" é a marca do valor que o servidor tem: valor local com outra marca ainda não subiu.
    Falta de dado no aparelho NUNCA apaga na conta: só "ap", gravado quando a pessoa manda apagar.
    Se outro aparelho mexeu no meio, o servidor recusa e devolve o dele; aqui os dois são unidos.
-   Anamnese, suplementos, medidas e IA não entram (o servidor também recusa). */
+   Anamnese, suplementos e medidas (SAUDE) só com o aceite da pessoa: "saude" em tw1:sync é o que o
+   servidor respondeu por último. IA nunca entra. Dado de saúde apagado aqui sobe como valor vazio, com
+   "apagada"; um nulo do servidor nunca apaga dado de saúde do aparelho. */
 var VAI_CONTA = /^(s:\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]{1,12}|prog|dias|exs|nota|desc|adap)$/;
+var SAUDE = /^(anam|med|sup)$/;
+function vaiConta(k, s){ return VAI_CONTA.test(k) || (!!s.saude && SAUDE.test(k)); }
+/* o que há de saúde como vai para a conta; null se a pessoa ainda não preencheu nada */
+function valorSaude(k, o, conhecido){
+  if(k === "anam") return o.r && typeof o.r === "object" ? { t:o.t, r:o.r } : conhecido && o.apagada ? { t:o.t, adiada:true, apagada:true } : null;
+  if(k === "sup") return o.kg || o.cm || o.risco || (o.usa || []).length ? o : conhecido && o.apagada ? { t:o.t, apagada:true } : null;
+  var v = { m:{} }, dias = Object.keys(o.m || {}).sort();      /* a análise da IA e os aceites ficam no aparelho */
+  dias.forEach(function(d){ v.m[d] = o.m[d]; });
+  ["meta","etapas","alt","mt"].forEach(function(x){ if(o[x]) v[x] = o[x]; });
+  return dias.length || v.meta || v.etapas || v.alt ? v : null;      /* vazio só por defeito: não sobe por cima da conta */
+}
+function unirSaude(k, a, b){
+  var nova = (a.t||0) > (b.t||0) ? a : b, velha = nova === a ? b : a;
+  if(k === "anam") return nova;
+  if(k === "sup") return nova.apagada ? nova : Object.assign({}, nova, { feito:Object.assign({}, velha.feito, nova.feito) });
+  var dono = (a.mt||0) > (b.mt||0) || ((a.mt||0) === (b.mt||0) && a.meta && !b.meta) ? a : b, outro = dono === a ? b : a, u = { m:Object.assign({}, b.m) }, vistas = {};
+  Object.keys(a.m || {}).forEach(function(d){ if(!u.m[d] || (a.m[d].t||0) > (u.m[d].t||0)) u.m[d] = a.m[d]; });
+  u.meta = dono.meta; u.alt = dono.alt || outro.alt; u.mt = dono.mt;
+  u.etapas = (outro.etapas || []).concat(dono.etapas || []).filter(function(e){ var c = e.ini+e.de+">"+e.para; return !vistas[c] && (vistas[c] = 1); })
+    .sort(function(x, y){ return String(x.fim) < String(y.fim) ? -1 : 1; });
+  if(!u.etapas.length) delete u.etapas;
+  return valorSaude("med", u) || b;
+}
 var sinc = { indo:false, denovo:false, erro:"", ult:0, tid:null, buscar:false, config:false, aoFim:null };
 function syncKey(nome){ return PREFIX+"sync:"+encodeURIComponent(nome); }
 function lerSync(nome, id){ var s = lerObj(syncKey(nome)); return s.id === id ? s : { id:id, rev:0, k:{}, ap:{} }; }
 function donoConta(){ var id = CONTA_ON && LS.ok && LS.get(PREFIX+"conectado"); return id && perfilDaConta(id); }
+function saudeNaConta(){ var n = donoConta(); return !!n && n === state.perfil && !!lerSync(n, LS.get(PREFIX+"conectado")).saude; }
+/* onde ficam os dados de saúde de quem está com o app aberto; "novo" é quem vai responder agora */
+function ondeSaude(novo){
+  if(saudeNaConta()) return "Fica neste aparelho e na sua conta. Para mudar isso, abra Perfil, Conta.";
+  if(!donoConta()) return "Fica só neste aparelho e no arquivo que você salvar em Perfil, Cópia e dados.";
+  return (novo ? "Já respondeu em outro aparelho? Abra o app lá, toque em Perfil, Conta e guarde os dados de saúde na conta: eles aparecem aqui." :
+    "Por enquanto fica só neste aparelho. Para não perder e ver no outro celular ou computador, guarde na conta.")+'<br><button class="elo" data-go="DADOS">Abrir a Conta</button>';
+}
+function blocoSaude(){
+  var on = saudeNaConta();
+  return '<div class="note conta" id="saudeconta"><h1>Dados de saúde na conta</h1>'+(on ?
+    '<p>Ligado. A anamnese, os suplementos, os exames, as medidas e a meta vão para a conta e aparecem nos aparelhos em que você entrar.</p><div class="elos"><button class="elo" data-conta="saudenao">Parar de guardar</button></div>' :
+    '<p>Hoje eles ficam só neste aparelho. Se você aceitar, a conta guarda também a anamnese (com o nome dos remédios, se você escreveu), os suplementos, os exames, as medidas e a meta.</p>'+
+    '<p>Eles ficam no servidor do Treino, e quem administra o servidor consegue acessar. Isso não envia nada para a IA. Você pode desligar quando quiser.</p>'+
+    '<button class="btn cheio" data-conta="saudesim">Concordo, guardar na conta</button>')+'<div class="erro" role="alert"></div></div>';
+}
 function naConta(nome){ return !!nome && CONTA_ON && !!contas()[nome]; }
 function contaEmDia(){ var n = donoConta(); return !!n && n === state.perfil && Date.now() - (lerObj(syncKey(n)).t || 0) < 7*86400000; }
 function apagouDaConta(nome, chaves){
@@ -4753,10 +4795,11 @@ function marca(k, v){
 /* o valor como vai para a conta; null se não há ou se não serve (um dado estragado não pode travar os outros) */
 function valorConta(nome, k, conhecido){
   var v = LS.get(chaveLocal(nome, k)), o;
-  if(v === null || v.length > 40000) return null;
+  if(v === null || v.length > (SAUDE.test(k) ? 200000 : 40000)) return null;
   if(k === "prog") return /^[\w-]{1,30}$/.test(v) ? v : null;
   try{ o = JSON.parse(v); }catch(e){ return null; }
   if(!o || typeof o !== "object" || Array.isArray(o)) return null;
+  if(SAUDE.test(k)){ o = valorSaude(k, o, conhecido); return o && JSON.stringify(o); }
   if(k !== "exs") return v;
   var f = {}; Object.keys(o.fixas || {}).sort().forEach(function(w){ if(Object.keys(o.fixas[w] || {}).length) f[w] = o.fixas[w]; });
   return conhecido || Object.keys(f).length ? JSON.stringify({ t:o.t, fixas:f }) : null;
@@ -4764,6 +4807,7 @@ function valorConta(nome, k, conhecido){
 function gravarDaConta(nome, k, v){
   var c = chaveLocal(nome, k);
   if(k === "exs"){ var o = lerObj(c), n = JSON.parse(v); o.t = n.t; o.fixas = n.fixas || {}; v = JSON.stringify(o); }
+  if(k === "med"){ var g = lerObj(c), m = JSON.parse(v); ["exok","mesok","mes"].forEach(function(x){ if(g[x]) m[x] = g[x]; }); v = JSON.stringify(m); }
   LS.set(c, v);
   return LS.get(c) === v;                /* memória cheia: sem conferir, o valor velho subiria por cima do novo */
 }
@@ -4772,7 +4816,7 @@ function pendentes(nome, s){
   var tem = {}, lista = [];
   LS.keys().forEach(function(c){
     var p = c && partesChave(c); if(!p || p.nome !== nome) return;
-    var k = p.tipo.slice(PREFIX.length, -1)+p.resto, rec = s.k[k]; if(!VAI_CONTA.test(k)) return;
+    var k = p.tipo.slice(PREFIX.length, -1)+p.resto, rec = s.k[k]; if(!vaiConta(k, s)) return;
     tem[k] = 1;
     var v = valorConta(nome, k, !!rec);
     if(v !== null && (!rec || rec.h !== marca(k, v))) lista.push({ k:k, v:v, r:rec ? rec.r : 0 });
@@ -4800,6 +4844,7 @@ function unirSessao(a, b){
 function unirConta(k, daqui, dela){
   if(k === "prog") return dela;
   var a = JSON.parse(daqui), b = JSON.parse(dela), nova = (a.t||0) > (b.t||0);
+  if(SAUDE.test(k)) return JSON.stringify(unirSaude(k, a, b));
   if(k.indexOf("s:") === 0) return JSON.stringify(unirSessao(a, b));
   if(k === "nota"){ Object.keys(a).forEach(function(x){ if(a[x] && (a[x].t||0) > ((b[x]||{}).t||0)) b[x] = a[x]; }); return JSON.stringify(b); }
   if(k === "desc") return JSON.stringify({ t:Math.max(a.t||0, b.t||0), s:nova ? Object.assign({}, b.s, a.s) : Object.assign({}, a.s, b.s) });
@@ -4810,7 +4855,7 @@ function agendarSync(ms, buscar){
   clearTimeout(sinc.tid);
   sinc.tid = setTimeout(function(){ sincronizar(sinc.buscar); }, ms);
 }
-LS.aviso = function(k){ if(CONTA_ON && /^tw1:(s|prog|dias|exs|nota|desc|adap):/.test(k)) agendarSync(4000); };
+LS.aviso = function(k){ if(CONTA_ON && /^tw1:(s|prog|dias|exs|nota|desc|adap|anam|med|sup):/.test(k)) agendarSync(4000); };
 function sincronizar(buscar, voltas){
   var nome = donoConta(), id = LS.get(PREFIX+"conectado");
   if(!nome) return fimSync(false);
@@ -4836,13 +4881,16 @@ function sincronizar(buscar, voltas){
     if(r.cheio) sinc.erro = "Sem espaço neste aparelho para trazer tudo.";
     var falta = pendentes(nome, lerSync(nome, id)).filter(function(m){ return !r.adiados[m.k]; }).length;
     if(r.adiou) agendarSync(5000, true);
-    if(!r.cheio && (voltas||0) < 60 && ((j.mais && !r.adiou) || falta || sinc.denovo)){ sinc.denovo = false; return sincronizar(true, (voltas||0)+1); }
+    if(!r.cheio && (voltas||0) < 60 && ((j.mais && !r.adiou) || r.tudo || falta || sinc.denovo)){ sinc.denovo = false; return sincronizar(true, (voltas||0)+1); }
     fimSync(!r.cheio);
   });
 }
 function aplicarDaConta(nome, id, lote, j){
   var s = lerSync(nome, id), r = { adiados:{}, adiou:false, cheio:false }, mudou = false, sessao = false;
   if(j.zerar){ s.k = {}; s.ap = {}; s.rev = 0; }
+  if(s.saude && !j.saude) ["anam","med","sup"].forEach(function(k){ delete s.k[k]; });      /* desligou: esquece o que a conta tinha; aqui nada sai */
+  r.tudo = !s.saude && !!j.saude;      /* ligou, aqui ou em outro aparelho: busca tudo de novo, para vir o que passou batido */
+  s.saude = !!j.saude;
   lote.forEach(function(m){
     if(!Object.prototype.hasOwnProperty.call(j.aceitos, m.k)) return;
     var rev = j.aceitos[m.k];
@@ -4851,11 +4899,12 @@ function aplicarDaConta(nome, id, lote, j){
   });
   j.itens.forEach(function(i){
     var k = i.k, rec = s.k[k];
-    if(r.cheio || !VAI_CONTA.test(k) || (rec && rec.r >= i.r)) return;
+    if(r.cheio || !vaiConta(k, s) || (rec && rec.r >= i.r)) return;
     var aberta = state.perfil === nome && state.sess && k === "s:"+state.sess.d+":"+state.sess.w;
     if(aberta && ehTexto(document.activeElement)){ r.adiou = true; r.adiados[k] = 1; return; }      /* não troca a tela de quem está digitando */
     var atual = valorConta(nome, k, !!rec), limpo = atual === null || !!(rec && rec.h === marca(k, atual));
     if(i.v === null){                       /* apagado em outro aparelho: aqui só sai o que ninguém mexeu depois */
+      if(SAUDE.test(k)) limpo = atual === null;
       if(limpo && atual !== null){ LS.del(chaveLocal(nome, k)); mudou = true; sessao = sessao || aberta; }
       s.k[k] = limpo ? { r:i.r, x:1 } : { r:i.r, h:"" };
       return;
@@ -4864,18 +4913,19 @@ function aplicarDaConta(nome, id, lote, j){
     if(novo !== atual){
       if(!gravarDaConta(nome, k, novo)){ r.cheio = true; return; }
       mudou = true; sessao = sessao || aberta;
-      if(k.indexOf("s:") !== 0) sinc.config = true;
+      if(k.indexOf("s:") !== 0 && !SAUDE.test(k)) sinc.config = true;
     }
     s.k[k] = { r:i.r, h:marca(k, i.v) }; delete s.ap[k];
   });
-  if(!r.adiou && !r.cheio) s.rev = j.rev;
+  if(!r.adiou && !r.cheio) s.rev = r.tudo ? 0 : j.rev;
   s.t = Date.now(); s.n = j.total;
   LS.set(syncKey(nome), JSON.stringify(s));
   if(mudou && state.perfil === nome){
     if(!wkById(state.view) && sinc.config) aplicarConfig();
     if(sessao && wkById(state.view)) renderWorkout(state.view);
     else if(state.view === "INICIO") renderInicio();
-    else if(state.view === "HIST" && !ehTexto(document.activeElement) && state.histAba !== "medidas") renderHist();
+    else if(state.view === "PERFIL") renderPerfil();
+    else if(state.view === "HIST" && !ehTexto(document.activeElement)){ if(state.histAba === "medidas") redesenharMedidas(); else renderHist(); }
   }
   return r;
 }
@@ -4944,6 +4994,20 @@ document.addEventListener("click", function(ev){
   if(a === "guardei"){ conta.rec = ""; return entrouConta(); }
   if(a === "trazer") return trazerConta();
   if(a === "sync") return sincronizar(true);
+  if(a === "saudesim" || a === "saudenao"){
+    if(a === "saudenao" && !confirm("Parar de guardar os dados de saúde na conta?\nEles saem da conta agora e das cópias de segurança do servidor em até 7 dias. Continuam nos aparelhos onde já estão.")) return;
+    if(t.disabled) return;
+    t.disabled = true;
+    return pedirConta("saude", { ok:a === "saudesim" }, function(st, j){
+      if(st !== 200){ t.disabled = false; if(st === 401) LS.del(PREFIX+"conectado"); if(t.isConnected) t.closest(".note").querySelector(".erro").textContent = j.erro || "Não deu certo. Tente de novo."; return; }
+      sinc.aoFim = function(ok){
+        if(state.view !== "DADOS") return;
+        if(ok) return renderDados(a === "saudesim" ? "Dados de saúde guardados na conta." : "Os dados de saúde saíram da conta.");
+        t.disabled = false; if(t.isConnected) t.closest(".note").querySelector(".erro").textContent = "Sua escolha foi salva, mas o envio falhou. O app tenta de novo sozinho.";
+      };
+      sincronizar(true);
+    });
+  }
   if(a === "sou") return ligarConta(t.getAttribute("data-nome"));
   if(a === "novo") return ligarConta(normNome(conta.dados.nome) || "Eu", t.getAttribute("data-prog"));
   if(a === "sair"){
@@ -4993,7 +5057,7 @@ function blocoConta(){
   if(!CONTA_ON) return "";
   var id = LS.get(PREFIX+"conectado"), p = id && perfilDaConta(id);
   if(p) return '<div class="note conta"><h1>Sua conta</h1><p>'+esc(p)+', telefone final '+esc(contas()[p].fim)+'.</p><p id="syncst" role="status">'+esc(textoSync())+'</p>'+
-    '<p><small>Anamnese, suplementos e medidas não vão para a conta.</small></p><div class="elos"><button class="elo" data-conta="sync">Sincronizar agora</button><button class="elo" data-conta="telefone">Trocar o celular</button><button class="elo" data-conta="senha">Trocar a senha</button><button class="elo" data-conta="sair">Sair</button><button class="elo" data-conta="apagar">Apagar a conta</button></div></div>';
+    '<div class="elos"><button class="elo" data-conta="sync">Sincronizar agora</button><button class="elo" data-conta="telefone">Trocar o celular</button><button class="elo" data-conta="senha">Trocar a senha</button><button class="elo" data-conta="sair">Sair</button><button class="elo" data-conta="apagar">Apagar a conta</button></div></div>'+(p === state.perfil ? blocoSaude() : '');
   return '<div class="note conta"><h1>Entre na sua conta</h1><p>Com telefone e senha, só você abre o seu treino, e ele aparece em qualquer celular.</p>'+
     '<button class="btn cheio" data-conta="entrar" data-novo="1">Entrar</button><button class="btn" data-conta="criar">Criar conta</button></div>';
 }

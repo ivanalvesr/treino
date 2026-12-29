@@ -12,9 +12,10 @@ import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 
 const DIA = 86400000, SESSAO = 90 * DIA, CONVITE = 30 * DIA;
-/* só isto entra na conta: anamnese, suplementos, medidas e IA são recusados aqui também */
+/* só isto entra na conta. Dado de saúde (SAUDE) só com o aceite, guardado na tabela saude; IA nunca */
 const CHAVE = /^(s:\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]{1,12}|prog|dias|exs|nota|desc|adap)$/;
-const MAX_VALOR = 40000, MAX_CHAVES = 6000, PAGINA = 300, MAX_ENVIO = 1000000;
+const SAUDE = /^(anam|med|sup)$/, SO_SAUDE = "chave IN ('anam','med','sup')";
+const MAX_SAUDE = 200000, MAX_VALOR = 40000, MAX_CHAVES = 6000, PAGINA = 300, MAX_ENVIO = 1000000;
 const JANELA = 15 * 60000, MAX_TEL = 5, MAX_IP = 30;
 const N = 32768, R = 8, P = 3;
 class Recusa extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -68,6 +69,7 @@ export function abrirBanco(arquivo) {
     CREATE TABLE IF NOT EXISTS convites(resumo TEXT PRIMARY KEY, nota TEXT NOT NULL, vence INTEGER NOT NULL, usado INTEGER);
     CREATE TABLE IF NOT EXISTS tentativas(chave TEXT PRIMARY KEY, n INTEGER NOT NULL, ate INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS dados(conta TEXT NOT NULL REFERENCES contas(id) ON DELETE CASCADE, chave TEXT NOT NULL, valor TEXT, rev INTEGER NOT NULL, apagado INTEGER, PRIMARY KEY(conta, chave));
+    CREATE TABLE IF NOT EXISTS saude(conta TEXT PRIMARY KEY REFERENCES contas(id) ON DELETE CASCADE, aceite INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS dados_rev ON dados(conta, rev);`);
   return db;
 }
@@ -206,6 +208,22 @@ export function criarContas(db, cfg) {
       acertou(lim);
       return { conta: publica({ ...c, tel }) };
     },
+    /* aceite para guardar dado de saúde. Ao desligar, o conteúdo sai na hora; a linha vazia fica,
+       para a contagem de revisões não voltar atrás e outro aparelho não perder nada */
+    async "POST saude"(b, ip, req, res) {
+      const c = quem(req, res);
+      if (typeof b.ok !== "boolean") throw new Recusa(400, "Pedido inválido.");
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        if (b.ok) q("INSERT OR IGNORE INTO saude VALUES(?,?)").run(c.id, Date.now());
+        else {
+          q("DELETE FROM saude WHERE conta=?").run(c.id);
+          q(`UPDATE dados SET valor=NULL, apagado=? WHERE conta=? AND ${SO_SAUDE}`).run(Date.now(), c.id);
+        }
+        db.exec("COMMIT");
+      } catch (e) { db.exec("ROLLBACK"); throw e; }
+      return { saude: b.ok };
+    },
     /* O aparelho manda o que mudou e a revisão que conhecia de cada item. Se outro aparelho
        mexeu no meio, o item NÃO é gravado: volta o que está aqui, o aparelho une e manda de novo.
        Item que falta no aparelho nunca é apagado; apagar é um pedido explícito (v nulo). */
@@ -215,9 +233,9 @@ export function criarContas(db, cfg) {
       const mudou = b.mudou, bom = Number.isSafeInteger;
       if (!Array.isArray(mudou) || mudou.length > PAGINA || !bom(b.rev) || b.rev < 0) throw new Recusa(400, "Pedido inválido.");
       for (const m of mudou) {
-        if (!m || typeof m.k !== "string" || !CHAVE.test(m.k) || !bom(m.r)) throw new Recusa(400, "Este dado não é guardado na conta.");
+        if (!m || typeof m.k !== "string" || !(CHAVE.test(m.k) || SAUDE.test(m.k)) || !bom(m.r)) throw new Recusa(400, "Este dado não é guardado na conta.");
         if (m.v === null) continue;
-        let ok = typeof m.v === "string" && m.v.length <= MAX_VALOR;
+        let ok = typeof m.v === "string" && m.v.length <= (SAUDE.test(m.k) ? MAX_SAUDE : MAX_VALOR);
         if (ok && m.k === "prog") ok = /^[\w-]{1,30}$/.test(m.v);
         else if (ok) try { const o = JSON.parse(m.v); ok = !!o && typeof o === "object" && !Array.isArray(o); } catch { ok = false; }
         if (!ok) throw new Recusa(400, "Pedido inválido.");
@@ -228,11 +246,13 @@ export function criarContas(db, cfg) {
         q("UPDATE dados SET valor=NULL WHERE conta=? AND apagado<? AND valor IS NOT NULL").run(c.id, agora - 30 * DIA);
         let rev = ultimaRev(db, c.id), n = q("SELECT COUNT(*) n FROM dados WHERE conta=?").get(c.id).n;
         const zerar = b.rev > rev, desde = zerar ? 0 : b.rev;      /* banco restaurado de uma cópia: o aparelho reenvia o que tem */
-        const linhas = q("SELECT chave k, valor v, rev r, apagado ap FROM dados WHERE conta=? AND rev>? ORDER BY rev LIMIT ?").all(c.id, desde, PAGINA + 1);
+        const saude = !!q("SELECT 1 FROM saude WHERE conta=?").get(c.id);
+        const linhas = q(`SELECT chave k, valor v, rev r, apagado ap FROM dados WHERE conta=? AND rev>? ${saude ? "" : `AND NOT ${SO_SAUDE}`} ORDER BY rev LIMIT ?`).all(c.id, desde, PAGINA + 1);
         const mais = linhas.length > PAGINA; if (mais) linhas.pop();
         const ate = mais ? linhas.at(-1).r : 0;
         for (const l of linhas) volta.set(l.k, l);
         for (const m of zerar ? [] : mudou) {
+          if (SAUDE.test(m.k) && (!saude || m.v === null)) continue;      /* sem aceite não grava; apagar é pelo aceite */
           const l = q("SELECT chave k, valor v, rev r, apagado ap FROM dados WHERE conta=? AND chave=?").get(c.id, m.k);
           if ((l ? l.r : 0) !== m.r) { if (l) volta.set(m.k, l); else aceitos[m.k] = 0; continue; }
           if (!l && m.v === null) { aceitos[m.k] = 0; continue; }
@@ -244,7 +264,7 @@ export function criarContas(db, cfg) {
         }
         const total = q("SELECT COUNT(*) n FROM dados WHERE conta=? AND apagado IS NULL AND chave LIKE 's:%'").get(c.id).n;
         db.exec("COMMIT");
-        return { rev: ate || rev, zerar, mais, total, aceitos, itens: [...volta.values()].map((l) => ({ k: l.k, r: l.r, v: l.ap ? null : l.v })) };
+        return { rev: ate || rev, zerar, mais, total, saude, aceitos, itens: [...volta.values()].map((l) => ({ k: l.k, r: l.r, v: l.ap ? null : l.v })) };
       } catch (e) { db.exec("ROLLBACK"); throw e; }
     },
     async "POST apagar"(b, ip, req, res) {
