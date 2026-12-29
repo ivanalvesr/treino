@@ -94,7 +94,7 @@ não tem gravitron nem os outros aparelhos; core é opcional).
 usuário); dos acessórios para baixo, agrupados por aparelho para não ficar
 indo e voltando na academia. O mapa `APARELHO` alimenta o selo do card.
 
-**Volume**: masculino 78 séries/semana, feminino 73. Foi avaliado e está
+**Volume**: Full body 4 dias (`masculino`) 78 séries/semana, Glúteos e pernas (`feminino`) 73. Foi avaliado e está
 calibrado — não aumentar sem pedido. Pontos baixos conhecidos e aceitos:
 panturrilha 4 e deltoide posterior 4.
 
@@ -117,6 +117,13 @@ da vez tem − / + e botão largo; ao completar, fecha e abre o próximo (pedido
 usuário). Sem reps, o card fechado mostra "anotar reps". O botão "Próximo"
 aparece em exercício completo reaberto. Pensada para uma
 mão. "Trocar exercício" é só um ícone, porque é pouco usado (pedido do usuário).
+
+**Programas** (`PROGRAMAS`, `ORDEM_PROG`, `renderProg()`): sete, escolhidos ao criar o nome e trocáveis em "Programa de
+treino". A troca só muda `tw1:prog:<nome>`; histórico, dias e trocas fixas ficam, e voltar recupera tudo. A chave
+do programa e os ids dos treinos nunca mudam (`masculino` aparece como "Full body 4 dias"), e id novo não repete o de
+outro programa, porque está na chave do histórico. Os novos têm de 57 a 73 séries por semana com os dias padrão;
+com mais dias o app encurta os treinos. Só o ABCDE, avançado, trabalha cada grupo uma vez por semana. O 5×5 ficou de fora: repete exercício e sobe
+carga a cada treino, contra as regras daqui.
 
 **Troca de exercício** (`tw1:exs:<nome>`): camada por cima de `PROGRAMAS`, que
 nunca muda; "só hoje" ou fixa. Só oferece o mesmo grupamento e nada que já esteja
@@ -187,9 +194,9 @@ voltar TEL`). Mudou nos dois lados: o servidor recusa e o app une série por sé
 que ganha de vazia). Gravar por `LS.set` já agenda o envio; chave nova que deva subir entra nas duas listas e no
 `LS.aviso`. O banco tem cópia diária na própria VPS (`dados/contas/copias`, 7 dias).
 
-**Editar dados** (`renderDados()`): nome, programa, celular e senha. `renomearPerfil()` move todas as chaves do
+**Editar dados** (`renderDados()`): nome, celular e senha; o programa abre `renderProg()`. `renomearPerfil()` move todas as chaves do
 nome, copiando antes de apagar; chave nova por pessoa precisa seguir `tw1:<tipo>:<nome>`, senão fica para trás.
-Trocar o programa não mexe no histórico. Trocar o celular pede a senha.
+Trocar o celular pede a senha.
 
 **Mudança de endereço** (`MUDANCA`, `mudarEndereco()`, `receberTreinos()`): o localStorage é preso ao
 endereço, então o antigo manda uma cópia para o novo entre janelas (postMessage), sem servidor.

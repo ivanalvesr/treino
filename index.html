@@ -461,6 +461,11 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
 .pend[open] summary::after{transform:rotate(-45deg);margin-top:5px}
 .pend p{margin:0;font-size:15px;line-height:1.45;color:var(--fg2)}
 .pend .acoes{margin-bottom:14px}
+.pprog{flex-direction:column} .pradio{padding-top:6px;padding-bottom:6px}
+.opq{display:block;font-size:13px;font-weight:400;color:var(--fg2)}
+.prog{margin-bottom:12px} .prog.usa{border-color:var(--accent)} .prog p{margin:8px 0;font-size:15px;line-height:1.45} .prog .pend{margin-top:8px}
+.prog h3{margin:10px 0 4px;font-size:14px;color:var(--fg2)} .prog ul{list-style:none;margin:0 0 12px;padding:0}
+.prog li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:15px;line-height:1.35} .prog li span:last-child{flex:none;color:var(--fg2)} .prog li small{color:var(--fg2)}
 /* cards de números e gráfico das semanas */
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 2px 12px}
 .num{display:flex;flex-direction:column;align-items:flex-start;min-height:104px;padding:12px 14px;text-align:left;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius)}
@@ -1209,9 +1214,11 @@ button.num{cursor:pointer}
 /* ==========================================================================
    BLOCO DE DADOS DO TREINO — EDITE SOMENTE DAQUI ATÉ O FIM DESTE BLOCO
    --------------------------------------------------------------------------
-   PROGRAMAS: um programa por público (masculino, feminino...). Cada perfil
-   escolhe o seu ao ser criado. Cada programa tem:
-     nome    — como aparece na tela de perfis
+   PROGRAMAS: cada perfil escolhe o seu ao ser criado e pode trocar depois, em
+   "Programa de treino". Cada programa tem:
+     nome    — como aparece nas telas (a chave, ex. masculino, nunca muda)
+     quem    — para quem serve, em uma linha
+     sobre   — como funciona, em uma ou duas frases
      treinos — lista de dias: { id, nome, dia, ex:[ ...exercícios ] }
      dias    — dia da semana (0=dom ... 6=sáb) -> id do treino; null = descanso
    Formato de cada exercício:
@@ -1229,11 +1236,14 @@ button.num{cursor:pointer}
    A ordem dos exercícios dentro do dia e a ordem dos dias são respeitadas
    exatamente como estão aqui.
    Para mudar o dia da semana de cada treino, edite "dias" do programa.
+   - o id do treino não pode repetir o de outro programa: ele está na chave do
+     histórico (masculino e feminino dividem A1..B2 por serem os mais antigos).
    ========================================================================== */
 var PROGRAMAS = {
 
   /* ======================= MASCULINO ======================= */
-  masculino: { nome:"Masculino", treinos:[
+  masculino: { nome:"Full body 4 dias", quem:"Iniciante ou intermediário, 4 dias",
+  sobre:"O corpo todo em cada treino, com exercícios diferentes a cada dia. Cada músculo trabalha até 4 vezes na semana.", treinos:[
   { id:"A1", nome:"A1", dia:"Segunda", ex:[
     ["Quadríceps",  "Hack squat",                    3, "6–10",  "2"],
     ["Peito",       "Supino inclinado com halteres", 3, "6–10",  "2"],
@@ -1287,7 +1297,8 @@ var PROGRAMAS = {
      na quarta; o superior fica em manutenção, com um reforço de costas e
      ombro na quinta. Mesma regra do masculino: nenhum exercício repetido e
      estímulos distintos dentro de cada grupamento. */
-  feminino: { nome:"Feminino — glúteos e pernas", treinos:[
+  feminino: { nome:"Glúteos e pernas", quem:"Foco em glúteos, 4 dias",
+  sobre:"Três dias de pernas e glúteos e um de superior, que fica em manutenção.", treinos:[
   { id:"A1", nome:"A1", dia:"Segunda · glúteos", ex:[
     ["Glúteos",     "Elevação pélvica (hip thrust)",        4, "8–12",  "2"],
     ["Posterior",   "Stiff com halteres",                   3, "8–12",  "2"],
@@ -1327,8 +1338,195 @@ var PROGRAMAS = {
   ],
   dias: { 1:"A1", 2:"B1", 3:"A2", 4:"B2", 5:null, 6:null, 0:null },
   /* com mais de 4 dias os treinos se repetem; esta ordem separa os dois de glúteo */
-  rodizio: ["A1","B1","B2","A2"] }
+  rodizio: ["A1","B1","B2","A2"] },
+
+  /* ======================= FULL BODY 3 DIAS ======================= */
+  fullbody3: { nome:"Full body 3 dias", quem:"Iniciante, 3 dias",
+  sobre:"O corpo todo em cada treino, com um dia de descanso no meio. É o mais simples para começar ou para quem tem pouco tempo.", treinos:[
+  { id:"FA", nome:"FA", dia:"Segunda", ex:[
+    ["Quadríceps", "Agachamento no Smith", 3, "8–12", "2–3"],
+    ["Peito", "Supino máquina", 3, "8–12", "2"],
+    ["Costas", "Remada baixa neutra", 3, "8–12", "2"],
+    ["Posterior", "Mesa flexora", 2, "10–15", "1–2"],
+    ["Panturrilha", "Panturrilha em pé", 2, "8–12", "1–2"],
+    ["Ombros", "Elevação lateral", 2, "12–20", "1"],
+    ["Bíceps", "Rosca direta", 2, "8–12", "1–2"],
+    ["Tríceps", "Tríceps na polia", 2, "10–15", "1–2"]
+  ]},
+  { id:"FB", nome:"FB", dia:"Quarta", ex:[
+    ["Posterior", "Stiff com halteres", 3, "8–12", "2"],
+    ["Costas", "Puxada frontal pronada", 3, "8–12", "2"],
+    ["Peito", "Supino inclinado com halteres", 3, "8–12", "2"],
+    ["Quadríceps", "Leg press", 3, "10–15", "2"],
+    ["Ombros", "Desenvolvimento máquina", 3, "8–12", "2"],
+    ["Bíceps", "Rosca martelo", 2, "10–15", "1–2"],
+    ["Tríceps", "Tríceps corda", 2, "10–15", "1–2"],
+    ["Core", "Abdominal máquina", 2, "10–15", "1–2", true]
+  ]},
+  { id:"FC", nome:"FC", dia:"Sexta", ex:[
+    ["Quadríceps", "Hack squat", 3, "8–12", "2"],
+    ["Costas", "Remada com peito apoiado", 3, "8–12", "2"],
+    ["Peito", "Crucifixo na máquina (peck deck)", 3, "10–15", "1–2"],
+    ["Posterior", "Flexora sentada", 3, "10–15", "1–2"],
+    ["Panturrilha", "Panturrilha sentada", 2, "12–15", "1–2"],
+    ["Delt. post.", "Crucifixo inverso", 2, "12–20", "1"],
+    ["Bíceps", "Rosca Scott", 2, "10–15", "1–2"],
+    ["Tríceps", "Tríceps acima da cabeça", 2, "10–15", "1–2"]
+  ]}
+  ],
+  dias: { 1:"FA", 2:null, 3:"FB", 4:null, 5:"FC", 6:null, 0:null } },
+
+  /* ======================= SUPERIOR E INFERIOR ======================= */
+  supinf: { nome:"Superior e inferior", quem:"Intermediário, 4 dias",
+  sobre:"Dois dias de tronco e braços e dois de pernas. Cada músculo trabalha 2 vezes na semana. Também é chamado de Upper/Lower.", treinos:[
+  { id:"SA", nome:"SA", dia:"Segunda · superior", ex:[
+    ["Peito", "Supino reto com halteres", 3, "6–10", "2"],
+    ["Costas", "Remada com peito apoiado", 3, "8–12", "2"],
+    ["Ombros", "Desenvolvimento máquina", 3, "8–12", "2"],
+    ["Costas", "Puxada frontal pronada", 3, "8–12", "2"],
+    ["Delt. post.", "Crucifixo inverso", 2, "12–20", "1"],
+    ["Bíceps", "Rosca direta", 3, "8–12", "1–2"],
+    ["Tríceps", "Tríceps na polia", 3, "10–15", "1–2"]
+  ]},
+  { id:"IA", nome:"IA", dia:"Terça · inferior", ex:[
+    ["Quadríceps", "Hack squat", 3, "6–10", "2"],
+    ["Posterior", "Stiff com halteres", 3, "8–12", "2"],
+    ["Quadríceps", "Leg press", 3, "10–15", "2"],
+    ["Posterior", "Mesa flexora", 3, "10–15", "1–2"],
+    ["Panturrilha", "Panturrilha em pé", 3, "8–12", "1–2"],
+    ["Core", "Abdominal máquina", 2, "10–15", "1–2", true]
+  ]},
+  { id:"SB", nome:"SB", dia:"Quinta · superior 2", ex:[
+    ["Peito", "Supino inclinado com halteres", 3, "8–12", "2"],
+    ["Costas", "Puxada neutra", 3, "8–12", "2"],
+    ["Peito", "Crucifixo na máquina (peck deck)", 3, "10–15", "1–2"],
+    ["Costas", "Remada baixa neutra", 3, "8–12", "2"],
+    ["Ombros", "Elevação lateral", 3, "12–20", "1"],
+    ["Delt. post.", "Face pull", 2, "15–20", "1"],
+    ["Tríceps", "Tríceps corda", 2, "10–15", "1–2"],
+    ["Bíceps", "Rosca martelo", 2, "10–15", "1–2"]
+  ]},
+  { id:"IB", nome:"IB", dia:"Sexta · inferior 2", ex:[
+    ["Glúteos", "Elevação pélvica (hip thrust)", 3, "8–12", "2"],
+    ["Quadríceps", "Agachamento no Smith", 3, "8–12", "2–3"],
+    ["Posterior", "Flexora sentada", 3, "10–15", "1–2"],
+    ["Quadríceps", "Cadeira extensora", 3, "12–15", "1–2"],
+    ["Panturrilha", "Panturrilha sentada", 3, "12–15", "1–2"]
+  ]}
+  ],
+  dias: { 1:"SA", 2:"IA", 3:null, 4:"SB", 5:"IB", 6:null, 0:null } },
+
+  /* ======================= EMPURRAR, PUXAR E PERNAS ======================= */
+  ppl: { nome:"Empurrar, puxar e pernas", quem:"Intermediário, 3 ou 6 dias",
+  sobre:"Um dia para o que empurra, um para o que puxa e um para pernas. Com 6 dias os três se repetem, mais curtos. Também é chamado de Push/Pull/Legs.", treinos:[
+  { id:"PU", nome:"PU", dia:"Segunda · empurrar", ex:[
+    ["Peito", "Supino reto com halteres", 3, "6–10", "2"],
+    ["Peito", "Supino inclinado máquina", 3, "8–12", "2"],
+    ["Ombros", "Desenvolvimento máquina", 3, "8–12", "2"],
+    ["Peito", "Crucifixo na máquina (peck deck)", 3, "10–15", "1–2"],
+    ["Ombros", "Elevação lateral", 3, "12–20", "1"],
+    ["Tríceps", "Tríceps na polia", 3, "10–15", "1–2"],
+    ["Tríceps", "Tríceps acima da cabeça", 2, "10–15", "1–2"]
+  ]},
+  { id:"PX", nome:"PX", dia:"Quarta · puxar", ex:[
+    ["Costas", "Puxada frontal pronada", 3, "8–12", "2"],
+    ["Costas", "Remada com peito apoiado", 3, "8–12", "2"],
+    ["Costas", "Remada baixa neutra", 3, "8–12", "2"],
+    ["Costas", "Pulldown com braços estendidos", 2, "12–15", "1–2"],
+    ["Delt. post.", "Crucifixo inverso", 3, "12–20", "1"],
+    ["Bíceps", "Rosca direta", 3, "8–12", "1–2"],
+    ["Bíceps", "Rosca martelo", 2, "10–15", "1–2"],
+    ["Core", "Abdominal máquina", 2, "10–15", "1–2", true]
+  ]},
+  { id:"PE", nome:"PE", dia:"Sexta · pernas", ex:[
+    ["Quadríceps", "Hack squat", 3, "6–10", "2"],
+    ["Posterior", "Stiff com halteres", 3, "8–12", "2"],
+    ["Quadríceps", "Leg press", 3, "10–15", "2"],
+    ["Posterior", "Flexora sentada", 3, "10–15", "1–2"],
+    ["Quadríceps", "Cadeira extensora", 2, "12–15", "1–2"],
+    ["Glúteos", "Cadeira abdutora", 2, "12–20", "1"],
+    ["Panturrilha", "Panturrilha em pé", 4, "8–12", "1–2"]
+  ]}
+  ],
+  dias: { 1:"PU", 2:null, 3:"PX", 4:null, 5:"PE", 6:null, 0:null } },
+
+  /* ======================= ABC ======================= */
+  abc: { nome:"ABC clássico", quem:"Intermediário, 3 ou 6 dias",
+  sobre:"A divisão mais comum nas academias: peito e tríceps, costas e bíceps, pernas e ombros. Com 6 dias os três se repetem, mais curtos.", treinos:[
+  { id:"TA", nome:"TA", dia:"Segunda · peito e tríceps", ex:[
+    ["Peito", "Supino máquina", 3, "8–12", "2"],
+    ["Peito", "Supino inclinado com halteres", 3, "8–12", "2"],
+    ["Peito", "Crossover na polia", 3, "12–15", "1–2"],
+    ["Tríceps", "Tríceps na polia", 3, "10–15", "1–2"],
+    ["Tríceps", "Tríceps testa com barra", 3, "10–15", "1–2"],
+    ["Tríceps", "Mergulho sentado na máquina", 2, "10–15", "1–2"],
+    ["Core", "Abdominal máquina", 2, "10–15", "1–2", true]
+  ]},
+  { id:"TB", nome:"TB", dia:"Quarta · costas e bíceps", ex:[
+    ["Costas", "Puxada frontal pronada", 3, "8–12", "2"],
+    ["Costas", "Remada articulada", 3, "8–12", "2"],
+    ["Costas", "Remada unilateral com halter (serrote)", 3, "8–12", "2"],
+    ["Delt. post.", "Crucifixo inverso", 3, "12–20", "1"],
+    ["Bíceps", "Rosca direta", 3, "8–12", "1–2"],
+    ["Bíceps", "Rosca inclinada", 2, "10–15", "1–2"],
+    ["Bíceps", "Rosca martelo", 2, "10–15", "1–2"]
+  ]},
+  { id:"TC", nome:"TC", dia:"Sexta · pernas e ombros", ex:[
+    ["Quadríceps", "Agachamento no Smith", 3, "8–12", "2–3"],
+    ["Posterior", "Stiff com halteres", 3, "8–12", "2"],
+    ["Ombros", "Desenvolvimento com halteres", 3, "8–12", "2"],
+    ["Quadríceps", "Cadeira extensora", 3, "12–15", "1–2"],
+    ["Posterior", "Mesa flexora", 3, "10–15", "1–2"],
+    ["Ombros", "Elevação lateral", 3, "12–20", "1"],
+    ["Panturrilha", "Panturrilha em pé", 3, "8–12", "1–2"]
+  ]}
+  ],
+  dias: { 1:"TA", 2:null, 3:"TB", 4:null, 5:"TC", 6:null, 0:null } },
+
+  /* ======================= ABCDE ======================= */
+  abcde: { nome:"ABCDE", quem:"Avançado, 5 dias",
+  sobre:"Um grupo muscular principal por dia. Faltar um dia deixa o grupo quase sem treino na semana, por isso serve para quem já tem rotina firme.", treinos:[
+  { id:"VA", nome:"VA", dia:"Segunda · peito", ex:[
+    ["Peito", "Supino reto com barra", 3, "6–10", "2"],
+    ["Peito", "Supino inclinado com halteres", 3, "8–12", "2"],
+    ["Peito", "Supino declinado máquina", 3, "8–12", "2"],
+    ["Peito", "Crucifixo na máquina (peck deck)", 3, "10–15", "1–2"],
+    ["Core", "Abdominal máquina", 2, "10–15", "1–2", true]
+  ]},
+  { id:"VB", nome:"VB", dia:"Terça · costas", ex:[
+    ["Costas", "Puxada frontal pronada", 3, "8–12", "2"],
+    ["Costas", "Remada cavalinho", 3, "8–12", "2"],
+    ["Costas", "Remada baixa neutra", 3, "8–12", "2"],
+    ["Costas", "Pulldown com braços estendidos", 3, "12–15", "1–2"]
+  ]},
+  { id:"VC", nome:"VC", dia:"Quarta · pernas", ex:[
+    ["Quadríceps", "Hack squat", 3, "6–10", "2"],
+    ["Posterior", "Stiff na barra ou Smith", 3, "8–12", "2"],
+    ["Quadríceps", "Leg press", 3, "10–15", "2"],
+    ["Posterior", "Mesa flexora", 3, "10–15", "1–2"],
+    ["Quadríceps", "Cadeira extensora", 3, "12–15", "1–2"],
+    ["Panturrilha", "Panturrilha em pé", 4, "8–12", "1–2"]
+  ]},
+  { id:"VD", nome:"VD", dia:"Quinta · ombros", ex:[
+    ["Ombros", "Desenvolvimento com halteres", 3, "8–12", "2"],
+    ["Ombros", "Elevação lateral", 3, "12–20", "1"],
+    ["Ombros", "Elevação lateral na polia", 3, "12–20", "1"],
+    ["Delt. post.", "Crucifixo inverso", 3, "12–20", "1"],
+    ["Delt. post.", "Face pull", 2, "15–20", "1"]
+  ]},
+  { id:"VE", nome:"VE", dia:"Sexta · braços", ex:[
+    ["Bíceps", "Rosca direta", 3, "8–12", "1–2"],
+    ["Tríceps", "Tríceps testa com barra", 3, "10–15", "1–2"],
+    ["Bíceps", "Rosca inclinada", 3, "10–15", "1–2"],
+    ["Tríceps", "Tríceps acima da cabeça", 3, "10–15", "1–2"],
+    ["Bíceps", "Rosca martelo", 2, "10–15", "1–2"],
+    ["Tríceps", "Tríceps corda", 2, "10–15", "1–2"]
+  ]}
+  ],
+  dias: { 1:"VA", 2:"VB", 3:"VC", 4:"VD", 5:"VE", 6:null, 0:null } }
 };
+/* ordem na tela de programas */
+var ORDEM_PROG = ["masculino","fullbody3","supinf","ppl","abc","abcde","feminino"];
 
 /* programa usado quando um perfil não escolheu nenhum */
 var PROGRAMA_PADRAO = "masculino";
@@ -1930,7 +2128,7 @@ function progressao(w, x, sessoes){
   if(EM_SEGUNDOS[name]) return { tipo:"reps", txt:"Segure de "+f.base+" a "+f.topo+" segundos com a postura firme. Anote os segundos no lugar das reps." };
   var todas = (sessoes || allSess()).filter(function(s){ return s.d!==state.date && s.e[name]; });
   var list = todas.filter(function(s){ return s.w===w; });
-  if(!list.length && x[6]) list = todas;              /* trocado: aproveita o que já fez dele em outro treino */
+  if(!list.length) list = todas;              /* exercício ou programa trocado: aproveita o que já fez dele em outro treino */
   function cargaDe(s){ var arr = s.e[name]; for(var i=0;i<arr.length;i++){ if(arr[i] && numKg(arr[i].l)!==null) return numKg(arr[i].l); } return null; }
   var ult = null;
   for(var i=0;i<list.length;i++){ if(cargaDe(list[i])!==null){ ult = list[i]; break; } }
@@ -1951,7 +2149,7 @@ function cicloTxt(sessoes){
   if(emAdaptacao()) return "Adaptação: 2 séries por exercício até "+brDate(somarDias(fim, -1))+". Use carga leve e capriche no movimento.";
   if(fim && diasEntre(fim, state.date) < 7) return "Adaptação concluída: o treino voltou às séries completas. Se pesar, mantenha a carga.";
   var primeira = null;
-  (sessoes || allSess()).forEach(function(s){ if(!primeira || s.d < primeira) primeira = s.d; });
+  (sessoes || allSess()).forEach(function(s){ if(wkById(s.w) && (!primeira || s.d < primeira)) primeira = s.d; });      /* só do programa atual */
   if(!primeira || primeira > state.date) return "Dia 1 do programa · anote carga e reps de cada série; a cada 15 dias eu sugiro o ajuste.";
   var dia = diasEntre(primeira, state.date) + 1, resto = (dia - 1) % 15, faltam = 15 - resto;
   if(resto === 0 && dia > 1) return "Dia "+dia+" do programa · hoje é dia de revisão de cargas — veja a dica em cada exercício.";
@@ -2060,7 +2258,7 @@ function renderDias(sel){
   if(n > 4 && r && (marcou(r,"exp","nunca") || marcou(r,"exp","ini") || marcou(r,"exp","volta")))
     avisos.push({ nivel:"medio", tit:"Você está começando", txt:"De 3 a 4 dias por semana costumam bastar nesta fase. Dá para aumentar depois." });
   viewEl.innerHTML = '<div class="sechead"><h1>Dias de treino</h1><div class="sub">'+plural(n,"dia","dias")+'</div></div>'+
-    '<section class="ini"><div class="rot">Toque nos dias em que você treina.</div><div class="dias7">'+[1,2,3,4,5,6,0].map(function(d){
+    '<section class="ini"><div class="rot">'+esc(PROGRAMAS[state.programa].nome)+' &middot; <button class="linkini" data-go="PROG">Trocar programa</button></div><div class="rot">Toque nos dias em que você treina.</div><div class="dias7">'+[1,2,3,4,5,6,0].map(function(d){
       return '<button data-dia="'+d+'" aria-pressed="'+(sel.indexOf(d) >= 0)+'" aria-label="'+DIAS[d]+'">'+DIAS[d].slice(0,3)+'</button>';
     }).join("")+'</div><div class="rot">'+texto+'</div></section>'+htmlAvisos(avisos)+
     '<section class="ini" style="margin-top:12px"><h2>Fase de adaptação</h2><div class="rot">'+(emAdaptacao() ? 'Ligada até '+brDate(somarDias(fimAdaptacao(), -1))+': 2 séries por exercício.' : 'São 3 semanas com 2 séries por exercício, para quem está começando ou voltando.')+'</div>'+
@@ -2073,6 +2271,53 @@ function salvarDias(){
   LS.set(diasKey(), JSON.stringify({ t:Date.now(), d:state.dias }));
   montarSemana();
   go("INICIO");
+}
+
+/* ---------------------- programa de treino ----------------------
+   Trocar de programa só muda tw1:prog:<nome>. Histórico, cargas, descansos, dias e trocas fixas
+   ficam: o histórico é pelo nome do exercício, e as trocas são por treino, então voltam se a
+   pessoa voltar ao programa antigo. */
+function seriesProg(p){ return p.treinos.map(function(w){ return w.ex.reduce(function(s, x){ return s + (x[5] ? 0 : x[2]); }, 0); }); }
+/* sugestão por dias e experiência; sem anamnese não sugere */
+function progSugerido(){
+  var r = respostas(); if(!r || !r.exp) return "";
+  var n = lerObj(diasKey()).d ? diasDeTreino().length : parseInt([].concat(r.dias)[0], 10) || diasDeTreino().length;
+  if(PROGRAMAS[state.programa] === PROGRAMAS.feminino) return "";      /* foco escolhido pela pessoa */
+  if(marcou(r,"exp","inter") || marcou(r,"exp","avan")) return n <= 3 ? "fullbody3" : n === 4 ? "supinf" : "ppl";
+  return n <= 3 ? "fullbody3" : "masculino";
+}
+function renderProg(){
+  state.view = "PROG"; state.sess = null;
+  var sug = progSugerido(), feitos = {};
+  allSess().filter(temDado).forEach(function(s){ Object.keys(s.e).forEach(function(n){ feitos[n] = 1; }); });
+  viewEl.innerHTML = '<div class="sechead"><h1>Programa de treino</h1></div>'+
+    '<p class="anota" style="margin-top:0">Trocar não apaga nada. O histórico e as cargas continuam, e você pode voltar quando quiser.</p>'+
+    ORDEM_PROG.filter(function(k){ return k === state.programa; }).concat(ORDEM_PROG.filter(function(k){ return k !== state.programa; })).map(function(k){
+      var p = PROGRAMAS[k], usa = k === state.programa, s = seriesProg(p), a = Math.min.apply(null, s), b = Math.max.apply(null, s), nomes = {};
+      p.treinos.forEach(function(w){ w.ex.forEach(function(x){ nomes[x[1]] = 1; }); });
+      nomes = Object.keys(nomes); var ja = nomes.filter(function(n){ return feitos[n]; }).length;
+      return '<section class="ini prog'+(usa ? ' usa' : '')+'"><div class="initop"><h2>'+esc(p.nome)+'</h2>'+(usa ? '<span class="pon">em uso</span>' : k === sug ? '<span class="pon">sugerido para você</span>' : '')+'</div>'+
+        '<div class="rot">'+esc(p.quem)+' &middot; '+(a === b ? a : a+' a '+b)+' séries por treino</div><p>'+esc(p.sobre)+'</p>'+
+        (!usa && ja ? '<div class="rot">Você já tem carga anotada em '+ja+' dos '+nomes.length+' exercícios.</div>' : '')+
+        '<details class="pend"><summary><span><b>Ver exercícios</b></span></summary>'+p.treinos.map(function(w, i){
+          return '<h3>Treino '+(i+1)+(w.dia.split(" · ")[1] ? ' &middot; '+esc(w.dia.split(" · ")[1]) : '')+'</h3><ul>'+w.ex.map(function(x){ return '<li><span>'+esc(x[1])+(x[5] ? ' <small>opcional</small>' : '')+'</span><span>'+x[2]+' &times; '+esc(x[3])+'</span></li>'; }).join("")+'</ul>';
+        }).join("")+'</details>'+
+        (usa ? '' : '<div class="acoes"><button class="btn cheio" data-prog="'+k+'">Usar este programa</button></div>')+'</section>';
+    }).join("")+'<div class="actions"><button class="btn" data-go="PERFIL">Voltar</button></div>';
+  renderTabs(); renderProgress();
+  window.scrollTo(0,0);
+}
+function trocarPrograma(k){
+  if(!PROGRAMAS[k] || k === state.programa) return;
+  var hoje = allSess().some(function(s){ return s.d === state.date && temDado(s); });
+  if(!confirm('Trocar para "'+PROGRAMAS[k].nome+'"?\nSeu histórico e suas cargas continuam.'+(hoje ? '\nO treino que você anotou hoje também fica guardado.' : ''))) return;
+  fazerBackup("antes de trocar de programa");
+  setProg(state.perfil, k);
+  LS.del(trocaKey());                          /* a escolha do dia era de um treino do outro programa */
+  var ia = lerIA(); if(ia.res){ delete ia.res; ia.feito = {}; gravarIA(ia); }      /* a análise era do outro programa */
+  state.ultimo = null; state.aba = null;
+  usarPrograma(k);
+  renderDias(); window.scrollTo(0,0);          /* confere os dias já com o programa novo */
 }
 
 /* ---------------------- anotação e descanso por exercício ----------------------
@@ -3610,6 +3855,10 @@ function verSemana(bt){
   [].forEach.call(bt.parentNode.children, function(b){ b.setAttribute("aria-pressed", b === bt); });
   document.getElementById("gsv").innerHTML = textoSemana(+bt.getAttribute("data-n"), bt.getAttribute("data-gsem"));
 }
+/* o que foi feito naquele dia: vale também para sessão de um programa que a pessoa não usa mais */
+function gruposDaSessao(s){
+  return gruposDe({ ex:Object.keys(s.e).filter(function(n){ return s.e[n].some(function(e){ return e && (e.c || e.l || e.r); }); }).map(function(n){ return [grupoDe(n)]; }) });
+}
 /* grupamentos principais do treino, na ordem em que aparecem */
 function gruposDe(wk){
   var g = [];
@@ -4045,7 +4294,7 @@ function renderHist(){
       var order = wk ? wk.ex.map(function(x){ return x[1]; }) : [];
       Object.keys(s.e).forEach(function(k){ if(order.indexOf(k) < 0) order.push(k); });
       html += '<div class="hitem" data-open="0"><button class="hhead" data-h="1">'+
-        '<span>'+DIAS[diaSemana(s.d)].slice(0,3)+', '+brDate(s.d,true)+(wk ? '<small class="hg">'+esc(gruposDe(wk))+'</small>' : '')+'</span><span class="hs">'+plural(nsets,"série","séries")+' &#9662;</span>'+
+        '<span>'+DIAS[diaSemana(s.d)].slice(0,3)+', '+brDate(s.d,true)+'<small class="hg">'+esc(gruposDaSessao(s))+'</small>'+'</span><span class="hs">'+plural(nsets,"série","séries")+' &#9662;</span>'+
       '</button><div class="hbody">';
       order.forEach(function(name){
         var arr = s.e[name]; if(!arr) return;
@@ -4224,7 +4473,7 @@ function renderConta(modo, nome){
       '<div class="opcoes">'+livres.map(function(p){ return '<button class="opcao" data-conta="sou" data-nome="'+esc(p)+'">'+esc(p)+'</button>'; }).join("")+'</div>'+
       (conta.dados.prog ? '<div class="pcap">Nenhum deles?</div><button class="btn cheio" data-conta="trazer">Trazer só os treinos da conta</button></div>' :
       (livres.length ? '<div class="pcap">Nenhum deles? Comece um treino novo:</div>' : '')+
-      '<div class="opcoes">'+Object.keys(PROGRAMAS).map(function(k){ return '<button class="opcao" data-conta="novo" data-prog="'+esc(k)+'">'+esc(PROGRAMAS[k].nome)+'</button>'; }).join("")+'</div></div>');
+      '<div class="opcoes">'+ORDEM_PROG.map(function(k){ return '<button class="opcao" data-conta="novo" data-prog="'+esc(k)+'"><span>'+esc(PROGRAMAS[k].nome)+'<small class="opq">'+esc(PROGRAMAS[k].quem)+'</small></span></button>'; }).join("")+'</div></div>');
   }
   if(modo === "trazendo") html = '<div class="note conta" role="status"><h1>Trazendo seus treinos</h1><p>Leva alguns segundos.</p></div>';
   viewEl.innerHTML = html;
@@ -4504,11 +4753,10 @@ function renderDados(aviso){
   state.view = "DADOS"; state.sess = null;
   viewEl.innerHTML = '<form class="note conta" id="fdados" novalidate><h1>Editar dados</h1>'+
     '<label class="campo">Nome<span class="fld"><input id="dnome" type="text" autocomplete="off" autocapitalize="words" maxlength="30" value="'+esc(eu)+'"></span></label>'+
-    '<div class="pcap">Programa de treino</div><div class="pprog" role="radiogroup" aria-label="Programa de treino">'+Object.keys(PROGRAMAS).map(function(k){
-      return '<label class="pradio"><input type="radio" name="dprog" value="'+esc(k)+'"'+(k === state.programa ? ' checked' : '')+'> '+esc(PROGRAMAS[k].nome)+'</label>';
-    }).join("")+'</div><p><small>Trocar o nome ou o programa não apaga nenhum treino.</small></p>'+
+    '<p><small>Trocar o nome não apaga nenhum treino.</small></p>'+
     '<div class="erro" role="alert"></div><div role="status">'+esc(aviso || "")+'</div><button type="submit" class="btn cheio">Salvar</button>'+
     (naConta(eu) ? '<div class="elos"><button type="button" class="elo" data-conta="telefone">Trocar o celular</button><button type="button" class="elo" data-conta="senha">Trocar a senha</button></div>' : '')+'</form>'+
+    '<section class="ini"><h2>Programa de treino</h2><div class="rot">'+esc(PROGRAMAS[state.programa].nome)+' &middot; '+esc(PROGRAMAS[state.programa].quem)+'</div><div class="acoes"><button class="btn" data-go="PROG">Trocar programa</button></div></section>'+
     '<div class="actions"><button class="btn" data-go="ANAM">Anamnese</button><button class="btn" data-go="DIAS">Dias de treino</button></div>'+
     '<div class="actions"><button class="btn" data-go="PERFIL">Voltar</button></div>';
   renderTabs(); renderProgress(); window.scrollTo(0,0);
@@ -4517,13 +4765,12 @@ document.addEventListener("submit", function(ev){
   if(ev.target.id !== "fdados") return;
   ev.preventDefault();
   var f = ev.target, bt = f.querySelector("[type=submit]"), erro = f.querySelector(".erro"), eu = state.perfil;
-  var nome = normNome(document.getElementById("dnome").value), sel = f.querySelector("input[name=dprog]:checked"), prog = sel && sel.value, igual = nomeAqui(nome);
+  var nome = normNome(document.getElementById("dnome").value), igual = nomeAqui(nome);
   erro.textContent = "";
   if(!nome){ erro.textContent = "Digite o seu nome."; return; }
   if(igual && igual !== eu){ erro.textContent = "Já existe "+igual+" neste aparelho. Escolha outro nome."; return; }
   function gravar(){
     if(nome !== eu && !renomearPerfil(eu, nome)){ erro.textContent = "Sem espaço neste aparelho para trocar o nome. Nada mudou."; return; }
-    if(prog && prog !== state.programa){ setProg(nome, prog); usarPrograma(prog); }
     renderDados("Dados salvos.");
   }
   if(nome === eu || !naConta(eu)) return gravar();
@@ -4560,16 +4807,16 @@ function renderPerfil(){
         '<button class="pdel" data-delperfil="'+esc(p)+'" aria-label="Remover '+esc(p)+'">&times;</button></div>';
     }).join("") + '</div>';
   }
-  if(state.perfil) html += '<div class="actions"><button class="btn cheio" data-go="DADOS">Editar dados</button></div><div class="actions"><button class="btn" data-go="ANAM">Anamnese de '+esc(state.perfil)+'</button><button class="btn" data-go="DIAS">Dias de treino</button></div><div class="actions"><button class="btn" data-go="SUP">Suplementos</button></div>';
+  if(state.perfil) html += '<div class="actions"><button class="btn cheio" data-go="DADOS">Editar dados</button></div><div class="actions"><button class="btn" data-go="ANAM">Anamnese de '+esc(state.perfil)+'</button><button class="btn" data-go="DIAS">Dias de treino</button></div><div class="actions"><button class="btn" data-go="PROG">Programa de treino</button><button class="btn" data-go="SUP">Suplementos</button></div>';
   if(CONTA_ON) html += '<details class="pend semconta"><summary><span><b>Usar só neste aparelho</b><small>Sem conta e sem senha</small></span></summary>';
   html += '<form class="pnew" id="pnew" autocomplete="off">'+
     '<input type="text" id="pnome" maxlength="30" placeholder="'+(list.length ? 'Outro nome' : 'Seu nome')+'" autocapitalize="words" aria-label="Nome">'+
     '<button type="submit" class="btn">Entrar</button></form>'+
     '<div class="pcap">Programa do novo nome:</div>'+
-    '<div class="pprog" role="radiogroup" aria-label="Programa">' + Object.keys(PROGRAMAS).map(function(k){
+    '<div class="pprog" role="radiogroup" aria-label="Programa">' + ORDEM_PROG.map(function(k){
       var pr = PROGRAMAS[k];
       return '<label class="pradio"><input type="radio" name="prog" value="'+esc(k)+'"'+(k===PROGRAMA_PADRAO ? ' checked' : '')+'> '+
-        esc(pr.nome)+(pr.treinos && pr.treinos.length ? '' : ' <small>(a montar)</small>')+'</label>';
+        '<span>'+esc(pr.nome)+'<small class="opq">'+esc(pr.quem)+'</small></span></label>';
     }).join("") + '</div>' + (CONTA_ON ? '</details>' : '');
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();
@@ -4649,6 +4896,7 @@ function go(id){
   if(id === "BIB") return renderBib();
   if(id === "ANAM") return renderAnam();
   if(id === "DIAS"){ renderDias(); return window.scrollTo(0,0); }
+  if(id === "PROG") return renderProg();
   if(id === "SUP"){ renderSup(); return window.scrollTo(0,0); }
   if(id === "IA") return renderIA();
   if(id === "INICIO"){ renderInicio(); return window.scrollTo(0,0); }
@@ -4658,7 +4906,7 @@ function go(id){
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-gsem],[data-exame],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-gsem],[data-exame],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-gsem")) return verSemana(t);
@@ -4715,6 +4963,7 @@ document.addEventListener("click", function(ev){
     return document.querySelector('[data-dia="'+d+'"]').focus();
   }
   if(t.id === "salvardias") return salvarDias();
+  if(t.hasAttribute("data-prog")) return trocarPrograma(t.getAttribute("data-prog"));
   if(t.hasAttribute("data-ia")) return acaoIA(t);
   if(t.hasAttribute("data-pm")) return ajustarCampo(t);
 
