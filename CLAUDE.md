@@ -68,6 +68,9 @@ há poucos ícones de propósito; o desenho fica em um quadro que redefine `--ca
 **Cores**: sempre pelas variáveis de `:root`, com o par em
 `:root[data-tema="claro"]`. O escuro é o padrão; a escolha fica em `tw1:tema`,
 por aparelho.
+Há duas opções em Perfil, Cores do app (`tw1:cor`, por aparelho, `CORES`, `renderCores()`): azul, a padrão, e cereja (60% cinza gelo
+`#E6E9EE`, 30% azul ardósia `#2A3547`, 10% vermelho cereja `#F0284A`), no bloco `CORES CEREJA` do CSS. Cor nova precisa do par nas duas.
+Texto em cor de destaque usa `--accent-tx` e item escolhido usa `--sel`. Sem tema escolhido, a cereja abre no claro.
 
 ## Decisões que não dá para inferir do código
 
@@ -80,7 +83,7 @@ Atualizar a página fica na tela em que a pessoa estava (`guardarTela()`, `reabr
 **Onde fica cada assunto** (reorganizado a pedido do usuário, que achou tudo misturado): cinco lugares no menu, e
 cada assunto em um só. Início = hoje e esta semana. Treino = anotar. Exercícios = consulta. Evolução = números, gráficos,
 treinos feitos e medidas. Perfil (`renderPerfil()`) = linhas com ícone (`ICO`) do que se ajusta de vez em quando: programa, dias, IA,
-anamnese, suplementos, conta, cópia (`renderCopia()`) e troca de pessoa (`renderPessoas()`, também a entrada sem perfil).
+anamnese, suplementos, conta, cores, cópia (`renderCopia()`) e troca de pessoa (`renderPessoas()`, também a entrada sem perfil).
 Recurso novo entra em um desses lugares, não em dois. Tela aberta pelo Perfil entra em `DENTRO` e usa `topoDe()`, que
 põe o link de voltar para onde a pessoa estava.
 
