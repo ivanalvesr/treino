@@ -489,7 +489,7 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
 .ini .tit h2{margin:0;font-size:18px} .tit>span{font-size:15px;color:var(--fg2);white-space:nowrap} .tit .rot{line-height:1.3}
 .pend summary .ic,button.pend .ic{width:40px;height:40px;border-radius:12px} .pend summary>span{flex:1;min-width:0}
 .ini.lista .pend .acoes,.ini.lista .pend p{margin-left:0}
-.pgtopo .ic,.num .ic{margin:0 auto 8px}
+.pgtopo .ic,.quadnum .ic{margin:0 auto 8px}
 .pend.dobra{border:0} .pend.dobra summary{margin-bottom:10px;padding:10px 14px;min-height:68px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
 .dd{width:48px;height:48px;align-content:center;font-size:12px;line-height:1.1;font-weight:600} .dd b{font-size:18px;line-height:1.1}
 .hhead>span:nth-of-type(1){flex:1;min-width:0}
@@ -503,12 +503,12 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
 .prog li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:15px;line-height:1.35} .prog li span:last-child{flex:none;color:var(--fg2)} .prog li small{color:var(--fg2)}
 /* cards de números e gráfico das semanas */
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 2px 12px}
-.num{display:flex;flex-direction:column;align-items:center;min-height:128px;padding:16px 12px;text-align:center;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius)}
-button.num{cursor:pointer}
-.num span{font-size:14px;line-height:1.25;color:var(--fg2)}
-.num b{margin:4px 0 2px;font-size:28px;line-height:1.1;letter-spacing:-.02em}
-.num b small{margin-left:4px;font-size:16px;font-weight:600;letter-spacing:0;color:var(--fg2)}
-.num b.up{color:var(--done)} .num b.down{color:var(--danger)}
+.quadnum{display:flex;flex-direction:column;align-items:center;min-height:128px;padding:16px 12px;text-align:center;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius)}
+button.quadnum{cursor:pointer}
+.quadnum span{font-size:14px;line-height:1.25;color:var(--fg2)}
+.quadnum b{margin:4px 0 2px;font-size:28px;line-height:1.1;letter-spacing:-.02em}
+.quadnum b small{margin-left:4px;font-size:16px;font-weight:600;letter-spacing:0;color:var(--fg2)}
+.quadnum b.up{color:var(--done)} .quadnum b.down{color:var(--danger)}
 .gsv{margin-top:6px;font-size:14px;color:var(--fg2)}
 .gsv b{margin-right:4px;font-size:32px;line-height:1.1;letter-spacing:-.02em;color:var(--fg)}
 .gsem{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin-top:8px}
@@ -3906,7 +3906,7 @@ function cardsNumeros(sessoes){
   for(var i = atual.treinou ? 103 : 102; i >= 0 && sem[i].treinou; i--) seguidas++;
   function card(ico, tit, val, sub, aba, cl){
     var tag = aba ? "button" : "div";
-    return '<'+tag+' class="num"'+(aba ? ' data-hab="'+aba+'"' : '')+'>'+icone(ico)+'<span>'+tit+'</span><b'+(cl ? ' class="'+cl+'"' : '')+'>'+val+'</b><span>'+sub+'</span></'+tag+'>';
+    return '<'+tag+' class="quadnum"'+(aba ? ' data-hab="'+aba+'"' : '')+'>'+icone(ico)+'<span>'+tit+'</span><b'+(cl ? ' class="'+cl+'"' : '')+'>'+val+'</b><span>'+sub+'</span></'+tag+'>';
   }
   return '<div class="cards">'+
     card("sobe", "Progressão", r.indice === null ? "—" : fmtDelta(r.indice), r.indice === null ? "aparece ao repetir um exercício" : "desde o início", "progresso", r.indice === null ? "" : classeDelta(r.indice))+
