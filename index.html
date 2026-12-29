@@ -526,6 +526,16 @@ button.quadnum{cursor:pointer}
 .cal i.fez{background:var(--done);color:var(--sobre-done);font-weight:700}
 .cal i.plano{background:transparent;border:2px solid var(--fg2);color:var(--fg);font-weight:700}
 .cal i.hoje{outline:2px solid var(--accent);outline-offset:1px}
+/* mês em Evolução, Treinos: dia treinado é botão */
+.calmes{display:flex;align-items:center;gap:4px} .calmes h2{flex:1;margin:0;text-align:center;font-size:17px} .calmes small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--fg2)}
+.calmes button{width:var(--tap);height:var(--tap);padding:0;border:0;border-radius:12px;background:var(--card2);color:var(--fg);font-size:22px;line-height:1;cursor:pointer} .calmes button:disabled{opacity:.3;cursor:default}
+.cal.mes i,.cal.mes button{height:44px;font-size:15px} .cal.mes i{background:transparent}
+.cal.mes button{min-width:0;padding:0;border:0;border-radius:12px;background:var(--done);color:var(--sobre-done);font-family:inherit;font-weight:700;cursor:pointer}
+.cal.mes button.car{background:var(--accent-bg);color:var(--accent)}
+.cal.mes button.hoje{outline:2px solid var(--accent);outline-offset:1px}
+.cal.mes button[aria-pressed="true"]{outline:3px solid var(--fg);outline-offset:1px}
+.caldia{display:flex;align-items:center;justify-content:space-between;margin:0 4px 6px} .caldia .pgsec{margin:0}
+.hitem{scroll-margin-bottom:110px}
 .aviso{margin:8px 2px 0;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.4;background:var(--card2);color:var(--fg2)}
 .aviso b{display:block;font-size:15px;color:var(--fg)}
 .aviso.medio{background:var(--amber-bg);color:var(--fg)} .aviso.medio b{color:var(--amber)}
@@ -2213,7 +2223,7 @@ function addPerfil(nome, prog){
   list.push(nome); savePerfis(list);
   return nome;
 }
-function setPerfil(nome){ state.car = null; state.perfil = nome; state.anam = null; LS.set(PREFIX+"perfil", nome); usarPrograma(progDe(nome)); }
+function setPerfil(nome){ state.car = null; state.perfil = nome; state.anam = state.calM = state.calD = null; LS.set(PREFIX+"perfil", nome); usarPrograma(progDe(nome)); }
 
 /* programa de cada perfil (chave tw1:prog:<nome>) */
 function progDe(nome){ return LS.get(PREFIX+"prog:"+encodeURIComponent(nome)) || PROGRAMA_PADRAO; }
@@ -4636,6 +4646,29 @@ function abaHist(){
 }
 
 function mesTxt(m){ return ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"][+m.slice(5)-1]+" de "+m.slice(0,4); }
+/* calendário do mês escolhido (state.calM): treino em verde cheio, dia só de cardio em azul claro, sem contar como treino; tocar em um dia treinado deixa só ele na lista (state.calD) */
+function cartaoMesTreinos(list, mes, min, max){
+  var porDia = {}, car = {}, ini = mes+"-01", x = "", d, n = 0, i;
+  list.forEach(function(s){ if(s.d.slice(0,7) !== mes) return; if(!s.e){ car[s.d] = 1; return; } porDia[s.d] = (porDia[s.d] || 0)+1; n++; });
+  for(i=(diaSemana(ini)+6)%7;i>0;i--) x += '<span></span>';
+  for(d=ini; d.slice(0,7) === mes; d=somarDias(d, 1)){
+    var hj = d === state.date, rot = brDate(d)+(porDia[d] ? ", "+plural(porDia[d],"treino feito","treinos feitos") : car[d] ? "" : ", sem treino")+(car[d] ? ", cardio" : "")+(hj ? ", hoje" : "");
+    x += porDia[d] || car[d]
+      ? '<button data-cald="'+d+'" class="'+(porDia[d] ? "" : "car ")+(hj ? "hoje" : "")+'" aria-pressed="'+(state.calD === d)+'" aria-label="'+rot+'">'+(+d.slice(8))+'</button>'
+      : '<i role="img" class="'+(hj ? "hoje" : "")+'" aria-label="'+rot+'">'+(+d.slice(8))+'</i>';
+  }
+  return '<section class="ini"><div class="calmes"><button data-calm="-1" aria-label="Mês anterior"'+(mes <= min ? " disabled" : "")+'>&lsaquo;</button>'+
+    '<h2 aria-live="polite">'+mesTxt(mes)+'<small>'+(n ? plural(n,"treino","treinos") : "nenhum treino")+'</small></h2>'+
+    '<button data-calm="1" aria-label="Próximo mês"'+(mes >= max ? " disabled" : "")+'>&rsaquo;</button></div><div class="cal mes">'+
+    ["S","T","Q","Q","S","S","D"].map(function(l){ return '<span aria-hidden="true">'+l+'</span>'; }).join("")+x+'</div></section>';
+}
+/* redesenha sem pular a tela e devolve o foco ao botão tocado */
+function mudarCal(sel){
+  var y = window.scrollY, b, h;
+  renderHist(); window.scrollTo(0, y);
+  if((b = viewEl.querySelector(sel))) b.focus({ preventScroll:true });
+  if(state.calD && (h = viewEl.querySelector(".hitem"))) h.scrollIntoView({ block:"nearest" });
+}
 function renderHist(){
   state.view = "HIST"; state.sess = null;
   if(state.histAba === "progresso") return renderProgresso();
@@ -4645,12 +4678,19 @@ function renderHist(){
   if(!list.length){
     html += '<div class="empty">Nenhum treino nem cardio registrado ainda.</div>';
   } else {
-    var mes = "";
-    list.forEach(function(s, si){
+    var hojeM = state.date.slice(0,7), max = list[0].d.slice(0,7), min = list[list.length-1].d.slice(0,7);
+    if(max < hojeM) max = hojeM;
+    var mes = state.calM || hojeM; mes = mes < min ? min : mes > max ? max : mes;
+    state.calM = mes;
+    if(!list.some(function(s){ return s.d === state.calD && s.d.slice(0,7) === mes; })) state.calD = null;
+    html += cartaoMesTreinos(list, mes, min, max);
+    list = list.filter(function(s){ return state.calD ? s.d === state.calD : s.d.slice(0,7) === mes; });
+    if(state.calD) html += '<div class="caldia"><h2 class="pgsec">Dia '+brDate(state.calD)+'</h2><button class="linkini" data-cald="">Ver o mês todo</button></div>';
+    else if(!list.length) html += '<div class="empty">Nada registrado neste mês.</div>';
+    list.forEach(function(s){
       var nsets = 0, nd = DIAS[diaSemana(s.d)], mm = MESES[+s.d.slice(5,7)-1];
-      if(mes !== s.d.slice(0,7)){ mes = s.d.slice(0,7); html += '<h2 class="pgsec">'+mesTxt(mes)+'</h2>'; }
       if(!s.e){                                  /* cardio */
-        html += '<div class="hitem" data-open="0"><button class="hhead" data-h="1"><i class="ic dd"><b>'+(+s.d.slice(8))+'</b>'+mm+'</i><span>'+nd.charAt(0).toUpperCase()+nd.slice(1)+'<small class="hg">'+nomeDe(CARDIO, s.tipo)+'</small></span><span class="hs">'+(+s.min)+' min &#9662;</span></button>'+
+        html += '<div class="hitem" data-open="'+(state.calD ? 1 : 0)+'"><button class="hhead" data-h="1"><i class="ic dd"><b>'+(+s.d.slice(8))+'</b>'+mm+'</i><span>'+nd.charAt(0).toUpperCase()+nd.slice(1)+'<small class="hg">'+nomeDe(CARDIO, s.tipo)+'</small></span><span class="hs">'+(+s.min)+' min &#9662;</span></button>'+
           '<div class="hbody"><div class="hex"><b>Cardio</b><span>Esforço '+nomeDe(ESFORCO, s.esf).toLowerCase()+'</span></div><button class="elo" data-car="apagar" data-id="'+esc(s.id)+'">Apagar este registro</button></div></div>';
         return;
       }
@@ -4658,7 +4698,7 @@ function renderHist(){
       var wk = wkById(s.w);
       var order = wk ? wk.ex.map(function(x){ return x[1]; }) : [];
       Object.keys(s.e).forEach(function(k){ if(order.indexOf(k) < 0) order.push(k); });
-      html += '<div class="hitem" data-open="0"><button class="hhead" data-h="1">'+
+      html += '<div class="hitem" data-open="'+(state.calD ? 1 : 0)+'"><button class="hhead" data-h="1">'+
         '<i class="ic dd"><b>'+(+s.d.slice(8))+'</b>'+mm+'</i><span>'+nd.charAt(0).toUpperCase()+nd.slice(1)+'<small class="hg">'+esc(gruposDaSessao(s))+'</small>'+'</span><span class="hs">'+plural(nsets,"série","séries")+' &#9662;</span>'+
       '</button><div class="hbody">';
       order.forEach(function(name){
@@ -5416,7 +5456,7 @@ function go(id){
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-gsem],[data-exame],[data-mes],[data-meta],[data-lemb],[data-car],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-gsem],[data-calm],[data-cald],[data-exame],[data-mes],[data-meta],[data-lemb],[data-car],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-gsem")) return verSemana(t);
@@ -5426,7 +5466,17 @@ document.addEventListener("click", function(ev){
   if(t.hasAttribute("data-car")) return acaoCardio(t);
   if(t.hasAttribute("data-lemb")) return acaoLembrete(t);
   if(t.hasAttribute("data-medac")) return acaoMedidas(t);
-  if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); state.medD = null; state.medEx = false; return renderHist(); }
+  if(t.hasAttribute("data-calm")){
+    var cm = state.calM.split("-"), passo = t.getAttribute("data-calm");
+    state.calM = isoDate(new Date(+cm[0], +cm[1]-1+(+passo), 1)).slice(0,7); state.calD = null;
+    return mudarCal('[data-calm="'+passo+'"]');
+  }
+  if(t.hasAttribute("data-cald")){
+    var cd = t.getAttribute("data-cald"), era = state.calD;
+    state.calD = cd && cd !== era ? cd : null;
+    return mudarCal('.cal [data-cald="'+(cd || era)+'"]');
+  }
+  if(t.hasAttribute("data-hab")){ state.calM = state.calD = null; state.histAba = t.getAttribute("data-hab"); state.medD = null; state.medEx = false; return renderHist(); }
 
   if(t.id === "exportar") return exportarJSON();
   if(t.id === "importar"){

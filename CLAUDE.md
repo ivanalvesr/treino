@@ -85,6 +85,9 @@ põe o link de voltar para onde a pessoa estava.
 (quando existem), UMA sugestão por vez (cópia, anamnese, adaptação ou lembrete), a semana e dois números. O gráfico de séries
 (`graficoSemanas()`) e "Hora de subir a carga" (`cartaoSubir()`) ficam em Evolução, onde músculos e exercícios vêm dobrados.
 
+**Calendário** (`cartaoMesTreinos()`, Evolução, Treinos): um mês por vez (`state.calM`), com a lista só daquele mês. Tocar em um dia
+treinado deixa só ele, já aberto, logo abaixo (`state.calD`); tocar de novo volta ao mês. Nada disso é gravado. Dia só de cardio fica azul claro e não entra na conta de treinos. A semana do Início continua lá.
+
 **Menu flutuante**: encolhe para só ícones ao rolar para baixo. A barra dos
 segundos fica acima dele e só aparece no treino com "iniciar descanso ao marcar
 a série" ligado (pedido do usuário). Os dois somem com o teclado aberto.
