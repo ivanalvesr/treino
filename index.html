@@ -3255,10 +3255,66 @@ var ANIM = {
    ANIM = a ida é a descida). Quem pede menos movimento vê a posição final. */
 var ANIM_SOBE = 1200, ANIM_DESCE = 2100, ANIM_PAUSA = 350;
 var animados = [], animQuadro = null;      /* desenhos visíveis agora */
+/* Exercícios com imagem 3D (ferramentas/3d): um arquivo com os 20 quadros do movimento em grade de 5 x 4,
+   pequeno (id-p.webp) para as listas e grande (id.webp) para o desenho aberto. "d" = a ida é a descida,
+   "a" = tem músculo auxiliar marcado. Se o arquivo não vier, entra o desenho antigo do mesmo exercício. */
+var FOTO3D = {
+  "ex-hack-squat":{d:1}, "ex-supino-inc-halteres":{a:1}, "ex-puxada-frontal":{a:1}, "ex-elev-lateral-polia":{}, "ex-triceps-polia":{},
+  "ex-extensora":{}, "ex-mesa-flexora":{a:1}, "ex-panturrilha-pe":{}, "ex-rosca-direta":{a:1},
+  "ex-stiff-halteres":{d:1,a:1,v:3}, "ex-remada-baixa":{a:1}, "ex-supino-maquina":{a:1}, "ex-leg-press":{a:1,v:3}, "ex-desenvolvimento-maquina":{a:1}, "ex-crucifixo-inverso":{a:1},
+  "ex-rosca-martelo":{a:1}, "ex-triceps-testa-alta":{}, "ex-abdominal-maquina":{},
+  "ex-agacho-smith":{d:1}, "ex-peck-deck":{}, "ex-puxada-neutra":{a:1}, "ex-flexora-sentada":{a:1}, "ex-elev-lateral-maquina":{}, "ex-panturrilha-sentada":{},
+  "ex-rosca-scott":{a:1}, "ex-triceps-testa":{},
+  "ex-hiperextensao":{a:1,v:3}, "ex-remada-apoiada":{a:1}, "ex-supino-reto-halteres":{a:1}, "ex-afundo":{d:1,a:1,v:3}, "ex-elev-lateral":{}, "ex-rosca-inclinada":{a:1},
+  "ex-face-pull":{a:1}, "ex-triceps-corda":{},
+  /* outros programas e trocas */
+  "ex-hip-thrust":{a:1}, "ex-hip-thrust-maquina":{a:1}, "ex-gluteo-coice":{a:1}, "ex-gluteo-maquina":{a:1}, "ex-agacho-bulgaro":{d:1,a:1}, "ex-abdutora":{}, "ex-adutora":{},
+  "ex-stiff-barra":{d:1,a:1}, "ex-terra":{a:1}, "ex-flexora-pe":{a:1}, "ex-belt-squat":{d:1,a:1}, "ex-agacho-livre":{d:1}, "ex-agacho-goblet":{d:1}, "ex-pendulo":{d:1},
+  "ex-leg-press-horizontal":{a:1}, "ex-panturrilha-leg":{},
+  "ex-supino-inc-maquina":{a:1}, "ex-supino-declinado-maquina":{a:1}, "ex-supino-reto-barra":{a:1}, "ex-crossover":{a:1}, "ex-flexao":{d:1,a:1}, "ex-mergulho":{d:1,a:1},
+  "ex-barra-fixa":{a:1}, "ex-remada-curvada":{a:1}, "ex-remada-unilateral":{a:1}, "ex-remada-articulada":{a:1}, "ex-puxada-articulada":{a:1}, "ex-remada-cavalinho":{a:1}, "ex-pullover-maquina":{}, "ex-pulldown":{a:1},
+  "ex-desenvolvimento-halteres":{a:1}, "ex-elev-frontal":{}, "ex-rosca-polia":{a:1}, "ex-triceps-unilateral":{}, "ex-triceps-coice":{a:1}, "ex-triceps-banco":{d:1,a:1}, "ex-mergulho-maquina":{a:1},
+  "ex-ab-wheel":{d:1,a:1}, "ex-abdominal-polia":{}, "ex-abdominal-supra":{}, "ex-elev-pernas":{a:1}, "ex-prancha":{a:1}
+};
+var FOTO_VER = 2;                          /* subir ao trocar todas; para trocar só uma, pôr "v" nela */
+var fotoTam = window.ResizeObserver ? new ResizeObserver(function(l){ l.forEach(function(x){ if(x.target._maior) x.target._maior(); }); }) : null;
+function montarFoto(svg, id){
+  var velho = svg.innerHTML, quadro = null, im = null, grande = false, onde = 0, NS = "http://www.w3.org/2000/svg";
+  svg.innerHTML = "";
+  svg._desce = FOTO3D[id].d;
+  function por(el){ el.setAttribute("x", -200*(onde % 5)); el.setAttribute("y", -200*Math.floor(onde/5)); }
+  svg._posicionar = function(p){
+    var q = Math.round(p*19);
+    if(q !== onde){ onde = q; if(im) por(im); }
+  };
+  function buscar(g){
+    var novo = document.createElementNS(NS, "image");
+    novo.setAttribute("width", 1000); novo.setAttribute("height", 800);
+    novo.addEventListener("load", function(){ if(im) im.remove(); im = novo; por(im); quadro.appendChild(im); });
+    novo.addEventListener("error", function(){
+      novo.remove();
+      if(im) return;                             /* sem a grande, fica a pequena */
+      if(g){ buscar(grande = false); return; }
+      svg.innerHTML = velho; svg._maior = null;
+      if(ANIM[id]){ montarMovimento(svg, ANIM[id]); svg._posicionar(1); }
+    });
+    novo.setAttribute("x", -2000);               /* fora do quadro até carregar */
+    quadro.appendChild(novo);
+    novo.setAttribute("href", "ex3d/"+id.slice(3)+(g ? "" : "-p")+".webp?v="+(FOTO3D[id].v || FOTO_VER));
+  }
+  svg._carregar = function(){                    /* só quando aparece na tela, e no tamanho em que aparece */
+    svg._carregar = null;
+    quadro = document.createElementNS(NS, "svg"); quadro.setAttribute("width", 200); quadro.setAttribute("height", 200); quadro.setAttribute("overflow", "hidden");
+    svg.appendChild(quadro);
+    buscar(grande = svg.clientWidth > 90);
+    svg._maior = function(){ if(!grande && svg.clientWidth > 90) buscar(grande = true); };   /* a linha abriu */
+    if(fotoTam) fotoTam.observe(svg);
+  };
+}
 function legendaMusculos(nome){
-  var a = ANIM[ILLU[nome]];
+  var a = ANIM[ILLU[nome]], f = FOTO3D[ILLU[nome]];
   return a ? '<span class="legm"><span><i style="background:var(--mus)"></i>principal</span>'+
-    (a.m.indexOf('"mus2"') >= 0 ? '<span><i style="background:var(--mus2)"></i>auxiliar</span>' : '')+'</span>' : '';
+    ((f ? f.a : a.m.indexOf('"mus2"') >= 0) ? '<span><i style="background:var(--mus2)"></i>auxiliar</span>' : '')+'</span>' : '';
 }
 /* monta o desenho uma vez e guarda quais atributos mudam; depois cada quadro
    só troca esses atributos, o que é leve no celular */
@@ -3300,22 +3356,29 @@ function girarMovimento(agora){
   animQuadro = animados.length ? requestAnimationFrame(girarMovimento) : null;
   animados.forEach(function(s){ s._posicionar(faseMovimento(agora, s._desce)); });
 }
+var semMovimento = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 var animVigia = window.IntersectionObserver ? new IntersectionObserver(function(lista){
   lista.forEach(function(x){
     animados = animados.filter(function(s){ return s !== x.target; });
-    if(x.isIntersecting) animados.push(x.target);
+    if(!x.isIntersecting) return;
+    if(x.target._carregar) x.target._carregar();
+    if(semMovimento) x.target._posicionar(1); else animados.push(x.target);
   });
   if(animados.length && !animQuadro) animQuadro = requestAnimationFrame(girarMovimento);
 }) : null;
 /* chamada depois de desenhar uma tela com ilustrações */
 function ligarMovimento(){
   if(animVigia) animVigia.disconnect();
-  var parado = !animVigia || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   Array.prototype.forEach.call(viewEl.querySelectorAll("svg"), function(svg){
-    var use = svg.querySelector("use"), a = use && ANIM[use.getAttribute("href").slice(1)];
-    if(!a) return;
-    montarMovimento(svg, a);
-    if(parado) svg._posicionar(1); else animVigia.observe(svg);
+    if(!svg._posicionar){
+      var use = svg.querySelector("use"), id = use && use.getAttribute("href").slice(1);
+      if(!id) return;
+      if(FOTO3D[id]) montarFoto(svg, id);
+      else if(ANIM[id]) montarMovimento(svg, ANIM[id]);
+      else return;
+    }
+    if(animVigia) animVigia.observe(svg);
+    else{ if(svg._carregar) svg._carregar(); svg._posicionar(1); }
   });
 }
 
