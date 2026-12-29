@@ -4765,10 +4765,28 @@ function ondeSaude(novo){
   return (novo ? "Já respondeu em outro aparelho? Abra o app lá, toque em Perfil, Conta e guarde os dados de saúde na conta: eles aparecem aqui." :
     "Por enquanto fica só neste aparelho. Para não perder e ver no outro celular ou computador, guarde na conta.")+'<br><button class="elo" data-go="DADOS">Abrir a Conta</button>';
 }
+var PARTES_SAUDE = [["anam","Anamnese"],["sup","Suplementos"],["med","Exames, medidas e meta"]];
+/* o que já está na conta e o que ainda não chegou: aceitar em um aparelho vazio não guarda nada */
+function faltaSaude(){ var s = lerSync(state.perfil, LS.get(PREFIX+"conectado")); return PARTES_SAUDE.filter(function(x){ return !s.k[x[0]] || s.k[x[0]].x || valorConta(state.perfil, x[0]) === null; }); }
+/* nomes deste aparelho, sem conta, com respostas que faltam em quem está com a conta aberta */
+function saudeEmOutroNome(){
+  return perfis().filter(function(p){ return p !== state.perfil && !contas()[p] && PARTES_SAUDE.some(function(x){ return valorConta(state.perfil, x[0]) === null && valorConta(p, x[0]) !== null; }); });
+}
+function trazerSaude(de){
+  return PARTES_SAUDE.every(function(x){
+    var a = valorConta(state.perfil, x[0]), b = valorConta(de, x[0]);
+    return b === null || gravarDaConta(state.perfil, x[0], a === null ? b : unirConta(x[0], a, b));
+  });
+}
+function estadoSaude(){
+  var falta = faltaSaude(), html = PARTES_SAUDE.map(function(x){ var f = falta.indexOf(x) >= 0; return '<div class="subir">'+x[1]+'<b>'+(f ? "ainda não chegou" : "na conta")+'</b></div>'; }).join("");
+  if(falta.length) html += '<p><small>Já respondeu em outro aparelho? Abra o app lá, recarregue a página e confira se está nesta mesma conta. O envio é sozinho.</small></p>';
+  return html+saudeEmOutroNome().map(function(p){ return '<p>Neste aparelho há respostas de saúde no nome <b>'+esc(p)+'</b>.</p><button class="btn" data-conta="saudetrazer" data-nome="'+esc(p)+'">São minhas, trazer para a conta</button>'; }).join("");
+}
 function blocoSaude(){
   var on = saudeNaConta();
   return '<div class="note conta" id="saudeconta"><h1>Dados de saúde na conta</h1>'+(on ?
-    '<p>Ligado. A anamnese, os suplementos, os exames, as medidas e a meta vão para a conta e aparecem nos aparelhos em que você entrar.</p><div class="elos"><button class="elo" data-conta="saudenao">Parar de guardar</button></div>' :
+    '<p>Ligado. A anamnese, os suplementos, os exames, as medidas e a meta vão para a conta e aparecem nos aparelhos em que você entrar.</p>'+estadoSaude()+'<div class="elos"><button class="elo" data-conta="saudenao">Parar de guardar</button></div>' :
     '<p>Hoje eles ficam só neste aparelho. Se você aceitar, a conta guarda também a anamnese (com o nome dos remédios, se você escreveu), os suplementos, os exames, as medidas e a meta.</p>'+
     '<p>Eles ficam no servidor do Treino, e quem administra o servidor consegue acessar. Isso não envia nada para a IA. Você pode desligar quando quiser.</p>'+
     '<button class="btn cheio" data-conta="saudesim">Concordo, guardar na conta</button>')+'<div class="erro" role="alert"></div></div>';
@@ -4994,6 +5012,13 @@ document.addEventListener("click", function(ev){
   if(a === "guardei"){ conta.rec = ""; return entrouConta(); }
   if(a === "trazer") return trazerConta();
   if(a === "sync") return sincronizar(true);
+  if(a === "saudetrazer"){
+    var de = t.getAttribute("data-nome");
+    if(!confirm("As respostas de saúde de "+de+" são suas?\nElas vão para a sua conta. Em "+de+" nada é apagado.")) return;
+    if(!trazerSaude(de)) return alert("Sem espaço neste aparelho para trazer tudo.");
+    sinc.aoFim = function(ok){ if(state.view === "DADOS") renderDados(ok ? "Respostas guardadas na sua conta." : "Respostas trazidas. O envio para a conta é feito sozinho depois."); };
+    return sincronizar(true);
+  }
   if(a === "saudesim" || a === "saudenao"){
     if(a === "saudenao" && !confirm("Parar de guardar os dados de saúde na conta?\nEles saem da conta agora e das cópias de segurança do servidor em até 7 dias. Continuam nos aparelhos onde já estão.")) return;
     if(t.disabled) return;
@@ -5002,7 +5027,7 @@ document.addEventListener("click", function(ev){
       if(st !== 200){ t.disabled = false; if(st === 401) LS.del(PREFIX+"conectado"); if(t.isConnected) t.closest(".note").querySelector(".erro").textContent = j.erro || "Não deu certo. Tente de novo."; return; }
       sinc.aoFim = function(ok){
         if(state.view !== "DADOS") return;
-        if(ok) return renderDados(a === "saudesim" ? "Dados de saúde guardados na conta." : "Os dados de saúde saíram da conta.");
+        if(ok) return renderDados(a === "saudesim" ? (faltaSaude().length ? "Ligado. Veja abaixo o que ainda não chegou." : "Dados de saúde guardados na conta.") : "Os dados de saúde saíram da conta.");
         t.disabled = false; if(t.isConnected) t.closest(".note").querySelector(".erro").textContent = "Sua escolha foi salva, mas o envio falhou. O app tenta de novo sozinho.";
       };
       sincronizar(true);
@@ -5613,6 +5638,16 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     if(recarregou) return;
     recarregou = true;
     location.reload();
+  });
+}
+
+/* página aberta há horas não sabe da versão nova. Ao voltar para ela, no Início ou no Perfil, recarrega se mudou */
+var versaoNoAr = null;
+function verVersao(fim){ fetch("./", { method:"HEAD", cache:"no-store" }).then(function(x){ var e = x.ok && (x.headers.get("etag") || x.headers.get("last-modified")); if(e) fim(e); }).catch(function(){}); }
+if(/^https?:$/.test(location.protocol)){
+  verVersao(function(e){ versaoNoAr = e; });
+  document.addEventListener("visibilitychange", function(){
+    if(!document.hidden && versaoNoAr) verVersao(function(e){ if(e !== versaoNoAr && !saveTid && !sinc.indo && (state.view === "INICIO" || state.view === "PERFIL") && !ehTexto(document.activeElement)) location.reload(); });
   });
 }
 

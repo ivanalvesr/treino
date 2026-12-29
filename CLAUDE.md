@@ -219,6 +219,9 @@ sem ele o servidor ignora esses itens. Desligar esvazia na hora o que está no s
 não apaga nada nos aparelhos: um nulo do servidor nunca apaga dado de saúde. Apagar no app sobe como valor com `apagada`.
 Medidas se unem por dia (`unirSaude()`); na meta vale quem mexeu por último (`mt`). A análise do mês e os aceites da IA
 (`mes`, `exok`, `mesok`) ficam no aparelho. O "Agora não" da anamnese não sobe, para não cobrir respostas de outro aparelho.
+A tela mostra o que está na conta e o que não chegou (`estadoSaude()`): aceitar em aparelho vazio não guarda nada, e o usuário já
+se confundiu com isso. Respostas em outro nome sem conta, no mesmo aparelho, podem ser trazidas (`trazerSaude()`).
+Página aberta há horas recarrega sozinha ao voltar para ela, se há versão nova (`verVersao()`), só no Início e no Perfil.
 
 **Editar dados** (`renderDados()`): nome, celular e senha; o programa abre `renderProg()`. `renomearPerfil()` move todas as chaves do
 nome, copiando antes de apagar; chave nova por pessoa precisa seguir `tw1:<tipo>:<nome>`, senão fica para trás.
