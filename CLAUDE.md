@@ -13,7 +13,7 @@ commit e confere. O endereço antigo, **https://ivanalvesr.github.io/treino/** (
 | `index.html` | **O app inteiro.** HTML + CSS + JS + ilustrações SVG, sem framework e sem dependência externa. |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | PWA: instalável no Android e funciona offline. |
 | `teste-ilustracoes.html` | Folha de contato das ilustrações (gerada, não editar à mão). |
-| `servidor/` | Contas e IA. Repositório git próprio e **privado**, ignorado por este, que é público: commit do servidor se faz dentro da pasta. `.env` fora do git. |
+| `servidor/` | Contas e IA. Não faz parte do app publicado. O repositório é **público**: `.env`, bancos e chaves ficam fora do git. |
 | `ferramentas/` | Scripts Node que geram as ilustrações e os ícones. Não vão para o app. |
 
 ## Como mexer
@@ -160,6 +160,12 @@ A bioimpedância usa o mesmo registro (campos marcados em `MEDIDAS`) e aceita da
 do exame: em `MEDIDAS` e em `CAMPOS`, com o mesmo id. O arquivo vai inteiro, com o nome impresso nele, por isso
 há um aceite próprio (`exok` em `tw1:med:`). `conferir()` descarta número fora da faixa e gordura que não bate com o peso.
 Sem `OPENAI_API_KEY` no servidor, `/saude` responde `exame:false` e o cartão some. Conta no mesmo limite diário da análise.
+
+**Análise do mês** (`cartaoMes()`, `pedidoMes()`, `servidor/mes.js`): cruza os exames com a anamnese e os treinos do
+período (do exame anterior até este; com um exame só, 30 dias). As contas são do app e do servidor; a IA só explica e
+propõe até 3 focos. `RUIDO` diz qual diferença cabe na variação do aparelho. `filtrarMes()` corta frase com número que
+não veio do app, dose, caloria e doença, e tira treino e cardio de quem está sem liberação. O aviso da gordura visceral
+(nível 10 ou mais) é do app, não da IA. Aceite próprio (`mesok`); só a última análise fica guardada, em `tw1:med:`.
 
 **Fase de adaptação** (`tw1:adap:<nome>`): 3 semanas com no máximo 2 séries por
 exercício, só na tela (`treinosComTrocas()`); o programa não muda. Oferecida no Início a

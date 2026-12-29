@@ -1,0 +1,64 @@
+name: treino
+
+# App Treino. O HTTPS e do proxy compartilhado em /opt/proxy.
+# contas e ia so sao alcancados pelo container "treino" (rede interna do projeto).
+x-node: &node
+  image: node:24-alpine
+  restart: unless-stopped
+  user: "1000:1000"
+  working_dir: /app
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "5m", max-file: "2" }
+
+services:
+  treino:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    mem_limit: 64m
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro
+    networks:
+      default: {}
+      proxy:
+        aliases: [treino-app]
+
+  contas:
+    <<: *node
+    command: ["node", "contas.js"]
+    mem_limit: 192m
+    environment:
+      HOST: 0.0.0.0
+      TREINO_ENDERECO: https://treino.vexlura.com.br
+      TREINO_BANCO: /dados/contas.db
+    volumes:
+      - ./codigo:/app:ro
+      - ./dados/contas:/dados
+
+  # a chave fica em ./ia.env (so na VPS). Ligar: docker compose --profile ia up -d ia
+  ia:
+    <<: *node
+    profiles: [ia]
+    command: ["node", "index.js"]
+    mem_limit: 192m
+    env_file: [{ path: ./ia.env, required: false }]
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8350"
+      TREINO_ORIGENS: https://treino.vexlura.com.br
+      TREINO_USO: /dados/uso.json
+    volumes:
+      - ./codigo:/app:ro
+      - ./dados/ia:/dados
+
+networks:
+  proxy:
+    name: proxy
+    external: true
