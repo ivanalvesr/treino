@@ -70,10 +70,16 @@ por aparelho.
 não mexe no programa. A ordem de escolha do treino do dia está em
 `treinoDeHoje()`. Treino em andamento abre direto nele, não no Início.
 
-**Layout do Início**: um destaque só, o treino de hoje. Depois quatro cards de números
-(`cardsNumeros()`), a semana, o gráfico de séries por semana (`graficoSemanas()`, a partir da
-segunda semana com treino) e as ofertas (anamnese, adaptação, suplementos, cópia, IA) em linhas que abrem ao toque, em "Para você". Aviso de saúde
-de nível alto e os suplementos do dia não viram linha: ficam abertos logo abaixo do treino.
+**Onde fica cada assunto** (reorganizado a pedido do usuário, que achou tudo misturado): cinco lugares no menu, e
+cada assunto em um só. Início = hoje e esta semana. Treino = anotar. Exercícios = consulta. Evolução = números, gráficos,
+treinos feitos e medidas. Perfil (`renderPerfil()`) = índice em linhas do que se ajusta de vez em quando: programa, dias, IA,
+anamnese, suplementos, conta, cópia (`renderCopia()`) e troca de pessoa (`renderPessoas()`, também a entrada sem perfil).
+Recurso novo entra em um desses lugares, não em dois. Tela aberta pelo Perfil entra em `DENTRO` e usa `topoDe()`, que
+põe o link de voltar para onde a pessoa estava.
+
+**Layout do Início**: um destaque só, o treino de hoje. Abaixo, o aviso de saúde de nível alto e os suplementos do dia
+(quando existem), UMA sugestão por vez (cópia, anamnese ou adaptação), a semana e dois números. O gráfico de séries
+(`graficoSemanas()`) e "Hora de subir a carga" (`cartaoSubir()`) ficam em Evolução, onde músculos e exercícios vêm dobrados.
 
 **Menu flutuante**: encolhe para só ícones ao rolar para baixo. A barra dos
 segundos fica acima dele e só aparece no treino com "iniciar descanso ao marcar

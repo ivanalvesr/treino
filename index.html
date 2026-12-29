@@ -396,7 +396,8 @@ main{padding:12px 10px 0}
 #menu span{max-height:18px;overflow:hidden;transition:max-height .22s,opacity .16s}
 #menu,#menu button{transition:max-width .22s,min-height .22s,background-color .16s}
 /* rolando para baixo ficam só os ícones; o nome continua lá para o leitor de tela */
-body.compacto #menu{max-width:264px}
+body.compacto #menu{max-width:312px}
+@media (max-width:359px){#menu button{font-size:11px}}
 body.compacto #menu button{min-height:44px;gap:0}
 body.compacto #menu span{max-height:0;opacity:0}
 body.compacto #timerbar{bottom:calc(76px + env(safe-area-inset-bottom))}
@@ -468,6 +469,10 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
 .pend[open] summary::after{transform:rotate(-45deg);margin-top:5px}
 .pend p{margin:0;font-size:15px;line-height:1.45;color:var(--fg2)}
 .pend .acoes{margin-bottom:14px}
+.volta{display:inline-flex;align-items:center;gap:8px;min-height:var(--tap);margin:-8px 0 0 2px;padding:0 12px 0 0;border:0;background:none;color:var(--accent);font-size:15px;font-weight:600;cursor:pointer}
+.volta::before{content:"";width:8px;height:8px;margin-left:3px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
+.pend.dobra{margin:0 2px;width:auto} .pend.dobra[open]{padding-bottom:6px}
+.ini.lista h2{margin-bottom:2px} .ini.lista>.pend:first-child{border-top:0}
 .pprog{flex-direction:column} .pradio{padding-top:6px;padding-bottom:6px}
 .opq{display:block;font-size:13px;font-weight:400;color:var(--fg2)}
 .prog{margin-bottom:12px} .prog.usa{border-color:var(--accent)} .prog p{margin:8px 0;font-size:15px;line-height:1.45} .prog .pend{margin-top:8px}
@@ -1185,7 +1190,7 @@ button.num{cursor:pointer}
 
 <header id="topbar">
   <div id="head">
-    <button class="who" id="who" data-go="PERFIL" aria-label="Trocar pessoa">&#128100;<span id="whoname">&mdash;</span>&#9662;</button>
+    <button class="who" id="who" data-go="PERFIL" aria-label="Abrir o perfil">&#128100;<span id="whoname">&mdash;</span></button>
     <div class="d" id="today"></div>
     <button id="tema" type="button">
       <svg class="lua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>
@@ -1214,8 +1219,10 @@ button.num{cursor:pointer}
   <button data-go="TREINO"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/></svg><span>Treino</span></button>
   <button data-go="BIB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 19.5a1.5 1.5 0 0 0 2 1.5h12v-3"/></svg><span>Exercícios</span></button>
   <button data-go="HIST"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 15l4-5 3 3 5-7"/></svg><span>Evolução</span></button>
+  <button data-go="PERFIL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg><span>Perfil</span></button>
 </nav>
 
+<input type="file" id="arqimp" accept="application/json,.json,text/plain,.txt" hidden>
 <input type="file" id="arqexame" accept="application/pdf,image/*" hidden>
 <script>
 /* ==========================================================================
@@ -2264,13 +2271,13 @@ function renderDias(sel){
   if(n > 5) avisos.push({ nivel:"medio", tit:n === 7 ? "Nenhum dia de descanso" : "Só um dia de descanso", txt:"O músculo se recupera e cresce no descanso. Se a dor não passar de um treino para o outro ou o rendimento cair, pule um dia." });
   if(n > 4 && r && (marcou(r,"exp","nunca") || marcou(r,"exp","ini") || marcou(r,"exp","volta")))
     avisos.push({ nivel:"medio", tit:"Você está começando", txt:"De 3 a 4 dias por semana costumam bastar nesta fase. Dá para aumentar depois." });
-  viewEl.innerHTML = '<div class="sechead"><h1>Dias de treino</h1><div class="sub">'+plural(n,"dia","dias")+'</div></div>'+
+  viewEl.innerHTML = topoDe("Dias de treino", plural(n,"dia","dias"))+
     '<section class="ini"><div class="rot">'+esc(PROGRAMAS[state.programa].nome)+' &middot; <button class="linkini" data-go="PROG">Trocar programa</button></div><div class="rot">Toque nos dias em que você treina.</div><div class="dias7">'+[1,2,3,4,5,6,0].map(function(d){
       return '<button data-dia="'+d+'" aria-pressed="'+(sel.indexOf(d) >= 0)+'" aria-label="'+DIAS[d]+'">'+DIAS[d].slice(0,3)+'</button>';
     }).join("")+'</div><div class="rot">'+texto+'</div></section>'+htmlAvisos(avisos)+
     '<section class="ini" style="margin-top:12px"><h2>Fase de adaptação</h2><div class="rot">'+(emAdaptacao() ? 'Ligada até '+brDate(somarDias(fimAdaptacao(), -1))+': 2 séries por exercício.' : 'São 3 semanas com 2 séries por exercício, para quem está começando ou voltando.')+'</div>'+
       '<div class="acoes"><button class="btn" data-adap="'+(emAdaptacao() ? 'nao' : 'sim')+'">'+(emAdaptacao() ? 'Voltar às séries completas' : 'Ligar por 3 semanas')+'</button></div></section>'+
-    '<div class="actions"><button class="btn" data-go="INICIO">Cancelar</button><button class="btn cheio" id="salvardias"'+(n ? '' : ' disabled')+'>Salvar</button></div>'+
+    '<div class="actions"><button class="btn cheio" id="salvardias"'+(n ? '' : ' disabled')+'>Salvar</button></div>'+
     '<p class="anota">O histórico não muda.</p>';
   renderTabs(); renderProgress();
 }
@@ -2297,7 +2304,7 @@ function renderProg(){
   state.view = "PROG"; state.sess = null;
   var sug = progSugerido(), feitos = {};
   allSess().filter(temDado).forEach(function(s){ Object.keys(s.e).forEach(function(n){ feitos[n] = 1; }); });
-  viewEl.innerHTML = '<div class="sechead"><h1>Programa de treino</h1></div>'+
+  viewEl.innerHTML = topoDe("Programa de treino")+
     '<p class="anota" style="margin-top:0">Trocar não apaga nada. O histórico e as cargas continuam, e você pode voltar quando quiser.</p>'+
     ORDEM_PROG.filter(function(k){ return k === state.programa; }).concat(ORDEM_PROG.filter(function(k){ return k !== state.programa; })).map(function(k){
       var p = PROGRAMAS[k], usa = k === state.programa, s = seriesProg(p), a = Math.min.apply(null, s), b = Math.max.apply(null, s), nomes = {};
@@ -2310,7 +2317,7 @@ function renderProg(){
           return '<h3>Treino '+(i+1)+(w.dia.split(" · ")[1] ? ' &middot; '+esc(w.dia.split(" · ")[1]) : '')+'</h3><ul>'+w.ex.map(function(x){ return '<li><span>'+esc(x[1])+(x[5] ? ' <small>opcional</small>' : '')+'</span><span>'+x[2]+' &times; '+esc(x[3])+'</span></li>'; }).join("")+'</ul>';
         }).join("")+'</details>'+
         (usa ? '' : '<div class="acoes"><button class="btn cheio" data-prog="'+k+'">Usar este programa</button></div>')+'</section>';
-    }).join("")+'<div class="actions"><button class="btn" data-go="PERFIL">Voltar</button></div>';
+    }).join("");
   renderTabs(); renderProgress();
   window.scrollTo(0,0);
 }
@@ -2460,7 +2467,7 @@ function renderSup(){
   state.view = "SUP"; state.sess = null;
   var s = lerSup();
   function campo(id, rot, un, v){ return '<label class="campo">'+rot+'<span class="fld"><input type="text" inputmode="decimal" enterkeyhint="done" data-supc="'+id+'" value="'+esc(v || "")+'"><span class="u">'+un+'</span></span></label>'; }
-  viewEl.innerHTML = '<div class="sechead"><h1>Suplementos</h1></div>'+
+  viewEl.innerHTML = topoDe("Suplementos")+
     '<section class="ini"><h2>Sobre você</h2><div class="sup2">'+campo("kg","Peso","kg",s.kg)+campo("cm","Altura","cm",s.cm)+'</div>'+
       '<div class="rot" style="margin-top:14px">Algum destes é o seu caso?</div><div class="opcoes" style="margin:8px 0 0">'+RISCO_SUP.map(function(x){
         return '<button class="opcao" data-sup="risco" data-v="'+x[0]+'" aria-pressed="'+(s.risco === x[0])+'">'+x[1]+'</button>'; }).join("")+'</div></section>'+
@@ -2470,15 +2477,15 @@ function renderSup(){
         return '<div class="supl"><span>'+a[1]+'<small>'+a[2]+'</small></span><button data-sup="menos" data-v="'+a[0]+'" aria-label="Tirar '+a[1]+'">−</button><b aria-live="polite">'+(s.com[a[0]] || 0)+'</b><button data-sup="mais" data-v="'+a[0]+'" aria-label="Somar '+a[1]+'">+</button></div>'; }).join("")+
       campo("dose","Proteína em 1 medida do seu whey (veja no rótulo)","g",s.dose)+'</section>'+
     '<div id="supres" aria-live="polite">'+resultadoSup(s)+'</div>'+
-    '<div class="actions"><button class="btn cheio" data-go="INICIO">Pronto</button><button class="btn danger" data-sup="apagar">Apagar</button></div>'+
+    '<div class="actions"><button class="btn cheio" data-go="'+voltaDe()+'">Pronto</button><button class="btn danger" data-sup="apagar">Apagar</button></div>'+
     '<p class="anota">Conta geral para adultos saudáveis, com valores aproximados. Não substitui médico nem nutricionista. Compre produtos regularizados na Anvisa e siga o rótulo.</p>'+
-    '<p class="anota">Fica só neste aparelho e no arquivo que você salvar em Evolução.</p>';
+    '<p class="anota">Fica só neste aparelho e no arquivo que você salvar em Perfil, Cópia e dados.</p>';
   renderTabs(); renderProgress();
 }
 function acaoSup(t){
   var a = t.getAttribute("data-sup"), v = t.getAttribute("data-v"), s = lerSup();
-  if(a === "adiar"){ s.adiada = true; gravarSup(s); return renderInicio(); }
-  if(a === "apagar"){ if(confirm("Apagar seus dados de suplementos?")){ LS.del(supKey()); go("INICIO"); } return; }
+
+  if(a === "apagar"){ if(confirm("Apagar seus dados de suplementos?")){ LS.del(supKey()); go(voltaDe()); } return; }
   if(a === "feito"){
     var l = s.feito[state.date] || [], i = l.indexOf(v);
     if(i >= 0) l.splice(i, 1); else l.push(v);
@@ -2508,10 +2515,7 @@ function cartaoSup(){
       var ok = hoje.indexOf(x[0]) >= 0;
       return '<button class="supok" data-sup="feito" data-v="'+x[0]+'" aria-pressed="'+ok+'"><i aria-hidden="true">'+(ok ? "✓" : "")+'</i><span>'+x[1]+'<small>'+x[2]+'</small></span></button>';
     }).join("")+'<button class="linkdias" data-go="SUP">Ver quantidades</button></section>';
-  if(s.adiada) return "";
-  if(s.t) return linhaIr("Suplementos", "Ver suas quantidades", "SUP");
-  return linhaIni("Calcular whey e creatina", "Quanto tomar por dia", "A conta usa o seu peso e o que você come.",
-    '<button class="btn" data-sup="adiar">Agora não</button><button class="btn cheio" data-go="SUP">Calcular</button>');
+  return "";
 }
 
 /* ---------------------- fase de adaptação ----------------------
@@ -2527,7 +2531,7 @@ function mudarAdaptacao(ligar){
   LS.set(adapKey(), JSON.stringify({ t:Date.now(), ini:ligar ? (recente ? p : state.date) : "" }));
   montarSemana();
 }
-/* linha da lista "Para você" do Início: fechada mostra só o título; aberta, o texto e os botões */
+/* linha de lista: fechada mostra só o título; aberta, o texto e os botões */
 function linhaIni(tit, sub, txt, botoes){
   return '<details class="pend"><summary><span><b>'+tit+'</b><small>'+sub+'</small></span></summary><p>'+txt+'</p><div class="acoes">'+botoes+'</div></details>';
 }
@@ -2730,7 +2734,7 @@ function protegerDados(){
    (Drive, e-mail, WhatsApp). O Android não compartilha .json, então vai como .txt. */
 function exportarJSON(){
   var texto = JSON.stringify({ app:"treino", v:SCHEMA, t:Date.now(), dados:coletarDados() }), nome = "treino-"+isoDate(new Date());
-  function pronto(){ LS.set(PREFIX+"copia", JSON.stringify({ t:Date.now() })); if(state.view === "INICIO") renderInicio(); }
+  function pronto(){ LS.set(PREFIX+"copia", JSON.stringify({ t:Date.now() })); if(state.view === "INICIO") renderInicio(); else if(state.view === "COPIA") renderCopia(); }
   function baixar(){
     try{
       var a = document.createElement("a");
@@ -2891,7 +2895,7 @@ function receberTreinos(){
   }
   history.replaceState(null, "", location.pathname);
   var antigo = window.opener;
-  function peloArquivo(){ faixaMudanca('Seus treinos continuam no endereço antigo. Volte a ele, salve a cópia em arquivo em Evolução e restaure aqui: <button id="importar">Escolher o arquivo</button>'); }
+  function peloArquivo(){ faixaMudanca('Seus treinos continuam no endereço antigo. Volte a ele, salve a cópia em arquivo em Perfil, Cópia e dados, e restaure aqui: <button id="importar">Escolher o arquivo</button>'); }
   if(!antigo) return peloArquivo();   /* o app instalado pode abrir sem ligação entre as janelas */
   faixaMudanca("Recebendo seus treinos…");
   window.addEventListener("message", function ouvir(e){
@@ -2902,7 +2906,7 @@ function receberTreinos(){
     var quem = abrirQuemVeio(e.data.dados), aberto = LS.get(PREFIX+"perfil");
     var n = contarSessoes(coletarDados());
     antigo.postMessage({ treino:"guardado", sessoes:n }, MUDANCA.de);
-    alert("Pronto: "+plural(n, "treino guardado", "treinos guardados")+" aqui."+(quem && aberto !== quem ? '\nEstão no nome "'+quem+'": toque no nome, no alto da tela, para trocar.' : "")+"\nUse sempre este endereço a partir de agora e adicione este app à tela inicial.");
+    alert("Pronto: "+plural(n, "treino guardado", "treinos guardados")+" aqui."+(quem && aberto !== quem ? '\nEstão no nome "'+quem+'": toque em Perfil e em Trocar de pessoa.' : "")+"\nUse sempre este endereço a partir de agora e adicione este app à tela inicial.");
     location.reload();
   });
   /* insiste: no celular a janela de trás pode demorar a responder */
@@ -3114,6 +3118,13 @@ function ligarMovimento(){
 /* ---------------------- render ---------------------- */
 var viewEl = document.getElementById("view");
 
+/* telas que se abrem a partir do Perfil; o link do alto volta para onde a pessoa estava */
+var DENTRO = { DADOS:1, PESSOAS:1, COPIA:1, PROG:1, DIAS:1, ANAM:1, SUP:1, IA:1 };
+var LUGAR = { INICIO:"Início", HIST:"Evolução", TREINO:"Treino", PERFIL:"Perfil" };
+function voltaDe(){ return LUGAR[state.volta] ? state.volta : "PERFIL"; }
+function topoDe(tit, sub){
+  return '<button class="volta" data-go="'+voltaDe()+'">'+LUGAR[voltaDe()]+'</button><div class="sechead"><h1>'+tit+'</h1>'+(sub ? '<div class="sub">'+sub+'</div>' : '')+'</div>';
+}
 function renderTabs(){
   var emTreino = !!wkById(state.view);
   document.getElementById("whoname").textContent = state.perfil || "quem treina?";
@@ -3128,7 +3139,7 @@ function renderTabs(){
   document.body.classList.remove("digitando");
   Array.prototype.forEach.call(document.querySelectorAll("#menu button"), function(b){
     var id = b.getAttribute("data-go");
-    if(id === state.view || (id === "TREINO" && emTreino)) b.setAttribute("aria-current", "page");
+    if(id === state.view || (id === "TREINO" && emTreino) || (id === "PERFIL" && (DENTRO[state.view] || state.view === "CONTA"))) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
   ajustarTopo();
@@ -3467,14 +3478,14 @@ function renderAnam(){
   if(!r || state.anam) return renderPergunta();
   state.view = "ANAM"; state.sess = null;
   var a = lerAnam();
-  viewEl.innerHTML = '<div class="sechead"><h1>Anamnese</h1><div class="sub">'+brDate(isoDate(new Date(a.t||0)), true)+'</div></div>'+
+  viewEl.innerHTML = topoDe("Anamnese", brDate(isoDate(new Date(a.t||0)), true))+
     htmlAvisos(avisosDe(r))+
     '<p class="anota">Orientação geral, que não substitui médico nem profissional de educação física.</p>'+
     '<section class="ini"><div class="rot" style="margin-bottom:4px">Suas respostas</div>'+perguntasDe(r).map(function(p){
       return '<div class="subir">'+esc(p[1])+'<b>'+(esc(respostaTxt(p, r)) || "—")+'</b></div>';
     }).join("")+'</section>'+
     '<div class="actions"><button class="btn" data-anam="refazer">Refazer</button><button class="btn danger" data-anam="apagar">Apagar respostas</button></div>'+
-    '<p class="anota">Ficam só neste aparelho. O arquivo que você exportar em Evolução também leva estas respostas.</p>';
+    '<p class="anota">Ficam só neste aparelho. O arquivo que você salvar em Perfil, Cópia e dados, também leva estas respostas.</p>';
   renderTabs(); renderProgress();
   window.scrollTo(0,0);
 }
@@ -3606,7 +3617,7 @@ function pedidoIA(){
 function cartaoIA(){
   if(!IA_URL) return "";
   var v = lerIA(), n = pendentesIA(v).length;
-  return linhaIr("Personal com IA", n ? plural(n,"sugestão para ver","sugestões para ver") : "Revisar meu treino", "IA");
+  return linhaIr("Personal com IA", n ? plural(n,"sugestão para ver","sugestões para ver") : "Analisa seus treinos e sugere ajustes", "IA");
 }
 /* sugestão ainda não respondida e que ainda cabe no treino atual */
 function itensIA(v){
@@ -3618,14 +3629,14 @@ function pendentesIA(v){ return itensIA(v).filter(function(k){ return !(v.feito 
 function renderIA(erro){
   if(!IA_URL) return go("INICIO");
   state.view = "IA"; state.sess = null;
-  var v = lerIA(), html = '<div class="sechead"><h1>Personal com IA</h1>'+(v.res ? '<div class="sub">'+brDate(isoDate(new Date(v.t)), true)+'</div>' : '')+'</div>';
+  var v = lerIA(), html = topoDe("Personal com IA", v.res && brDate(isoDate(new Date(v.t)), true));
   if(state.iaOcupada) html += '<section class="ini" aria-live="polite"><h2>Analisando seu treino</h2><div class="rot">Pode levar cerca de um minuto. Você pode usar o app enquanto isso.</div></section>';
   else if(!v.ok || !LS.get(PREFIX+"iacod")) html += '<section class="ini"><h2>Antes de começar</h2>'+
       '<div class="rot" style="line-height:1.5">Para analisar, o app envia suas respostas da anamnese, os suplementos que você toma, seu programa e as cargas dos últimos treinos ao servidor do Treino e à Anthropic, empresa que faz a IA. A Anthropic pode guardar esses dados por 30 dias ou mais.<br><br>'+
       '<b>Não vão:</b> seu nome e o nome dos seus remédios. O que você escreveu em lesão e observações vai como está.<br><br>'+
       'A IA pode errar e não substitui médico nem profissional de educação física. Nada muda no treino sem você aceitar.</div>'+
       '<label class="campo">Código de acesso<span class="fld"><input type="text" id="iacod" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="80"></span></label>'+
-      '<div class="acoes"><button class="btn" data-go="INICIO">Agora não</button><button class="btn cheio" data-ia="concordar">Concordo, analisar</button></div></section>';
+      '<div class="acoes"><button class="btn" data-go="'+voltaDe()+'">Agora não</button><button class="btn cheio" data-ia="concordar">Concordo, analisar</button></div></section>';
   else {
     if(v.res){
       html += '<section class="ini"><div class="rot" style="font-size:16px;line-height:1.5;color:var(--fg)">'+esc(v.res.resumo)+'</div></section>';
@@ -3793,21 +3804,10 @@ function renderInicio(trocando){
     ["S","T","Q","Q","S","S","D"].map(function(d){ return '<span aria-hidden="true">'+d+'</span>'; }).join("")+dias7(seg, 7)+'</div>'+
     '<div class="calpe"><details><summary>Semanas anteriores</summary><div class="cal">'+dias7(somarDias(seg, -21), 21)+'</div></details><button class="linkini" data-go="DIAS">Mudar dias</button></div></section>';
 
-  /* ---- aviso de saúde e suplementos do dia ficam abertos; o resto vira uma lista curta ---- */
-  var linhas = "", abertos = "";
-  [cartaoAnam(), cartaoAdaptacao(), cartaoSup(), cartaoCopia(), cartaoIA()].forEach(function(c){ if(c.indexOf("<section") === 0) abertos += c; else linhas += c; });
-  html += abertos + cardsNumeros(sessoes) + semana + graficoSemanas(sessoes) + (linhas ? '<section class="ini lista"><h2>Para você</h2>'+linhas+'</section>' : '');
-
-  /* ---- exercícios prontos para subir a carga ---- */
-  var subir = [], anam = respostas();
-  WORKOUTS.forEach(function(w){ w.ex.forEach(function(x){
-    var p = dicaDe(w.id, x, sessoes, anam);
-    if(p && p.tipo === "subir") subir[w.id === h.id ? "unshift" : "push"]({ nome:x[1], treino:w.nome, txt:p.txt });      /* os de hoje primeiro */
-  }); });
-  if(subir.length) html += '<section class="ini carga"><h2>Hora de subir a carga</h2>'+
-    subir.slice(0,4).map(function(s){ return '<div class="subir"><b>'+esc(s.nome)+' &middot; '+esc(s.treino)+'</b>'+esc(s.txt)+'</div>'; }).join("")+
-    (subir.length > 4 ? '<div class="subir">e mais '+(subir.length-4)+' nos treinos</div>' : '')+'</section>';
-
+  /* ---- só o que é do dia: aviso de saúde, suplementos de hoje e UMA sugestão por vez.
+     Ajustes, saúde e dados moram no Perfil; números e gráficos, na Evolução ---- */
+  var anam = cartaoAnam(), alerta = anam.indexOf("<section") === 0, uma = cartaoCopia() || (alerta ? "" : anam) || cartaoAdaptacao();
+  html += (alerta ? anam : "")+cartaoSup()+(uma ? '<section class="ini lista">'+uma+'</section>' : '')+semana+cardsNumeros(sessoes);
 
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();
@@ -3833,20 +3833,16 @@ function porSemana(sessoes, n){
 function fmtCarga(kg){ return kg < 1000 ? Math.round(kg)+'<small>kg</small>' : fmtKg(kg/1000)+'<small>t</small>'; }
 function cardsNumeros(sessoes){
   if(!sessoes.length) return "";
-  var sem = porSemana(sessoes, 104), atual = sem[103], antes = sem[102], r = relatorio(), seguidas = 0;
+  var sem = porSemana(sessoes, 104), atual = sem[103], r = relatorio(), seguidas = 0;
   /* a semana em curso sem treino ainda não quebra a sequência */
   for(var i = atual.treinou ? 103 : 102; i >= 0 && sem[i].treinou; i--) seguidas++;
   function card(tit, val, sub, aba, cl){
     var tag = aba ? "button" : "div";
     return '<'+tag+' class="num"'+(aba ? ' data-hab="'+aba+'"' : '')+'><span>'+tit+'</span><b'+(cl ? ' class="'+cl+'"' : '')+'>'+val+'</b><span>'+sub+'</span></'+tag+'>';
   }
-  var med = lerMed(), dias = diasMed(med, "peso"), n = dias.length, ult = n && med.m[dias[n-1]].peso;
   return '<div class="cards">'+
     card("Progressão", r.indice === null ? "—" : fmtDelta(r.indice), r.indice === null ? "aparece ao repetir um exercício" : "desde o início", "progresso", r.indice === null ? "" : classeDelta(r.indice))+
-    card("Carga na semana", fmtCarga(atual.carga), antes.carga ? "anterior: "+fmtCarga(antes.carga).replace(/<\/?small>/g, " ").trim() : "peso × repetições", "sessoes")+
-    card("Sequência", seguidas+'<small>'+(seguidas === 1 ? "semana" : "semanas")+'</small>', "com treino")+
-    (n ? card("Peso", fmtKg(ult)+'<small>kg</small>', n > 1 ? difMed(MEDIDAS[0], med.m[dias[n-2]].peso, ult)+" desde "+brDate(dias[n-2]) : "em "+brDate(dias[0]), "medidas")
-       : card("Treinos feitos", sessoes.length, "desde "+brDate(sessoes[sessoes.length-1].d), "sessoes"))+'</div>';
+    card("Sequência", seguidas+'<small>'+(seguidas === 1 ? "semana" : "semanas")+'</small>', "com treino", "sessoes")+'</div>';
 }
 /* barras das últimas 8 semanas; tocar numa barra mostra o número dela */
 function graficoSemanas(sessoes){
@@ -3856,7 +3852,19 @@ function graficoSemanas(sessoes){
     '<div class="gsem">'+sem.map(function(w, i){
       return '<button data-gsem="'+w.d+'" data-n="'+w.series+'" aria-pressed="'+(i === 7)+'" aria-label="Semana de '+brDate(w.d)+': '+plural(w.series,"série","séries")+'">'+
         '<span class="col"><i style="height:'+Math.round(w.series/max*100)+'%"></i></span><small>'+brDate(w.d)+'</small></button>';
-    }).join("")+'</div></section>';
+    }).join("")+'</div><div class="rot" style="margin-top:10px">Carga nesta semana: '+cargaTxt(sem[7].carga)+' &middot; anterior: '+cargaTxt(sem[6].carga)+'</div></section>';
+}
+function cargaTxt(n){ return fmtCarga(n).replace(/<\/?small>/g, " ").trim(); }
+/* exercícios prontos para subir a carga, os de hoje primeiro */
+function cartaoSubir(sessoes){
+  var subir = [], anam = respostas(), h = treinoDeHoje(sessoes);
+  WORKOUTS.forEach(function(w){ w.ex.forEach(function(x){
+    var p = dicaDe(w.id, x, sessoes, anam);
+    if(p && p.tipo === "subir") subir[w.id === h.id ? "unshift" : "push"]({ nome:x[1], treino:w.nome, txt:p.txt });
+  }); });
+  return !subir.length ? "" : '<section class="ini carga"><h2>Hora de subir a carga</h2>'+
+    subir.slice(0,4).map(function(s){ return '<div class="subir"><b>'+esc(s.nome)+' &middot; '+esc(s.treino)+'</b>'+esc(s.txt)+'</div>'; }).join("")+
+    (subir.length > 4 ? '<div class="subir">e mais '+(subir.length-4)+' nos treinos</div>' : '')+'</section>';
 }
 function textoSemana(n, d){
   return '<b>'+n+'</b>'+(n === 1 ? "série " : "séries ")+(d === inicioSemana(state.date) ? "nesta semana" : "de "+brDate(d)+" a "+brDate(somarDias(d, 6)));
@@ -4038,7 +4046,9 @@ function renderProgresso(){
       '<span><b>'+(Math.round(r.volume/100)/10).toString().replace(".", ",")+'</b> t levantadas</span>'+
     '</div></div>';
 
-  /* ---- gráficos de evolução por grupamento ---- */
+  var feitas = allSess().filter(temDado);
+  html += cartaoSubir(feitas)+graficoSemanas(feitas);
+  /* ---- gráficos de evolução: o geral aberto, os músculos e exercícios dobrados ---- */
   var linha = evolucaoPorGrupo();
   if(linha.length >= 2){
     var grupos = {};
@@ -4048,7 +4058,7 @@ function renderProgresso(){
       var ua = linha[linha.length-1].g[a] || 0, ub = linha[linha.length-1].g[b] || 0;
       return ub - ua;
     });
-    html += '<div class="pgsec">Evolução no tempo</div>';
+    var musculos = "";
     ordem.forEach(function(g){
       var pontos = [];
       linha.forEach(function(p){
@@ -4057,14 +4067,16 @@ function renderProgresso(){
       });
       if(pontos.length < 2) return;
       var atual = pontos[pontos.length-1].y;
-      html += '<div class="pgitem '+(g === "Geral" ? "geral " : "")+classeDelta(atual)+'">'+
+      var cartao = '<div class="pgitem '+(g === "Geral" ? "geral " : "")+classeDelta(atual)+'">'+
         '<div class="pgtop"><b>'+esc(g)+'</b><span class="pgdelta '+classeDelta(atual)+'">'+fmtDelta(atual)+'</span></div>'+
         grafico(pontos)+
         '<div class="pgeixo"><span>'+brDate(linha[0].d)+'</span><span>'+brDate(linha[linha.length-1].d)+'</span></div>'+
       '</div>';
+      if(g === "Geral") html += '<div class="pgsec">Evolução no tempo</div>'+cartao; else musculos += cartao;
     });
-    html += '<div class="pgsec">Por exercício</div>';
+    if(musculos) html += '<details class="pend dobra"><summary><span><b>Por músculo</b><small>Um gráfico para cada grupo</small></span></summary>'+musculos+'</details>';
   }
+  html += '<details class="pend dobra"><summary><span><b>Por exercício</b><small>Primeira e última marca</small></span></summary>';
 
   var maxAbs = 1;
   r.itens.forEach(function(i){ if(!i.novo) maxAbs = Math.max(maxAbs, Math.abs(i.delta)); });
@@ -4086,7 +4098,7 @@ function renderProgresso(){
       '<div class="pgbar"><i class="'+classeDelta(i.delta)+'" style="width:'+Math.round(Math.abs(i.delta)/maxAbs*100)+'%"></i></div>'+
     '</div>';
   });
-  html += '<div class="pgnota">O índice usa 1RM estimado (carga × (1 + reps ÷ 30)), que junta carga e repetições. '+
+  html += '</details><div class="pgnota">O índice usa 1RM estimado (carga × (1 + reps ÷ 30)), que junta carga e repetições. '+
           'Serve para comparar você com você mesmo — não é teste de força máxima.</div>';
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();
@@ -4150,7 +4162,7 @@ function renderMedidas(aviso){
       '<button data-medac="apagar" data-d="'+d+'" aria-label="Apagar registro de '+brDate(d, true)+'">&times;</button></div>'; }).join("");
   html += '<div class="pgnota">Peso e fita: uma vez por semana basta, de manhã, antes de comer, fita na altura do umbigo e braço relaxado.</div>'+
     '<div class="pgnota">Bioimpedância é uma estimativa e muda com água, comida e treino. Compare exames do mesmo aparelho, feitos nas mesmas condições, e olhe a tendência de alguns meses.</div>'+
-    '<div class="pgnota">Os registros ficam só neste aparelho e no arquivo que você salvar em Sessões.</div>';
+    '<div class="pgnota">Os registros ficam só neste aparelho e no arquivo que você salvar em Perfil, Cópia e dados.</div>';
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();
   if(state.exLido) mostrarExame();
@@ -4454,10 +4466,8 @@ function acaoMedidas(t){
   renderMedidas("Salvo em "+brDate(dia, true)+"."+usou);
 }
 function abaHist(){
-  return '<div class="seg">'+
-    '<button data-hab="sessoes" class="'+(state.histAba === "sessoes" ? "on" : "")+'">Sessões</button>'+
-    '<button data-hab="progresso" class="'+(state.histAba === "progresso" ? "on" : "")+'">Progressão</button>'+
-    '<button data-hab="medidas" class="'+(state.histAba === "medidas" ? "on" : "")+'">Medidas</button></div>';
+  return '<div class="seg">'+[["progresso","Progresso"],["sessoes","Treinos"],["medidas","Medidas"]].map(function(a){
+    return '<button data-hab="'+a[0]+'" class="'+(state.histAba === a[0] ? "on" : "")+'">'+a[1]+'</button>'; }).join("")+'</div>';
 }
 
 function renderHist(){
@@ -4488,19 +4498,21 @@ function renderHist(){
       html += '</div></div>';
     });
   }
-  var bk = lerBackup();
-  html += '<div class="backup">'+
-      '<div class="bkcap">Cópia de segurança'+(bk ? ' &middot; automática em '+brDate(isoDate(new Date(bk.t)),true) : '')+'</div>'+
-      '<div class="actions" style="margin:0">'+
-        '<button class="btn" id="exportar">Salvar em arquivo</button>'+
-        '<button class="btn" id="importar">Restaurar de arquivo</button>'+
-      '</div>'+
-      '<input type="file" id="arqimp" accept="application/json,.json,text/plain,.txt" style="display:none">'+
-    '</div>';
-  html += '<div class="actions"><button class="btn danger" id="wipe">Apagar todo o histórico</button></div>';
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();
   window.scrollTo(0,0);
+}
+
+/* cópia em arquivo, restauração e limpeza: assunto de dados, não de evolução */
+function renderCopia(){
+  state.view = "COPIA"; state.sess = null;
+  var bk = lerBackup(), c = lerObj(PREFIX+"copia");
+  viewEl.innerHTML = topoDe("Cópia e dados")+
+    '<section class="ini"><h2>Cópia de segurança</h2><div class="rot">'+(c.t ? 'Último arquivo salvo em '+brDate(isoDate(new Date(c.t)), true)+'.' : 'Você ainda não salvou um arquivo.')+(bk ? ' O app também guarda uma cópia dos treinos neste aparelho, a última em '+brDate(isoDate(new Date(bk.t)), true)+'.' : '')+'</div>'+
+      '<p class="rot">O arquivo leva os dados de todos os nomes, com a anamnese, os suplementos e as medidas. Guarde fora do celular. Restaurar junta com o que já existe aqui.</p>'+
+      '<div class="acoes"><button class="btn" id="importar">Restaurar</button><button class="btn cheio" id="exportar">Salvar arquivo</button></div></section>'+
+    '<section class="ini"><h2>Apagar</h2><div class="rot">Apaga todos os treinos de '+esc(state.perfil)+'. Salve um arquivo antes.</div><div class="acoes"><button class="btn danger" id="wipe">Apagar todo o histórico</button></div></section>';
+  renderTabs(); renderProgress(); window.scrollTo(0,0);
 }
 
 /* ==================== BIBLIOTECA DE EXERCÍCIOS ====================
@@ -4612,7 +4624,7 @@ function ligarIA(){
   fetch(u+"/saude", { cache:"no-store" }).then(function(x){
     if(!x.ok) return;
     IA_URL = u;
-    if(state.view === "INICIO") renderInicio();
+    if(state.view === "PERFIL") renderPerfil();
     return x.json().then(function(j){ EXAME_ON = !!j.exame; MES_ON = !!j.mes; redesenharMedidas(); });
   }).catch(function(){});
 }
@@ -4897,7 +4909,7 @@ document.addEventListener("submit", function(ev){
       var cs = contas(), dono = perfilDaConta(j.conta.id); if(dono){ cs[dono].fim = j.conta.fim; LS.set(PREFIX+"contas", JSON.stringify(cs)); }
       return renderDados("Celular trocado. Agora você entra com o final "+j.conta.fim+".");
     }
-    if(modo === "senha"){ alert("Senha trocada. Os outros aparelhos foram desconectados."); return renderPerfil(); }
+    if(modo === "senha"){ alert("Senha trocada. Os outros aparelhos foram desconectados."); return renderDados(); }
     if(j.recuperacao){ conta.rec = j.recuperacao; return renderConta("codigo"); }
     entrouConta();
   });
@@ -4933,14 +4945,10 @@ function renderDados(aviso){
   var eu = state.perfil; if(!eu) return renderPerfil();
   if(travado(eu)) return renderConta("entrar", eu);
   state.view = "DADOS"; state.sess = null;
-  viewEl.innerHTML = '<form class="note conta" id="fdados" novalidate><h1>Editar dados</h1>'+
+  viewEl.innerHTML = topoDe("Conta")+'<form class="note conta" id="fdados" novalidate>'+
     '<label class="campo">Nome<span class="fld"><input id="dnome" type="text" autocomplete="off" autocapitalize="words" maxlength="30" value="'+esc(eu)+'"></span></label>'+
     '<p><small>Trocar o nome não apaga nenhum treino.</small></p>'+
-    '<div class="erro" role="alert"></div><div role="status">'+esc(aviso || "")+'</div><button type="submit" class="btn cheio">Salvar</button>'+
-    (naConta(eu) ? '<div class="elos"><button type="button" class="elo" data-conta="telefone">Trocar o celular</button><button type="button" class="elo" data-conta="senha">Trocar a senha</button></div>' : '')+'</form>'+
-    '<section class="ini"><h2>Programa de treino</h2><div class="rot">'+esc(PROGRAMAS[state.programa].nome)+' &middot; '+esc(PROGRAMAS[state.programa].quem)+'</div><div class="acoes"><button class="btn" data-go="PROG">Trocar programa</button></div></section>'+
-    '<div class="actions"><button class="btn" data-go="ANAM">Anamnese</button><button class="btn" data-go="DIAS">Dias de treino</button></div>'+
-    '<div class="actions"><button class="btn" data-go="PERFIL">Voltar</button></div>';
+    '<div class="erro" role="alert"></div><div role="status">'+esc(aviso || "")+'</div><button type="submit" class="btn">Salvar o nome</button></form>'+blocoConta();
   renderTabs(); renderProgress(); window.scrollTo(0,0);
 }
 document.addEventListener("submit", function(ev){
@@ -4970,15 +4978,34 @@ function blocoConta(){
   if(!CONTA_ON) return "";
   var id = LS.get(PREFIX+"conectado"), p = id && perfilDaConta(id);
   if(p) return '<div class="note conta"><h1>Sua conta</h1><p>'+esc(p)+', telefone final '+esc(contas()[p].fim)+'.</p><p id="syncst" role="status">'+esc(textoSync())+'</p>'+
-    '<p><small>Anamnese, suplementos e medidas não vão para a conta.</small></p><div class="elos"><button class="elo" data-conta="sync">Sincronizar agora</button><button class="elo" data-conta="senha">Trocar a senha</button><button class="elo" data-conta="sair">Sair</button><button class="elo" data-conta="apagar">Apagar a conta</button></div></div>';
+    '<p><small>Anamnese, suplementos e medidas não vão para a conta.</small></p><div class="elos"><button class="elo" data-conta="sync">Sincronizar agora</button><button class="elo" data-conta="telefone">Trocar o celular</button><button class="elo" data-conta="senha">Trocar a senha</button><button class="elo" data-conta="sair">Sair</button><button class="elo" data-conta="apagar">Apagar a conta</button></div></div>';
   return '<div class="note conta"><h1>Entre na sua conta</h1><p>Com telefone e senha, só você abre o seu treino, e ele aparece em qualquer celular.</p>'+
     '<button class="btn cheio" data-conta="entrar" data-novo="1">Entrar</button><button class="btn" data-conta="criar">Criar conta</button></div>';
 }
+/* índice de tudo o que é da pessoa: cada assunto em uma linha, com a situação dele */
 function renderPerfil(){
+  if(!state.perfil || travado(state.perfil)) return renderPessoas();
   state.view = "PERFIL"; state.sess = null;
+  var a = lerAnam(), s = lerSup(), c = lerObj(PREFIX+"copia"), n = perfis().length, eu = contas()[state.perfil];
+  var usa = SUPLEMENTOS.filter(function(x){ return s.usa.indexOf(x[0]) >= 0; }).map(function(x){ return x[1]; }).join(", ");
+  function grupo(tit, linhas){ return '<section class="ini lista"><h2>'+tit+'</h2>'+linhas+'</section>'; }
+  viewEl.innerHTML = '<div class="sechead"><h1>Perfil</h1></div>'+
+    grupo("Meu treino", linhaIr("Programa de treino", esc(PROGRAMAS[state.programa].nome), "PROG")+
+      linhaIr("Dias de treino", diasDeTreino().slice().sort(deSegunda).map(function(d){ return DIAS[d].slice(0,3); }).join(", ")+(emAdaptacao() ? " &middot; fase de adaptação" : ""), "DIAS")+
+      cartaoIA())+
+    grupo("Saúde", linhaIr("Anamnese", respostas() ? "Respondida em "+brDate(isoDate(new Date(a.t||0)), true) : "Ainda não respondida", "ANAM")+
+      linhaIr("Suplementos", usa ? esc(usa) : "Quanto tomar de whey e creatina", "SUP"))+
+    grupo("Conta e dados", linhaIr("Conta", !CONTA_ON || !eu ? "Só neste aparelho" : "Celular final "+esc(eu.fim), "DADOS")+
+      linhaIr("Cópia e dados", c.t ? "Último arquivo em "+brDate(isoDate(new Date(c.t)), true) : "Nenhum arquivo salvo", "COPIA")+
+      linhaIr("Trocar de pessoa", n > 1 ? n+" nomes neste aparelho" : "Adicionar outro nome", "PESSOAS"));
+  renderTabs(); renderProgress(); window.scrollTo(0,0);
+}
+/* quem treina neste aparelho; sem ninguém aberto, é também a entrada do app */
+function renderPessoas(){
+  state.view = "PESSOAS"; state.sess = null;
   var list = perfis();
-  var html = blocoConta();
-  if(!CONTA_ON) html = '<div class="note"><h1>Quem vai treinar?</h1><p>Cada nome guarda as próprias cargas e o próprio histórico, neste aparelho. Não tem senha.</p></div>';
+  var html = state.perfil && !travado(state.perfil) ? topoDe("Trocar de pessoa")+(LS.get(PREFIX+"conectado") ? "" : blocoConta()) : blocoConta();
+  if(!CONTA_ON && !state.perfil) html = '<div class="note"><h1>Quem vai treinar?</h1><p>Cada nome guarda as próprias cargas e o próprio histórico, neste aparelho. Não tem senha.</p></div>';
   else if(list.length) html += '<div class="pcap">Neste aparelho:</div>';
   if(list.length){
     html += '<div class="plist">' + list.map(function(p){
@@ -4989,8 +5016,7 @@ function renderPerfil(){
         '<button class="pdel" data-delperfil="'+esc(p)+'" aria-label="Remover '+esc(p)+'">&times;</button></div>';
     }).join("") + '</div>';
   }
-  if(state.perfil) html += '<div class="actions"><button class="btn cheio" data-go="DADOS">Editar dados</button></div><div class="actions"><button class="btn" data-go="ANAM">Anamnese de '+esc(state.perfil)+'</button><button class="btn" data-go="DIAS">Dias de treino</button></div><div class="actions"><button class="btn" data-go="PROG">Programa de treino</button><button class="btn" data-go="SUP">Suplementos</button></div>';
-  if(CONTA_ON) html += '<details class="pend semconta"><summary><span><b>Usar só neste aparelho</b><small>Sem conta e sem senha</small></span></summary>';
+  if(CONTA_ON) html += '<details class="pend semconta"><summary><span><b>'+(state.perfil ? 'Adicionar outra pessoa' : 'Usar só neste aparelho')+'</b><small>Sem conta e sem senha</small></span></summary>';
   html += '<form class="pnew" id="pnew" autocomplete="off">'+
     '<input type="text" id="pnome" maxlength="30" placeholder="'+(list.length ? 'Outro nome' : 'Seu nome')+'" autocapitalize="words" aria-label="Nome">'+
     '<button type="submit" class="btn">Entrar</button></form>'+
@@ -5063,7 +5089,7 @@ function renderVazio(){
   state.view = "VAZIO"; state.sess = null;
   var pr = PROGRAMAS[state.programa] || {nome:state.programa};
   viewEl.innerHTML = '<div class="note"><h1>'+esc(pr.nome)+'</h1>'+
-    '<p>Este programa ainda não tem treinos. Monte-o no bloco <b>PROGRAMAS</b> do index.html, no mesmo formato do programa Masculino. Enquanto isso, toque no nome no topo para trocar de pessoa.</p></div>';
+    '<p>Este programa ainda não tem treinos. Monte-o no bloco <b>PROGRAMAS</b> do index.html, no mesmo formato dos outros. Enquanto isso, toque no nome no topo para trocar de pessoa.</p></div>';
   renderTabs(); renderProgress();
   window.scrollTo(0,0);
 }
@@ -5071,11 +5097,14 @@ function renderVazio(){
 function go(id){
   if(virarDia()) state.ultimo = null;
   if(sinc.config) aplicarConfig();
+  if(DENTRO[id] && !DENTRO[state.view]) state.volta = wkById(state.view) ? "TREINO" : state.view;
   if(id === "DADOS") return renderDados();
+  if(id === "PESSOAS") return renderPessoas();
   if(id === "PERFIL" || !state.perfil) return renderPerfil();   /* sem perfil não há onde gravar */
   if(!WORKOUTS.length) return renderVazio();
   if(id === "HIST") return renderHist();
   if(id === "BIB") return renderBib();
+  if(id === "COPIA") return renderCopia();
   if(id === "ANAM") return renderAnam();
   if(id === "DIAS"){ renderDias(); return window.scrollTo(0,0); }
   if(id === "PROG") return renderProg();
@@ -5169,7 +5198,7 @@ document.addEventListener("click", function(ev){
   if(t.hasAttribute("data-delperfil")){
     var nm = t.getAttribute("data-delperfil"); if(travado(nm)) return renderConta("entrar", nm);
     if(confirm('Remover "'+nm+'" e TODO o histórico dessa pessoa'+(naConta(nm) ? ' deste aparelho?\nO que já foi enviado continua na conta.' : '?\nIsso não pode ser desfeito.'))){
-      delPerfil(nm); renderPerfil();
+      delPerfil(nm); renderPessoas();
     }
     return;
   }
@@ -5208,7 +5237,7 @@ document.addEventListener("click", function(ev){
       var pre = perfilKey(), foram = [];
       LS.keys().forEach(function(k){ if(k && k.indexOf(pre)===0){ LS.del(k); foram.push("s:"+k.slice(pre.length)); } });
       apagouDaConta(state.perfil, foram);
-      renderHist();
+      alert("Histórico apagado."); renderCopia();
     }
     return;
   }
