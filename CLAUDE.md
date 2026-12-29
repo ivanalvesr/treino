@@ -68,9 +68,11 @@ há poucos ícones de propósito; o desenho fica em um quadro que redefine `--ca
 **Cores**: sempre pelas variáveis de `:root`, com o par em
 `:root[data-tema="claro"]`. O escuro é o padrão; a escolha fica em `tw1:tema`,
 por aparelho.
-Há duas opções em Perfil, Cores do app (`tw1:cor`, por aparelho, `CORES`, `renderCores()`): azul, a padrão, e cereja (60% cinza gelo
-`#E6E9EE`, 30% azul ardósia `#2A3547`, 10% vermelho cereja `#F0284A`), no bloco `CORES CEREJA` do CSS. Cor nova precisa do par nas duas.
-Texto em cor de destaque usa `--accent-tx` e item escolhido usa `--sel`. Sem tema escolhido, a cereja abre no claro.
+Há quatro opções em Perfil, Cores do app (`tw1:cor`, por aparelho, `CORES`, `renderCores()`): azul, a padrão, e três escolhidas pelo
+usuário, sempre 60/30/10: cereja (cinza gelo `#E6E9EE`, azul ardósia `#2A3547`, vermelho `#F0284A`), ciano (índigo `#1C1747`, pêssego
+`#FFD2B3`, ciano `#00D2FF`) e violeta (ébano `#1C1612`, estuque `#E3D9CC`, violeta `#6F3CFF`). Cada uma tem seu bloco `CORES ...` no CSS;
+cor nova precisa do par em todas. Na ciano e na violeta o bloco de destaque é o tema oposto ao da tela. Texto em cor de destaque usa
+`--accent-tx` e item escolhido usa `--sel`. Sem tema escolhido, a cereja abre no claro e as outras no escuro.
 
 ## Decisões que não dá para inferir do código
 

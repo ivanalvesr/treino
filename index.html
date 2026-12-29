@@ -14,9 +14,9 @@
 <script>
 /* aplica o tema salvo antes de pintar a tela, para não piscar */
 try{
-  var cor = localStorage.getItem("tw1:cor") === "cereja", tema = localStorage.getItem("tw1:tema");
-  if(cor) document.documentElement.setAttribute("data-cor", "cereja");
-  if(tema === "claro" || (cor && tema !== "escuro")) document.documentElement.setAttribute("data-tema", "claro");
+  var cor = localStorage.getItem("tw1:cor"), tema = localStorage.getItem("tw1:tema");
+  if(["cereja","ciano","violeta"].indexOf(cor) >= 0) document.documentElement.setAttribute("data-cor", cor);
+  if(tema === "claro" || (cor === "cereja" && tema !== "escuro")) document.documentElement.setAttribute("data-tema", "claro");
 }catch(e){}
 </script>
 <style>
@@ -598,7 +598,7 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
 .subir:first-of-type{border-top:0}
 .subir b{display:block;font-size:16px;color:var(--fg)}
 /* ===================== CORES CEREJA =====================
-   Segunda opção de cores (Perfil, Cores do app); a azul, lá no alto, é a padrão. 60% cinza gelo #E6E9EE,
+   Outras opções de cores (Perfil, Cores do app); a azul, lá no alto, é a padrão. 60% cinza gelo #E6E9EE,
    30% azul ardósia #2A3547, 10% vermelho cereja #F0284A, este só em ação, progresso e músculo.
    Cor nova em :root precisa do par aqui. */
 :root[data-cor="cereja"]{
@@ -642,13 +642,60 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
   --pele-s:#aab5c4; --roupa-s:#3d4b63; --mus-s:#b8152f; --mus2-s:#e0667b; --mus-f:#7d0a1d; --mus2-f:#b03a50; --disco-l:#4f5f79;
   --aco:#8a98ad; --estof:#4b5b75; --estof2:#7687a1; --disco:#19212e; --disco2:#93a1b5; --aro:#66768f; --eixo:#c6ced9;
 }
-[data-cor="cereja"] #progfill,[data-cor="cereja"] .inibar i,[data-cor="cereja"] .gsem [aria-pressed="true"] i{background:var(--accent)}
-[data-cor="cereja"] .gsem [aria-pressed="false"] i{background:var(--done)}
-[data-cor="cereja"] .ultima b,[data-cor="cereja"] .bibd .ult{color:var(--fg)}
-[data-cor="cereja"] .pill.rir,[data-cor="cereja"] .pill.grp{background:var(--accent-bg);color:var(--fg)}
-[data-cor="cereja"] .restaurar{background:#2a3547;color:#fff}
-[data-cor="cereja"] .restaurar button{background:var(--accent);color:var(--sobre-accent)}
 
+/* ===================== CORES CIANO =====================
+   60% índigo noturno #1C1747, 30% pêssego claro #FFD2B3, 10% ciano elétrico #00D2FF. A principal é escura:
+   no tema escuro o bloco de destaque é pêssego; no claro, inverte. */
+:root[data-cor="ciano"],[data-cor="ciano"][data-tema="claro"] .ini.hoje,[data-cor="ciano"][data-tema="claro"] .ini.azul{
+  --bg:#1c1747; --bg2:#231d55; --card:#272159; --card2:#332c6c; --line:#4a4287; --fg:#fff6ef; --fg2:#d3cdec;
+  --accent:#00d2ff; --accent-tx:#4ddfff; --sobre-accent:#1c1747; --sel:#ffd2b3; --sobre-sel:#1c1747;
+  --amber:#ffc14d; --done:#ffd2b3; --sobre-done:#1c1747; --danger:#ff9d9d; --trilho:#110d30;
+  --accent-bg:#3b3479; --amber-bg:#463a4c; --apa-bg:#332c6c; --apa:#d3cdec; --danger-bg:#4d2550; --danger-line:#7d4070;
+  --pele:#ece9f5; --longe:#958fb8; --roupa:#5d549c; --tenis:#b3aed0; --tenis2:#77709c;
+  --mus:#00c4ee; --mus2:#8be8ff; --pele-s:#b1abcf; --roupa-s:#413a78; --mus-s:#0089b3; --mus2-s:#4fb9d6; --mus-f:#00506b; --mus2-f:#23809c; --disco-l:#575093;
+  --aco:#8f89b5; --estof:#4c4486; --estof2:#7a72ae; --disco:#120e33; --disco2:#9791bd; --aro:#6860a0; --eixo:#c5c0dd;
+}
+:root[data-cor="ciano"][data-tema="claro"],[data-cor="ciano"]:not([data-tema]) .ini.hoje,[data-cor="ciano"]:not([data-tema]) .ini.azul{
+  --bg:#fff1e7; --bg2:#fffaf6; --card:#fffaf6; --card2:#fde6d7; --line:#ebcbb5; --fg:#1c1747; --fg2:#4b4470;
+  --accent:#00d2ff; --accent-tx:#005f7a; --sobre-accent:#1c1747; --sel:#1c1747; --sobre-sel:#ffffff;
+  --amber:#7d4700; --done:#1c1747; --sobre-done:#ffffff; --danger:#a31533; --trilho:#e9cdb9;
+  --accent-bg:#d3f3fb; --amber-bg:#ffe3b8; --apa-bg:#fde6d7; --apa:#4b4470; --danger-bg:#fde0e0; --danger-line:#e3aeb2;
+  --pele:#dcd8e6; --longe:#9690b0; --roupa:#2e2766; --tenis:#807a9f; --tenis2:#676088;
+  --mus:#00bfe8; --mus2:#7fe3fb; --pele-s:#aca6c2; --roupa-s:#1c1747; --mus-s:#0084ac; --mus2-s:#45aeca; --mus-f:#004c66; --mus2-f:#1f7690; --disco-l:#6f689c;
+  --aco:#6a6390; --estof:#8d86ae; --estof2:#5f5888; --disco:#4a437a; --disco2:#2a2458; --aro:#8a83ab; --eixo:#e6e2f0;
+}
+[data-cor="ciano"]:not([data-tema]) .ini.hoje,[data-cor="ciano"]:not([data-tema]) .ini.azul{--card:#ffd2b3; --card2:#ffe2cf; --line:#dfae8c; --fg2:#443c69; --trilho:#e2b08e; --accent-bg:#ffe6d6; --amber-bg:#ffe6c4; --amber:#6f3e00; --accent-tx:#00546c; --danger:#961030}
+[data-cor="ciano"][data-tema="claro"] .ini.hoje,[data-cor="ciano"][data-tema="claro"] .ini.azul{--card:#1c1747; --card2:#2b2560}
+/* ===================== CORES VIOLETA =====================
+   60% ébano fosco #1C1612, 30% estuque claro #E3D9CC, 10% violeta neon #6F3CFF. Mesma inversão da ciano. */
+:root[data-cor="violeta"],[data-cor="violeta"][data-tema="claro"] .ini.hoje,[data-cor="violeta"][data-tema="claro"] .ini.azul{
+  --bg:#1c1612; --bg2:#241d18; --card:#29221c; --card2:#372e27; --line:#4f443a; --fg:#f7f2eb; --fg2:#d6cbbd;
+  --accent:#6f3cff; --accent-tx:#b29bff; --sobre-accent:#ffffff; --sel:#e3d9cc; --sobre-sel:#1c1612;
+  --amber:#ffc14d; --done:#e3d9cc; --sobre-done:#1c1612; --danger:#ff9d8f; --trilho:#0f0b08;
+  --accent-bg:#42374f; --amber-bg:#443619; --apa-bg:#372e27; --apa:#d6cbbd; --danger-bg:#472620; --danger-line:#74443a;
+  --pele:#ece6de; --longe:#9c9186; --roupa:#665a4e; --tenis:#b8aea2; --tenis2:#7d7267;
+  --mus:#7d50ff; --mus2:#b9a2ff; --pele-s:#b5aa9d; --roupa-s:#463c33; --mus-s:#5325d4; --mus2-s:#8d70e6; --mus-f:#2f0f8c; --mus2-f:#5a3cb5; --disco-l:#5c5046;
+  --aco:#968a7d; --estof:#54483d; --estof2:#807366; --disco:#120d0a; --disco2:#9d9184; --aro:#6f6257; --eixo:#c9beb1;
+}
+:root[data-cor="violeta"][data-tema="claro"],[data-cor="violeta"]:not([data-tema]) .ini.hoje,[data-cor="violeta"]:not([data-tema]) .ini.azul{
+  --bg:#f3eee6; --bg2:#fcfaf6; --card:#fcfaf6; --card2:#ece4d9; --line:#d5c9ba; --fg:#1c1612; --fg2:#574b40;
+  --accent:#6f3cff; --accent-tx:#5421dc; --sobre-accent:#ffffff; --sel:#1c1612; --sobre-sel:#ffffff;
+  --amber:#7d4a00; --done:#1c1612; --sobre-done:#ffffff; --danger:#a31515; --trilho:#d8cdbf;
+  --accent-bg:#e6defb; --amber-bg:#f8e8c8; --apa-bg:#ece4d9; --apa:#574b40; --danger-bg:#fae3de; --danger-line:#dfb1a8;
+  --pele:#ddd5ca; --longe:#998d80; --roupa:#3a3028; --tenis:#867a6d; --tenis2:#6d6155;
+  --mus:#6f3cff; --mus2:#b39bff; --pele-s:#aca193; --roupa-s:#211a15; --mus-s:#4d20cc; --mus2-s:#8566e0; --mus-f:#2b0d85; --mus2-f:#5536ad; --disco-l:#7d7064;
+  --aco:#75695d; --estof:#94887a; --estof2:#685c50; --disco:#51463c; --disco2:#2e261f; --aro:#918577; --eixo:#e8e1d7;
+}
+[data-cor="violeta"]:not([data-tema]) .ini.hoje,[data-cor="violeta"]:not([data-tema]) .ini.azul{--card:#e3d9cc; --card2:#f0e9df; --line:#c2b4a2; --fg2:#4d4237; --trilho:#c6b9a8; --accent-bg:#f0e9df; --amber-bg:#f3e2bd; --amber:#6b3e00; --accent-tx:#4c1bd0; --danger:#961010}
+[data-cor="violeta"][data-tema="claro"] .ini.hoje,[data-cor="violeta"][data-tema="claro"] .ini.azul{--card:#1c1612; --card2:#302821}
+/* o que muda de papel em qualquer opção que não seja a azul */
+[data-cor] #progfill,[data-cor] .inibar i,[data-cor] .gsem [aria-pressed="true"] i{background:var(--accent)}
+[data-cor] .gsem [aria-pressed="false"] i{background:var(--done)}
+[data-cor] .ultima b,[data-cor] .bibd .ult{color:var(--fg)}
+[data-cor] .pill.rir,[data-cor] .pill.grp{background:var(--accent-bg);color:var(--fg)}
+[data-cor] .restaurar{background:var(--card2);color:var(--fg)}
+[data-cor] .restaurar button{background:var(--accent);color:var(--sobre-accent)}
+[data-cor] .azul .pgchart .linha{stroke:var(--accent-tx)}
 /* escolha das cores: amostra na proporção em que cada cor aparece */
 .paleta{display:block;width:100%;margin-bottom:12px;padding:14px;text-align:left;background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:var(--radius);cursor:pointer}
 .paleta[aria-pressed="true"]{border-color:var(--accent)}
@@ -4873,12 +4920,14 @@ function renderHist(){
   window.scrollTo(0,0);
 }
 
-/* cores do app: a primeira é a padrão. "am" é a amostra: [cor, parte do espaço] */
+/* cores do app: a primeira é a padrão. Opção nova entra também no script do <head>. "claro" é o tema de quem nunca escolheu; "am" é a amostra: [cor, parte do espaço] */
 var CORES = {
   azul:{ nome:"Azul", sub:"As cores originais do app", am:[["#0d0f12",60],["#12305a",30],["#4da3ff",10]] },
-  cereja:{ nome:"Cereja", sub:"Cinza gelo, azul ardósia e vermelho cereja", am:[["#e6e9ee",60],["#2a3547",30],["#f0284a",10]] }
+  cereja:{ nome:"Cereja", claro:true, sub:"Cinza gelo, azul ardósia e vermelho cereja", am:[["#e6e9ee",60],["#2a3547",30],["#f0284a",10]] },
+  ciano:{ nome:"Ciano", sub:"Índigo noturno, pêssego claro e ciano elétrico", am:[["#1c1747",60],["#ffd2b3",30],["#00d2ff",10]] },
+  violeta:{ nome:"Violeta", sub:"Ébano fosco, estuque claro e violeta neon", am:[["#1c1612",60],["#e3d9cc",30],["#6f3cff",10]] }
 };
-function corAtual(){ return document.documentElement.getAttribute("data-cor") === "cereja" ? "cereja" : "azul"; }
+function corAtual(){ return document.documentElement.getAttribute("data-cor") || "azul"; }
 function renderCores(){
   state.view = "CORES"; state.sess = null;
   var atual = corAtual();
@@ -6081,19 +6130,20 @@ document.addEventListener("visibilitychange", function(){ if(!document.hidden &&
 /* ---------------------- tema claro / escuro ----------------------
    O escuro é o padrão. A escolha vale para o aparelho, não por perfil. */
 var temaBtn = document.getElementById("tema");
-/* cores do app (tw1:cor), também por aparelho. Quem nunca escolheu claro ou escuro vê a cereja no claro, onde ela
-   tem a proporção certa, e a azul no escuro; a escolha feita no botão vale para as duas */
+/* cores do app (tw1:cor), também por aparelho. Quem nunca escolheu claro ou escuro vê cada opção no tema em
+   que ela tem a proporção certa (CORES); a escolha feita no botão vale para todas */
 function aplicarCor(cor){
   var raiz = document.documentElement, tema = LS.get(PREFIX+"tema");
-  if(cor === "cereja") raiz.setAttribute("data-cor", cor); else raiz.removeAttribute("data-cor");
-  if(tema === "claro" || (cor === "cereja" && tema !== "escuro")) raiz.setAttribute("data-tema", "claro"); else raiz.removeAttribute("data-tema");
+  if(!CORES[cor]) cor = "azul";
+  if(cor !== "azul") raiz.setAttribute("data-cor", cor); else raiz.removeAttribute("data-cor");
+  if(tema === "claro" || (CORES[cor].claro && tema !== "escuro")) raiz.setAttribute("data-tema", "claro"); else raiz.removeAttribute("data-tema");
   LS.set(PREFIX+"cor", cor);
   pintarTema(); renderCores();
 }
 function temaClaro(){ return document.documentElement.getAttribute("data-tema") === "claro"; }
 function pintarTema(){
   temaBtn.setAttribute("aria-label", temaClaro() ? "Usar tema escuro" : "Usar tema claro");
-  document.querySelector('meta[name="theme-color"]').setAttribute("content", corAtual() === "cereja" ? (temaClaro() ? "#f7f8fa" : "#1b2431") : temaClaro() ? "#ffffff" : "#0d0f12");
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", corAtual() !== "azul" ? getComputedStyle(document.documentElement).getPropertyValue("--bg2").trim() : temaClaro() ? "#ffffff" : "#0d0f12");
 }
 function aplicarTema(claro){
   if(claro) document.documentElement.setAttribute("data-tema", "claro");
