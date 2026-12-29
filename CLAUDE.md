@@ -13,7 +13,7 @@ commit e confere. O endereço antigo, **https://ivanalvesr.github.io/treino/** (
 | `index.html` | **O app inteiro.** HTML + CSS + JS + ilustrações SVG, sem framework e sem dependência externa. |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | PWA: instalável no Android e funciona offline. |
 | `teste-ilustracoes.html` | Folha de contato das ilustrações (gerada, não editar à mão). |
-| `servidor/` | Servidor da IA. Não faz parte do app publicado; `.env` fora do git. |
+| `servidor/` | Contas e IA. Repositório git próprio e **privado**, ignorado por este, que é público: commit do servidor se faz dentro da pasta. `.env` fora do git. |
 | `ferramentas/` | Scripts Node que geram as ilustrações e os ícones. Não vão para o app. |
 
 ## Como mexer
