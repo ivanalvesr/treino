@@ -76,7 +76,7 @@ não mexe no programa. A ordem de escolha do treino do dia está em
 
 **Onde fica cada assunto** (reorganizado a pedido do usuário, que achou tudo misturado): cinco lugares no menu, e
 cada assunto em um só. Início = hoje e esta semana. Treino = anotar. Exercícios = consulta. Evolução = números, gráficos,
-treinos feitos e medidas. Perfil (`renderPerfil()`) = quadrantes com ícone (`ICO`) do que se ajusta de vez em quando: programa, dias, IA,
+treinos feitos e medidas. Perfil (`renderPerfil()`) = linhas com ícone (`ICO`) do que se ajusta de vez em quando: programa, dias, IA,
 anamnese, suplementos, conta, cópia (`renderCopia()`) e troca de pessoa (`renderPessoas()`, também a entrada sem perfil).
 Recurso novo entra em um desses lugares, não em dois. Tela aberta pelo Perfil entra em `DENTRO` e usa `topoDe()`, que
 põe o link de voltar para onde a pessoa estava.
@@ -92,6 +92,9 @@ de séries (`graficoSemanas()`) e "Hora de subir a carga" (`cartaoSubir()`) fica
 (`.ini.dia`) de linhas que abrem (`dobra()`; o que está aberto fica em `state.abre`, porque a tela se redesenha sozinha). Progresso =
 índice com a curva geral; Treinos = calendário do mês; Medidas = a etapa da meta ou, sem meta, o peso. Em Medidas, anotar, importar
 exame e pedir a análise são linhas de "Registrar"; a análise pronta vira cartão próprio. Assunto novo entra como linha, não como cartão.
+
+**Layout do Perfil** (mesmo estilo): o bloco azul tem a pessoa e o treino dela (programa, dias da semana marcados e IA); Saúde e Conta e dados
+são listas (`linha()` em `renderPerfil()`), cada linha com a situação atual. Trocou os quadrantes. Pendência fica em amarelo (`falta`).
 
 **Calendário** (`cartaoMesTreinos()`, Evolução, Treinos): um mês por vez (`state.calM`), com a lista só daquele mês. Tocar em um dia
 treinado deixa só ele, já aberto, logo abaixo (`state.calD`); tocar de novo volta ao mês. Nada disso é gravado. Dia só de cardio fica azul claro e não entra na conta de treinos. A semana do Início continua lá.

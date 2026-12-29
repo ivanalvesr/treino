@@ -446,7 +446,7 @@ body.treinando.comdescanso,body.descansando{padding-bottom:calc(158px + env(safe
 /* o destaque da tela: azul-escuro nos dois temas, por isso redefine as cores que usa por dentro */
 .ini.hoje,.ini.azul{
   --danger:#ffa3a3; --danger-bg:#4a2338; --danger-line:#7a3d55; --amber-bg:#3d3a3a; --accent-bg:#24508f;
-  --card:#12305a; --card2:#1c4076; --line:#34598f; --fg:#fff; --fg2:#cfdcf0; --accent:#6db4ff; --sobre-accent:#06121f; --amber:#ffc14d; --done:#3fd67c; --trilho:#0a1f3d;
+  --card:#12305a; --card2:#1c4076; --line:#34598f; --fg:#fff; --fg2:#cfdcf0; --accent:#6db4ff; --sobre-accent:#06121f; --amber:#ffc14d; --done:#3fd67c; --trilho:#0a1f3d; --apa:#cbb6f0;
   --pele:#e6ebf1; --longe:#8fa3c2; --roupa:#51698f; --tenis:#aab5c3; --tenis2:#6d7888; --mus:#ff6a3d; --mus2:#ffb08f;
   --pele-s:#aab5c4; --roupa-s:#34496b; --mus-s:#cf4218; --mus2-s:#e88a63; --mus-f:#8f2407; --mus2-f:#b9593a; --disco-l:#465e88;
   --aco:#8a9bb8; --estof:#3f5a86; --estof2:#7089b3; --disco:#0c2140; --disco2:#93a6c6; --aro:#5f7aa6; --eixo:#c6d3e8;
@@ -511,30 +511,26 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
 .dia .pgitem.so{padding:0;border:0} .dia .medl{margin:0;padding-left:0} .dia .medt{width:100%;margin:0} .dia .medt th:first-child{padding-left:0}
 .pend .medex:not([open]) summary::after{transform:rotate(135deg);margin-top:-5px} .pend .medex summary::after{content:""} .pend .medex summary{padding:0;min-height:var(--tap)}
 .dia .hitem{margin:0;background:none;border:0;border-radius:0} .dia .hitem+.hitem{border-top:1px solid var(--line)} .dia .hhead{padding:10px 0} .dia .hbody{padding:0 0 10px}
+/* ---- Perfil ---- */
+.ini.dia.eu{padding:18px 16px 6px} .eu .nome{display:flex;align-items:center;gap:14px;margin-bottom:10px} .eu .nome>div{min-width:0} .eu .nome+div{border-top:1px solid var(--line)}
+.eu .nome i{flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:var(--accent);color:var(--sobre-accent);font-size:26px;font-weight:800;font-style:normal}
+.eu h1{margin:0 0 2px;font-size:29px;font-weight:800;line-height:1.1;letter-spacing:-.025em;overflow-wrap:anywhere} .eu .nome span{font-size:14px;color:var(--fg2)}
+.pend small.falta{color:var(--amber);font-weight:600} .pend small{overflow-wrap:anywhere}
+.dsem{display:flex;gap:5px;margin:8px 0 4px;font-style:normal} .dsem i{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--trilho);color:var(--fg2);font-size:12px;font-style:normal} .dsem i.on{background:var(--accent);color:var(--sobre-accent);font-weight:700}
+.sechead.topo h1{font-size:26px;font-weight:800;letter-spacing:-.02em}
 .numeros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 2px 12px;padding:4px 0}
 .numeros button{display:flex;flex-direction:column;padding:8px 14px;text-align:left;background:none;border:0;color:var(--fg);cursor:pointer} .numeros button+button{border-left:1px solid var(--line)}
 .numeros b{display:block;font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.025em} .numeros b small{margin-left:5px;font-size:16px;font-weight:600;letter-spacing:0;color:var(--fg2)}
 .numeros b.up{color:var(--done)} .numeros b.down{color:var(--danger)} .numeros span{display:block;margin-top:4px;font-size:14px;line-height:1.3;color:var(--fg2)}
-.eu{display:flex;align-items:center;gap:14px;margin:6px 4px 20px}
-.eu i{flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:var(--accent);color:var(--sobre-accent);font-size:26px;font-weight:800;font-style:normal}
-.eu div{min-width:0} .eu h1{margin:0;font-size:24px;line-height:1.2;overflow-wrap:anywhere} .eu span{font-size:15px;color:var(--fg2)}
-.qtit{margin:0 4px 8px;font-size:16px;color:var(--fg2)}
-.quads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 2px 20px}
-.quad{display:flex;flex-direction:column;align-items:center;gap:12px;min-height:128px;padding:16px 12px;text-align:center;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:18px;cursor:pointer;transition:transform .12s,background-color .12s}
-.quad:active{transform:scale(.97);background:var(--card2)}
-.quad.largo{grid-column:1/-1}
 .ic{--cor:var(--accent);flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;font-style:normal;color:var(--cor);background:var(--card2);background:color-mix(in srgb,var(--cor) 16%,transparent)}
 .ic svg{width:24px;height:24px}
 .ic.saude{--cor:var(--done)} .ic.dados{--cor:var(--fg2)} .ic.ia{--cor:var(--apa)}
 .tit{display:flex;align-items:center;gap:12px;margin-bottom:10px} .tit>div{flex:1;min-width:0} .tit .ic{width:40px;height:40px;border-radius:12px} .tit .ic svg{width:22px;height:22px}
 .ini .tit h2{margin:0;font-size:18px} .tit>span{font-size:15px;color:var(--fg2);white-space:nowrap} .tit .rot{line-height:1.3}
-.pend summary .ic,button.pend .ic{width:40px;height:40px;border-radius:12px} .pend summary>span{flex:1;min-width:0}
+.pend summary .ic,button.pend .ic{width:40px;height:40px;border-radius:12px} .pend summary>span,button.pend>span{flex:1;min-width:0}
 .ini.lista .pend .acoes,.ini.lista .pend p{margin-left:0}
 .dd{width:48px;height:48px;align-content:center;font-size:12px;line-height:1.1;font-weight:600} .dd b{font-size:18px;line-height:1.1}
 .hhead>span:nth-of-type(1){flex:1;min-width:0}
-.quad span{min-width:0} .quad b{display:block;font-size:16px;line-height:1.25} .quad small{display:block;margin-top:3px;font-size:14px;line-height:1.3;color:var(--fg2);overflow-wrap:anywhere}
-.quad small.falta{color:var(--amber);font-weight:600}
-@media (prefers-reduced-motion:reduce){.quad{transition:none}}
 .pprog{flex-direction:column} .pradio{padding-top:6px;padding-bottom:6px}
 .opq{display:block;font-size:13px;font-weight:400;color:var(--fg2)}
 .prog{margin-bottom:12px} .prog.usa{border-color:var(--accent)} .prog p{margin:8px 0;font-size:15px;line-height:1.45} .prog .pend{margin-top:8px}
@@ -3195,7 +3191,7 @@ var DENTRO = { DADOS:1, PESSOAS:1, COPIA:1, PROG:1, DIAS:1, ANAM:1, SUP:1, IA:1 
 var LUGAR = { INICIO:"Início", HIST:"Evolução", TREINO:"Treino", PERFIL:"Perfil" };
 function voltaDe(){ return LUGAR[state.volta] ? state.volta : "PERFIL"; }
 function topoDe(tit, sub){
-  return '<button class="volta" data-go="'+voltaDe()+'">'+LUGAR[voltaDe()]+'</button><div class="sechead"><h1>'+tit+'</h1>'+(sub ? '<div class="sub">'+sub+'</div>' : '')+'</div>';
+  return '<button class="volta" data-go="'+voltaDe()+'">'+LUGAR[voltaDe()]+'</button><div class="sechead topo"><h1>'+tit+'</h1>'+(sub ? '<div class="sub">'+sub+'</div>' : '')+'</div>';
 }
 function renderTabs(){
   var emTreino = !!wkById(state.view);
@@ -5330,7 +5326,7 @@ function blocoConta(){
   return '<div class="note conta"><h1>Entre na sua conta</h1><p>Com telefone e senha, só você abre o seu treino, e ele aparece em qualquer celular.</p>'+
     '<button class="btn cheio" data-conta="entrar" data-novo="1">Entrar</button><button class="btn" data-conta="criar">Criar conta</button></div>';
 }
-/* ícones dos cartões e dos quadrantes, no mesmo traço dos do menu */
+/* ícones dos cartões e das linhas, no mesmo traço dos do menu */
 var ICO = {
   certo:'<path d="M4.5 12.5l5 5 10-11"/>',
   halter:'<path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/>',
@@ -5358,28 +5354,29 @@ function icone(id){
 }
 /* título de cartão com ícone; "lado" é o texto curto à direita */
 function titulo(ico, txt, lado){ return '<div class="tit">'+icone(ico)+'<div><h2>'+txt+'</h2></div>'+(lado ? '<span>'+lado+'</span>' : '')+'</div>'; }
-/* índice de tudo o que é da pessoa: cada assunto em um quadrante, com a situação dele */
+/* índice de tudo o que é da pessoa: a pessoa e o treino no bloco azul, o resto em listas */
 function renderPerfil(){
   if(!state.perfil || travado(state.perfil)) return renderPessoas();
   state.view = "PERFIL"; state.sess = null;
   var a = lerAnam(), s = lerSup(), c = lerObj(PREFIX+"copia"), n = perfis().length, eu = contas()[state.perfil];
   var usa = SUPLEMENTOS.filter(function(x){ return s.usa.indexOf(x[0]) >= 0; }).map(function(x){ return x[1]; }).join(", ");
   var ses = allSess().filter(temDado), ia = IA_URL ? pendentesIA(lerIA()).length : 0;
-  function quad(id, ico, tit, sub, cl, falta){
-    return '<button class="quad'+(cl ? ' '+cl : '')+'" data-go="'+id+'">'+icone(ico)+
-      '<span><b>'+tit+'</b><small'+(falta ? ' class="falta"' : '')+'>'+sub+'</small></span></button>';
+  function linha(id, ico, tit, sub, falta, lado){
+    return '<div><button class="pend" data-go="'+id+'">'+icone(ico)+'<span><b>'+tit+'</b><small'+(falta ? ' class="falta"' : '')+'>'+sub+'</small>'+(lado || "")+'</span></button></div>';
   }
-  function grupo(tit, cl, quads){ return '<h2 class="qtit">'+tit+'</h2><div class="quads '+cl+'">'+quads+'</div>'; }
-  viewEl.innerHTML = '<div class="eu"><i aria-hidden="true">'+esc(Array.from(state.perfil)[0].toUpperCase())+'</i><div><h1>'+esc(state.perfil)+'</h1><span>'+
+  function lista(tit, linhas){ return '<section class="ini dia"><h2>'+tit+'</h2>'+linhas+'</section>'; }
+  var dias = diasDeTreino(), seq = [0,1,2,3,4,5,6].sort(deSegunda);
+  viewEl.innerHTML = '<section class="ini azul dia eu"><div class="nome"><i aria-hidden="true">'+esc(Array.from(state.perfil)[0].toUpperCase())+'</i><div><h1>'+esc(state.perfil)+'</h1><span>'+
       (ses.length ? plural(ses.length, "treino feito", "treinos feitos")+" desde "+brDate(ses[ses.length-1].d, true) : "Nenhum treino feito ainda")+'</span></div></div>'+
-    grupo("Meu treino", "", quad("PROG", "prog", "Programa", esc(PROGRAMAS[state.programa].nome))+
-      quad("DIAS", "dias", "Dias de treino", diasDeTreino().slice().sort(deSegunda).map(function(d){ return DIAS[d].slice(0,3); }).join(", ")+(emAdaptacao() ? " &middot; fase de adaptação" : ""))+
-      (IA_URL ? quad("IA", "ia", "Personal com IA", ia ? plural(ia,"sugestão para ver","sugestões para ver") : "Analisa seus treinos e sugere ajustes", "largo ia", ia) : ""))+
-    grupo("Saúde", "saude", quad("ANAM", "anam", "Anamnese", respostas() ? "Respondida em "+brDate(isoDate(new Date(a.t||0)), true) : "Ainda não respondida", "", !respostas())+
-      quad("SUP", "sup", "Suplementos", usa ? esc(usa) : "Quanto tomar de whey e creatina"))+
-    grupo("Conta e dados", "dados", quad("DADOS", "conta", "Conta", !CONTA_ON || !eu ? "Só neste aparelho" : "Celular final "+esc(eu.fim))+
-      quad("COPIA", "copia", "Cópia e dados", c.t ? "Último arquivo em "+brDate(isoDate(new Date(c.t)), true) : "Nenhum arquivo salvo")+
-      quad("PESSOAS", "pessoas", "Trocar de pessoa", n > 1 ? n+" nomes neste aparelho" : "Adicionar outro nome", "largo"));
+      linha("PROG", "prog", "Programa", esc(PROGRAMAS[state.programa].nome))+
+      linha("DIAS", "dias", "Dias de treino", plural(dias.length, "dia", "dias")+" por semana"+(emAdaptacao() ? ", em fase de adaptação" : ""), false,
+        '<em class="dsem" role="img" aria-label="'+dias.slice().sort(deSegunda).map(function(d){ return DIAS[d]; }).join(", ")+'">'+seq.map(function(d){ return '<i'+(dias.indexOf(d) >= 0 ? ' class="on"' : '')+'>'+DIAS[d].charAt(0).toUpperCase()+'</i>'; }).join("")+'</em>')+
+      (IA_URL ? linha("IA", "ia", "Personal com IA", ia ? plural(ia,"sugestão para ver","sugestões para ver") : "Analisa seus treinos e sugere ajustes", ia) : "")+'</section>'+
+    lista("Saúde", linha("ANAM", "anam", "Anamnese", respostas() ? "Respondida em "+brDate(isoDate(new Date(a.t||0)), true) : "Ainda não respondida", !respostas())+
+      linha("SUP", "sup", "Suplementos", usa ? esc(usa) : "Quanto tomar de whey e creatina"))+
+    lista("Conta e dados", linha("DADOS", "conta", "Conta", !CONTA_ON || !eu ? "Só neste aparelho" : "Celular final "+esc(eu.fim))+
+      linha("COPIA", "copia", "Cópia e dados", c.t ? "Último arquivo em "+brDate(isoDate(new Date(c.t)), true) : "Nenhum arquivo salvo")+
+      linha("PESSOAS", "pessoas", "Trocar de pessoa", n > 1 ? n+" nomes neste aparelho" : "Adicionar outro nome"));
   renderTabs(); renderProgress(); window.scrollTo(0,0);
 }
 /* quem treina neste aparelho; sem ninguém aberto, é também a entrada do app */
