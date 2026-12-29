@@ -74,6 +74,7 @@ por aparelho.
 **Início e troca de treino**: a troca vale só para o dia (`tw1:troca:<nome>`) e
 não mexe no programa. A ordem de escolha do treino do dia está em
 `treinoDeHoje()`. Treino em andamento abre direto nele, não no Início.
+Aba de dia já treinado na semana abre com as marcações dele (`sessPassada()`): editar corrige aquele dia, e "Treinar de novo hoje" começa outra anotação.
 Atualizar a página fica na tela em que a pessoa estava (`guardarTela()`, `reabrirTela()`, em sessionStorage); fechar e abrir o app, ou outro dia, começa do zero.
 
 **Onde fica cada assunto** (reorganizado a pedido do usuário, que achou tudo misturado): cinco lugares no menu, e

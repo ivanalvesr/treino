@@ -87,6 +87,8 @@ button,input{font-family:inherit;font-size:16px}
 /* arrastar para os lados troca o dia: o navegador só rola para cima e para baixo */
 html:has(body.treinando){overscroll-behavior-x:none} body.treinando{touch-action:pan-y pinch-zoom}
 /* anda o que está dentro do #view, e ele corta a sobra: se a página ficar mais larga que a tela, topo e menu se mexem */
+/* dia já treinado: sem trocar exercício nem zerar */
+.jafeito.treinando .btroca,.jafeito.treinando #reset{display:none}
 .treinando #view{overflow-x:clip} #view.puxa>*{transform:translateX(var(--puxa))}
 #view.vemdir>*{animation:vemdir .2s ease-out} #view.vemesq>*{animation:vemesq .2s ease-out}
 @keyframes vemdir{from{transform:translateX(48px);opacity:.3}} @keyframes vemesq{from{transform:translateX(-48px);opacity:.3}}
@@ -2999,7 +3001,20 @@ function receberTreinos(){
 /* ---------------------- estado ---------------------- */
 var state = { date: isoDate(new Date()), view: null, sess: null, perfil: null, programa: null, histAba: "progresso", ultimo: null, anam: null };
 
+/* Dia já treinado nesta semana mostra as marcações dele, e mudar ali corrige aquele dia. Vira anotação nova de
+   hoje se a pessoa pedir (state.denovo) ou se o treino foi escolhido para hoje. No rodízio o mesmo treino volta
+   na semana, por isso lá vale o dia da aba, e não o último feito. */
+function sessPassada(w){
+  if(state.denovo === state.date+w || trocaDeHoje() === w || temDado(loadSess(state.date, w) || { e:{} })) return null;
+  var seg = inicioSemana(state.date);
+  if(ehRodizio()){
+    var aba = abaDoTreino(planoDaSemana(), w), data = aba && somarDias(seg, (aba.d+6)%7), s = data && data < state.date && loadSess(data, w);
+    return s && temDado(s) ? s : null;
+  }
+  return allSess().filter(function(x){ return x.w === w && x.d >= seg && x.d < state.date && temDado(x); })[0] || null;
+}
 function ensureSess(w){
+  var p = sessPassada(w); if(p) return p;
   var s = loadSess(state.date, w);
   return s ? s : { d:state.date, w:w, e:{} };
 }
@@ -3269,8 +3284,13 @@ function rirTxt(rir, seg){
 function renderWorkout(id, abrir){
   state.view = state.ultimo = id;
   state.sess = ensureSess(id);
-  var wk = wkById(id), sessoes = allSess(), anam = respostas();
+  var wk = wkById(id), sessoes = allSess(), anam = respostas(), feito = state.sess.d < state.date;
+  document.body.classList.toggle("jafeito", feito);
+  var fora = !feito ? [] : Object.keys(state.sess.e).filter(function(n){ return !wk.ex.some(function(x){ return x[1] === n; }) && state.sess.e[n].some(function(k){ return k && k.c; }); });
   var html = '<div class="sechead"><h1>'+esc(tituloTreino(wk))+'</h1><div class="sub" id="sub"></div></div>'+
+    (feito ? '<section class="ini" id="feito">'+titulo("certo", "Treino de "+(state.sess.d === somarDias(state.date, -1) ? "ontem" : brDate(state.sess.d)))+'<div class="rot" style="margin-bottom:8px">O que você mudar aqui corrige esse dia.'+(fora.length ? ' Você também fez, e hoje não está na lista:' : '')+'</div>'+
+      fora.map(function(n){ return '<div class="hex"><b>'+esc(n)+'</b><span>'+esc(state.sess.e[n].filter(function(k){ return k && k.c; }).map(function(k){ return (k.l || "—")+"kg × "+(k.r || "—"); }).join("   ·   "))+'</span></div>'; }).join("")+
+      '<div class="acoes"><button class="btn" data-denovo="'+id+'">Treinar de novo hoje</button></div></section>' : '')+
     '<div class="ciclo">'+esc(cicloTxt(sessoes))+'</div>';
 
   var pesado = wk.ex.filter(function(x){ return !x[5] && descansoPadrao(x[1]) >= 120 && APARELHO[x[1]] !== "peso do corpo"; })[0], aquecer = pesado ? pesado[1] : null;
@@ -3282,7 +3302,7 @@ function renderWorkout(id, abrir){
     var arr = state.sess.e[name] || [], seg = !!EM_SEGUNDOS[name], ultimas = [], quando = "";
     var linhas = "";
     for(var i=0;i<sets;i++){
-      var e = arr[i] || {l:"",r:"",c:false}, last = lastFor(id, name, i, state.date), prop = ia || last;
+      var e = arr[i] || {l:"",r:"",c:false}, last = lastFor(id, name, i, state.sess.d), prop = ia || last;
       if(last && !last.approx){ ultimas.push((last.l || "—")+" × "+(last.r || "—")); quando = quando || brDate(last.d); }
       linhas += '<div class="setrow"><span class="num"></span>'+
         campoSerieHTML("l", i, e.l, prop && prop.l || "carga", "kg", "Carga da série "+(i+1))+
@@ -3387,7 +3407,7 @@ function pintarFim(){
   var o = resumoTreino(state.sess), rec = o.sobe.filter(function(x){ return x.recorde; }).length;
   fim.querySelector(".fimres").innerHTML = '<div class="fimnum"><span><b>'+o.series+'</b>séries</span>'+
       (o.volume ? '<span><b>'+Math.round(o.volume).toLocaleString("pt-BR")+'</b>kg somados</span>' : '')+(o.min ? '<span><b>'+o.min+'</b>minutos</span>' : '')+'</div>'+
-    (o.sobe.length ? '<div class="rot" style="margin-bottom:4px">'+(rec ? plural(rec,"recorde","recordes")+' hoje' : 'Melhor que da última vez')+'</div>'+o.sobe.map(function(x){
+    (o.sobe.length ? '<div class="rot" style="margin-bottom:4px">'+(rec ? plural(rec,"recorde","recordes")+(state.sess.d === state.date ? ' hoje' : '') : 'Melhor que da última vez')+'</div>'+o.sobe.map(function(x){
         return '<div class="subir"><b>'+esc(x.nome)+(x.recorde ? '<span class="selo">recorde</span>' : '')+'</b>'+esc(x.de)+' &rarr; '+esc(x.para)+'</div>'; }).join("")
       : '<div class="rot">'+(o.novos ? 'Primeiras marcas registradas. Na próxima vez o app compara com hoje.' : 'As marcas ficaram parecidas com as da última vez. Manter também faz parte.')+'</div>')+
     (o.sobe.length && o.novos ? '<div class="rot" style="margin-top:8px">'+plural(o.novos,"exercício ganhou","exercícios ganharam")+' a primeira marca.</div>' : '');
@@ -5576,7 +5596,7 @@ viewEl.addEventListener("animationend", function(ev){ if(ev.target.parentNode ==
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-bibg],[data-biblimpa],[data-gsem],[data-calm],[data-cald],[data-exame],[data-mes],[data-meta],[data-lemb],[data-car],[data-medac],[data-adap],[data-sup],[data-nota],[data-rir],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-bibg],[data-biblimpa],[data-gsem],[data-calm],[data-cald],[data-exame],[data-mes],[data-meta],[data-lemb],[data-car],[data-medac],[data-adap],[data-sup],[data-nota],[data-rir],[data-denovo],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-gsem")) return verSemana(t);
@@ -5624,6 +5644,7 @@ document.addEventListener("click", function(ev){
     var pr = proximoCard(t.closest(".card")); abrirCard(pr);
     return irPara(pr || document.getElementById("fim"));
   }
+  if(t.hasAttribute("data-denovo")){ state.denovo = state.date+t.getAttribute("data-denovo"); return renderWorkout(t.getAttribute("data-denovo")); }
   if(t.hasAttribute("data-rir")){
     var rt = t.closest(".card").querySelector(".rirtxt"); rt.hidden = !rt.hidden;
     return t.setAttribute("aria-expanded", String(!rt.hidden));
@@ -5727,7 +5748,7 @@ document.addEventListener("click", function(ev){
     var e = entry(state.sess, name, sets, i);
     e.c = !e.c;
     if(e.c) preencherDaUltima(card, name, i, e); else desfazerPreenchido(card, i, e);
-    if(e.c) state.sess.f = Date.now();
+    if(e.c && state.sess.d === state.date) state.sess.f = Date.now();
     saveSess(state.sess);
     pintarCard(card);
     renderProgress();
@@ -5738,7 +5759,7 @@ document.addEventListener("click", function(ev){
       if(prox && (fim.hidden || !prox.classList.contains("opc"))) abrirCard(prox, true);
       else { abrirCard(prox); irPara(prox || fim); }
     }, 550);
-    if(e.c && autoDescanso()) startTimer(descansoDe(name), name);
+    if(e.c && autoDescanso() && state.sess.d === state.date) startTimer(descansoDe(name), name);
     return;
   }
 });
