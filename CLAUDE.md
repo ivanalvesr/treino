@@ -56,7 +56,8 @@ porque de frente parecia inclinado. Face pull de costas foi testado e ficou pior
 desenho. Exercício novo precisa de entrada. Aparece no card do treino e na biblioteca.
 
 **Biblioteca de exercícios** (menu "Exercícios"): lista tudo que está no `ILLU`,
-um card por desenho. Exercício desenhado que não está em nenhum programa
+uma linha por desenho, em uma lista por grupamento. O bloco azul é a busca, com os grupos em uma fila que rola de lado (`data-bibg`);
+o desenho grande e o "como fazer" abrem na própria linha. Exercício desenhado que não está em nenhum programa
 precisa de grupamento em `GRUPO_FORA` e de aparelho em `APARELHO`, no bloco
 de dados.
 
