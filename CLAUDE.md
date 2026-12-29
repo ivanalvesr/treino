@@ -74,6 +74,7 @@ por aparelho.
 **Início e troca de treino**: a troca vale só para o dia (`tw1:troca:<nome>`) e
 não mexe no programa. A ordem de escolha do treino do dia está em
 `treinoDeHoje()`. Treino em andamento abre direto nele, não no Início.
+Atualizar a página fica na tela em que a pessoa estava (`guardarTela()`, `reabrirTela()`, em sessionStorage); fechar e abrir o app, ou outro dia, começa do zero.
 
 **Onde fica cada assunto** (reorganizado a pedido do usuário, que achou tudo misturado): cinco lugares no menu, e
 cada assunto em um só. Início = hoje e esta semana. Treino = anotar. Exercícios = consulta. Evolução = números, gráficos,
@@ -143,7 +144,8 @@ usuário). Sem reps, o card fechado mostra "anotar reps". O botão "Próximo"
 aparece em exercício completo reaberto. Pensada para uma
 mão. "Trocar exercício" é só um ícone, porque é pouco usado (pedido do usuário).
 Arrastar para os lados troca o dia (`abaVizinha()`): esquerda vai ao seguinte, direita ao anterior, sem dar a volta na semana.
-Não começa na borda da tela, que é o voltar do celular, nem com o teclado aberto. O selo RIR abre a explicação ao toque (`rirTxt()`).
+Não começa na borda da tela, que é o voltar do celular, nem com o teclado aberto. Só o miolo anda: o `#view` corta a sobra,
+porque página mais larga que a tela faz topo e menu se mexerem. O selo RIR abre a explicação ao toque (`rirTxt()`).
 
 **Programas** (`PROGRAMAS`, `ORDEM_PROG`, `renderProg()`): sete, escolhidos ao criar o nome e trocáveis em "Programa de
 treino". A troca só muda `tw1:prog:<nome>`; histórico, dias e trocas fixas ficam, e voltar recupera tudo. A chave
