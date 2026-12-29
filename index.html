@@ -2359,6 +2359,22 @@ function delPerfil(nome){
   savePerfis(perfis().filter(function(p){ return p!==nome; }));
   if(state.perfil===nome){ state.perfil = null; LS.del(PREFIX+"perfil"); }
 }
+/* Muda o nome levando tudo o que é dele. Copia, confere e só então apaga o antigo: se a
+   memória encher ou o app fechar no meio, os treinos continuam no nome de antes. */
+function renomearPerfil(de, para){
+  var novas = [], velhas = LS.keys().filter(function(k){ var c = k && partesChave(k); return c && c.nome === de; });
+  var ok = velhas.every(function(k){
+    var c = partesChave(k), n = c.tipo+encodeURIComponent(para)+c.resto, v = LS.get(k);
+    novas.push(n); LS.set(n, v); return LS.get(n) === v;
+  });
+  if(!ok){ novas.forEach(function(k){ LS.del(k); }); return false; }
+  var c = contas(); if(c[de]){ c[para] = c[de]; delete c[de]; LS.set(PREFIX+"contas", JSON.stringify(c)); }
+  savePerfis(perfis().map(function(p){ return p === de ? para : p; }));
+  if(state.perfil === de) setPerfil(para);
+  velhas.forEach(function(k){ LS.del(k); });
+  fazerBackup("nome alterado");          /* senão restaurar a cópia traria o nome antigo de volta */
+  return true;
+}
 /* sessões gravadas antes de existirem perfis (tw1:AAAA-MM-DD:TREINO) */
 function migrarLegado(nome){
   var pre = perfilKey(nome);
@@ -4192,6 +4208,8 @@ function renderConta(modo, nome){
       '<button type="button" class="elo" data-conta="entrar">Voltar para entrar</button>'],
     senha: ["Trocar a senha", "Os outros aparelhos conectados vão precisar entrar de novo.",
       campoConta("atual", "Senha atual", 'type="password" autocomplete="current-password" maxlength="128"') + nova, "Trocar a senha", ""],
+    telefone: ["Trocar o celular", "O número novo passa a ser o da sua entrada. O atual termina em "+esc((contas()[state.perfil] || {}).fim || "")+".",
+      tel.replace("Celular com DDD", "Celular novo com DDD") + campoConta("senha", "Digite a senha para confirmar", 'type="password" autocomplete="current-password" maxlength="128"'), "Trocar o celular", ""],
     apagar: ["Apagar a conta", "Apaga a conta e os treinos guardados no servidor, e desconecta todos os aparelhos. A cópia de segurança do servidor some em até 8 dias. Os treinos deste aparelho continuam aqui.",
       campoConta("senha", "Digite a senha para confirmar", 'type="password" autocomplete="current-password" maxlength="128"'), "Apagar a conta", ""]
   }[modo], html;
@@ -4439,11 +4457,15 @@ document.addEventListener("submit", function(ev){
     bt.disabled = false;
     if(st !== 200){
       erro.textContent = j.erro || "Não deu certo. Tente de novo.";
-      if(st === 401 && (modo === "senha" || modo === "apagar")){ LS.del(PREFIX+"conectado"); renderConta("entrar", state.perfil || ""); }
+      if(st === 401 && (modo === "senha" || modo === "apagar" || modo === "telefone")){ LS.del(PREFIX+"conectado"); renderConta("entrar", state.perfil || ""); }
       return;
     }
     if(modo === "apagar"){ soltarConta(perfilDaConta(LS.get(PREFIX+"conectado"))); LS.del(PREFIX+"conectado"); alert("Conta apagada. Os treinos continuam neste aparelho."); return renderPerfil(); }
     conta.dados = j.conta; LS.set(PREFIX+"conectado", j.conta.id);
+    if(modo === "telefone"){
+      var cs = contas(), dono = perfilDaConta(j.conta.id); if(dono){ cs[dono].fim = j.conta.fim; LS.set(PREFIX+"contas", JSON.stringify(cs)); }
+      return renderDados("Celular trocado. Agora você entra com o final "+j.conta.fim+".");
+    }
     if(modo === "senha"){ alert("Senha trocada. Os outros aparelhos foram desconectados."); return renderPerfil(); }
     if(j.recuperacao){ conta.rec = j.recuperacao; return renderConta("codigo"); }
     entrouConta();
@@ -4475,6 +4497,46 @@ document.addEventListener("click", function(ev){
   }
   renderConta(a, a === "entrar" && t.hasAttribute("data-novo") ? "" : undefined);
 });
+/* ---------------------- editar dados: nome, programa e acesso ---------------------- */
+function renderDados(aviso){
+  var eu = state.perfil; if(!eu) return renderPerfil();
+  if(travado(eu)) return renderConta("entrar", eu);
+  state.view = "DADOS"; state.sess = null;
+  viewEl.innerHTML = '<form class="note conta" id="fdados" novalidate><h1>Editar dados</h1>'+
+    '<label class="campo">Nome<span class="fld"><input id="dnome" type="text" autocomplete="off" autocapitalize="words" maxlength="30" value="'+esc(eu)+'"></span></label>'+
+    '<div class="pcap">Programa de treino</div><div class="pprog" role="radiogroup" aria-label="Programa de treino">'+Object.keys(PROGRAMAS).map(function(k){
+      return '<label class="pradio"><input type="radio" name="dprog" value="'+esc(k)+'"'+(k === state.programa ? ' checked' : '')+'> '+esc(PROGRAMAS[k].nome)+'</label>';
+    }).join("")+'</div><p><small>Trocar o nome ou o programa não apaga nenhum treino.</small></p>'+
+    '<div class="erro" role="alert"></div><div role="status">'+esc(aviso || "")+'</div><button type="submit" class="btn cheio">Salvar</button>'+
+    (naConta(eu) ? '<div class="elos"><button type="button" class="elo" data-conta="telefone">Trocar o celular</button><button type="button" class="elo" data-conta="senha">Trocar a senha</button></div>' : '')+'</form>'+
+    '<div class="actions"><button class="btn" data-go="ANAM">Anamnese</button><button class="btn" data-go="DIAS">Dias de treino</button></div>'+
+    '<div class="actions"><button class="btn" data-go="PERFIL">Voltar</button></div>';
+  renderTabs(); renderProgress(); window.scrollTo(0,0);
+}
+document.addEventListener("submit", function(ev){
+  if(ev.target.id !== "fdados") return;
+  ev.preventDefault();
+  var f = ev.target, bt = f.querySelector("[type=submit]"), erro = f.querySelector(".erro"), eu = state.perfil;
+  var nome = normNome(document.getElementById("dnome").value), sel = f.querySelector("input[name=dprog]:checked"), prog = sel && sel.value, igual = nomeAqui(nome);
+  erro.textContent = "";
+  if(!nome){ erro.textContent = "Digite o seu nome."; return; }
+  if(igual && igual !== eu){ erro.textContent = "Já existe "+igual+" neste aparelho. Escolha outro nome."; return; }
+  function gravar(){
+    if(nome !== eu && !renomearPerfil(eu, nome)){ erro.textContent = "Sem espaço neste aparelho para trocar o nome. Nada mudou."; return; }
+    if(prog && prog !== state.programa){ setProg(nome, prog); usarPrograma(prog); }
+    renderDados("Dados salvos.");
+  }
+  if(nome === eu || !naConta(eu)) return gravar();
+  if(bt.disabled) return;
+  bt.disabled = true;
+  pedirConta("nome", { nome:nome }, function(st, j){
+    if(!f.isConnected || state.perfil !== eu) return;
+    bt.disabled = false;
+    if(st === 401){ LS.del(PREFIX+"conectado"); return renderConta("entrar", eu); }
+    if(st !== 200){ erro.textContent = j.erro || "Não deu certo. Tente de novo."; return; }
+    gravar();
+  });
+});
 function blocoConta(){
   if(!CONTA_ON) return "";
   var id = LS.get(PREFIX+"conectado"), p = id && perfilDaConta(id);
@@ -4498,7 +4560,7 @@ function renderPerfil(){
         '<button class="pdel" data-delperfil="'+esc(p)+'" aria-label="Remover '+esc(p)+'">&times;</button></div>';
     }).join("") + '</div>';
   }
-  if(state.perfil) html += '<div class="actions"><button class="btn" data-go="ANAM">Anamnese de '+esc(state.perfil)+'</button><button class="btn" data-go="DIAS">Dias de treino</button></div><div class="actions"><button class="btn" data-go="SUP">Suplementos</button></div>';
+  if(state.perfil) html += '<div class="actions"><button class="btn cheio" data-go="DADOS">Editar dados</button></div><div class="actions"><button class="btn" data-go="ANAM">Anamnese de '+esc(state.perfil)+'</button><button class="btn" data-go="DIAS">Dias de treino</button></div><div class="actions"><button class="btn" data-go="SUP">Suplementos</button></div>';
   if(CONTA_ON) html += '<details class="pend semconta"><summary><span><b>Usar só neste aparelho</b><small>Sem conta e sem senha</small></span></summary>';
   html += '<form class="pnew" id="pnew" autocomplete="off">'+
     '<input type="text" id="pnome" maxlength="30" placeholder="'+(list.length ? 'Outro nome' : 'Seu nome')+'" autocapitalize="words" aria-label="Nome">'+
@@ -4580,6 +4642,7 @@ function renderVazio(){
 function go(id){
   if(virarDia()) state.ultimo = null;
   if(sinc.config) aplicarConfig();
+  if(id === "DADOS") return renderDados();
   if(id === "PERFIL" || !state.perfil) return renderPerfil();   /* sem perfil não há onde gravar */
   if(!WORKOUTS.length) return renderVazio();
   if(id === "HIST") return renderHist();

@@ -187,6 +187,10 @@ voltar TEL`). Mudou nos dois lados: o servidor recusa e o app une série por sé
 que ganha de vazia). Gravar por `LS.set` já agenda o envio; chave nova que deva subir entra nas duas listas e no
 `LS.aviso`. O banco tem cópia diária na própria VPS (`dados/contas/copias`, 7 dias).
 
+**Editar dados** (`renderDados()`): nome, programa, celular e senha. `renomearPerfil()` move todas as chaves do
+nome, copiando antes de apagar; chave nova por pessoa precisa seguir `tw1:<tipo>:<nome>`, senão fica para trás.
+Trocar o programa não mexe no histórico. Trocar o celular pede a senha.
+
 **Mudança de endereço** (`MUDANCA`, `mudarEndereco()`, `receberTreinos()`): o localStorage é preso ao
 endereço, então o antigo manda uma cópia para o novo entre janelas (postMessage), sem servidor.
 Não apaga nada no antigo e pode repetir. Se o celular abrir na mesma janela, sobra a cópia em
@@ -219,4 +223,3 @@ ficavam sem perfil que os mostrasse; `acharEscondidos()` conserta quem já passo
 ## Pendências combinadas e não feitas
 
 - Subir panturrilha de 4 para 6 séries e deltoide posterior de 4 para 6.
-- Trocar o programa de um perfil já criado (hoje só na criação).
