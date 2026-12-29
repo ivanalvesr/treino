@@ -86,7 +86,12 @@ sem cartão; um destaque só, o treino de hoje, em azul-escuro nos dois temas (`
 músculos um por linha e o desenho animado do próximo exercício; o aviso de saúde de nível alto; e "Para hoje", uma lista só com
 suplementos, UMA sugestão por vez (cópia, anamnese, adaptação ou lembrete) e cardio. Os dois números fecham a tela, sem cartão.
 Não voltar a empilhar cartões iguais. Semanas anteriores ficam no calendário da Evolução e os dias de treino, no Perfil. O gráfico
-de séries (`graficoSemanas()`) e "Hora de subir a carga" (`cartaoSubir()`) ficam em Evolução, onde músculos e exercícios vêm dobrados.
+de séries (`graficoSemanas()`) e "Hora de subir a carga" (`cartaoSubir()`) ficam em Evolução.
+
+**Layout da Evolução** (mesmo estilo do Início, a pedido do usuário): um bloco azul por aba (`.ini.azul`) e o resto em listas
+(`.ini.dia`) de linhas que abrem (`dobra()`; o que está aberto fica em `state.abre`, porque a tela se redesenha sozinha). Progresso =
+índice com a curva geral; Treinos = calendário do mês; Medidas = a etapa da meta ou, sem meta, o peso. Em Medidas, anotar, importar
+exame e pedir a análise são linhas de "Registrar"; a análise pronta vira cartão próprio. Assunto novo entra como linha, não como cartão.
 
 **Calendário** (`cartaoMesTreinos()`, Evolução, Treinos): um mês por vez (`state.calM`), com a lista só daquele mês. Tocar em um dia
 treinado deixa só ele, já aberto, logo abaixo (`state.calD`); tocar de novo volta ao mês. Nada disso é gravado. Dia só de cardio fica azul claro e não entra na conta de treinos. A semana do Início continua lá.

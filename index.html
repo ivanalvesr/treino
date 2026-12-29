@@ -313,12 +313,6 @@ main{padding:12px 10px 0}
 .seg{display:flex;gap:4px;margin:0 2px 14px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:16px}
 .seg button{flex:1;min-height:var(--tap);border-radius:12px;background:transparent;color:var(--fg2);border:0;font-size:15px;font-weight:700;cursor:pointer}
 .seg button.on{background:var(--accent);color:var(--sobre-accent)}
-.pgtopo{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 12px;margin:0 2px 14px;text-align:center}
-.pgidx{font-size:40px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.pgidx.up{color:var(--done)} .pgidx.down{color:var(--danger)} .pgidx.flat{color:var(--fg2)}
-.pgcap{font-size:14px;color:var(--fg2);margin-top:2px;line-height:1.35}
-.pgnums{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--fg2)}
-.pgnums b{color:var(--fg);font-size:17px}
 .pgitem{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:0 2px 10px}
 .pgtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .pgtop b{font-size:16px;line-height:1.25}
@@ -332,7 +326,6 @@ main{padding:12px 10px 0}
 .pgbar i.up{background:var(--done)} .pgbar i.down{background:var(--danger)}
 .pgnota{font-size:13px;color:var(--fg2);line-height:1.45;margin:14px 4px 4px}
 .pgsec{font-size:16px;font-weight:700;color:var(--fg2);margin:20px 4px 8px}
-.pgitem.geral{border-color:var(--accent)}
 .pgchart{width:100%;height:72px;display:block;margin-top:8px;overflow:visible}
 .pgchart .linha{fill:none;stroke:var(--fg2);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .pgchart .zero{stroke:var(--line);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
@@ -451,7 +444,8 @@ body.treinando.comdescanso,body.descansando{padding-bottom:calc(158px + env(safe
 .trocas button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:var(--tap);padding:8px 12px;text-align:left;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer}
 .trocas span{font-size:14px;font-weight:400;color:var(--fg2);text-align:right}
 /* o destaque da tela: azul-escuro nos dois temas, por isso redefine as cores que usa por dentro */
-.ini.hoje{
+.ini.hoje,.ini.azul{
+  --danger:#ffa3a3; --danger-bg:#4a2338; --danger-line:#7a3d55; --amber-bg:#3d3a3a; --accent-bg:#24508f;
   --card:#12305a; --card2:#1c4076; --line:#34598f; --fg:#fff; --fg2:#cfdcf0; --accent:#6db4ff; --sobre-accent:#06121f; --amber:#ffc14d; --done:#3fd67c; --trilho:#0a1f3d;
   --pele:#e6ebf1; --longe:#8fa3c2; --roupa:#51698f; --tenis:#aab5c3; --tenis2:#6d7888; --mus:#ff6a3d; --mus2:#ffb08f;
   --pele-s:#aab5c4; --roupa-s:#34496b; --mus-s:#cf4218; --mus2-s:#e88a63; --mus-f:#8f2407; --mus2-f:#b9593a; --disco-l:#465e88;
@@ -494,13 +488,29 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
 .pend .acoes{margin-bottom:14px}
 .volta{display:inline-flex;align-items:center;gap:8px;min-height:var(--tap);margin:-8px 0 0 2px;padding:0 12px 0 0;border:0;background:none;color:var(--accent);font-size:15px;font-weight:600;cursor:pointer}
 .volta::before{content:"";width:8px;height:8px;margin-left:3px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
-.pend.dobra{margin:0 2px;width:auto} .pend.dobra[open]{padding-bottom:6px}
 .ini.lista h2{margin-bottom:2px} .ini.lista>.pend:first-child{border-top:0}
 /* "Para hoje": suplementos, sugestão e cardio na mesma lista, separados por uma linha */
 .ini.dia{padding:14px 14px 4px} .dia .pend{border-top:0} .dia>div+div{border-top:1px solid var(--line)} .dia>h2+div{border-top:0}
 .dia .supok{min-height:60px;margin:0;padding:8px 0;gap:12px;background:none;border:0;border-radius:0} .dia .supok+.supok{border-top:1px solid var(--line)}
 .dia .supok span{flex:1;min-width:0} .dia .supok .ic{width:40px;height:40px;border:0;border-radius:12px;background:color-mix(in srgb,var(--cor) 16%,transparent);color:var(--cor)}
 .dia .supok .marca{width:28px;height:28px;border-radius:50%} .dia .linkdias{margin:-8px 0 4px 52px;width:auto}
+/* ---- Evolução: um bloco azul por aba, o resto em listas ---- */
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ini.azul{padding-bottom:16px}
+.azul .grande{font-size:46px;font-weight:800;line-height:1.05;letter-spacing:-.035em;font-variant-numeric:tabular-nums} .azul .grande small{margin-left:6px;font-size:20px;font-weight:700;letter-spacing:0;color:var(--fg2)}
+.azul .grande.up{color:var(--done)} .azul .grande.down{color:var(--danger)}
+.azul>.rot{margin-top:4px;line-height:1.4}
+.azul .pgchart{height:92px;margin-top:12px} .azul .pgchart .linha{stroke:var(--accent);stroke-width:3} .azul .pgchart circle{fill:none} .azul .pgchart circle:last-child{fill:var(--fg)}
+.azul .pgnums{font-size:14px;color:var(--fg2);display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)} .azul .pgnums b{color:var(--fg);display:block;font-size:20px;line-height:1.2}
+.azul .metan{margin:2px 0 12px;font-size:30px;line-height:1.1;letter-spacing:-.025em} .azul .metab{height:10px;border:0;background:var(--trilho)} .azul .metab i{border-radius:999px} .azul .mestxt{margin-bottom:4px} .azul .linkini{margin-bottom:-8px}
+.solta{margin:18px 6px 16px} .solta h2{margin:0;font-size:18px} .solta .rot{font-size:14px;color:var(--fg2)}
+.ini.dia h2{font-size:20px} .dia .pend summary strong{flex:none;min-width:62px;text-align:right;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dia .pend .mini{flex:none;width:52px} .dia .pend .mini .pgchart{height:30px;margin:0} .mini .pgchart circle{fill:none} @media (max-width:349px){.dia .pend .mini{display:none}}
+.dia .pend[open]{padding-bottom:12px} .dia .pend .campo{margin-left:0;margin-right:0}
+.dia .pgitem{margin:0;padding:12px 0;background:none;border:0;border-top:1px solid var(--line);border-radius:0} .dia .pgbar{background:var(--card2)}
+.dia .pgitem.so{padding:0;border:0} .dia .medl{margin:0;padding-left:0} .dia .medt{width:100%;margin:0} .dia .medt th:first-child{padding-left:0}
+.pend .medex:not([open]) summary::after{transform:rotate(135deg);margin-top:-5px} .pend .medex summary::after{content:""} .pend .medex summary{padding:0;min-height:var(--tap)}
+.dia .hitem{margin:0;background:none;border:0;border-radius:0} .dia .hitem+.hitem{border-top:1px solid var(--line)} .dia .hhead{padding:10px 0} .dia .hbody{padding:0 0 10px}
 .numeros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 2px 12px;padding:4px 0}
 .numeros button{display:flex;flex-direction:column;padding:8px 14px;text-align:left;background:none;border:0;color:var(--fg);cursor:pointer} .numeros button+button{border-left:1px solid var(--line)}
 .numeros b{display:block;font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.025em} .numeros b small{margin-left:5px;font-size:16px;font-weight:600;letter-spacing:0;color:var(--fg2)}
@@ -520,8 +530,6 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
 .ini .tit h2{margin:0;font-size:18px} .tit>span{font-size:15px;color:var(--fg2);white-space:nowrap} .tit .rot{line-height:1.3}
 .pend summary .ic,button.pend .ic{width:40px;height:40px;border-radius:12px} .pend summary>span{flex:1;min-width:0}
 .ini.lista .pend .acoes,.ini.lista .pend p{margin-left:0}
-.pgtopo .ic,.quadnum .ic{margin:0 auto 8px}
-.pend.dobra{border:0} .pend.dobra summary{margin-bottom:10px;padding:10px 14px;min-height:68px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
 .dd{width:48px;height:48px;align-content:center;font-size:12px;line-height:1.1;font-weight:600} .dd b{font-size:18px;line-height:1.1}
 .hhead>span:nth-of-type(1){flex:1;min-width:0}
 .quad span{min-width:0} .quad b{display:block;font-size:16px;line-height:1.25} .quad small{display:block;margin-top:3px;font-size:14px;line-height:1.3;color:var(--fg2);overflow-wrap:anywhere}
@@ -533,13 +541,6 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
 .prog h3{margin:10px 0 4px;font-size:14px;color:var(--fg2)} .prog ul{list-style:none;margin:0 0 12px;padding:0}
 .prog li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:15px;line-height:1.35} .prog li span:last-child{flex:none;color:var(--fg2)} .prog li small{color:var(--fg2)}
 /* cards de números e gráfico das semanas */
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 2px 12px}
-.quadnum{display:flex;flex-direction:column;align-items:center;min-height:128px;padding:16px 12px;text-align:center;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius)}
-button.quadnum{cursor:pointer}
-.quadnum span{font-size:14px;line-height:1.25;color:var(--fg2)}
-.quadnum b{margin:4px 0 2px;font-size:28px;line-height:1.1;letter-spacing:-.02em}
-.quadnum b small{margin-left:4px;font-size:16px;font-weight:600;letter-spacing:0;color:var(--fg2)}
-.quadnum b.up{color:var(--done)} .quadnum b.down{color:var(--danger)}
 .gsv{margin-top:6px;font-size:14px;color:var(--fg2)}
 .gsv b{margin-right:4px;font-size:32px;line-height:1.1;letter-spacing:-.02em;color:var(--fg)}
 .gsem{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin-top:8px}
@@ -3851,7 +3852,7 @@ function cartaoLembrete(){
 }
 function acaoLembrete(t){
   var a = t.getAttribute("data-lemb"), v = lerMed();
-  if(a === "exame"){ state.histAba = "medidas"; state.medD = null; return go("HIST"); }
+  if(a === "exame"){ state.histAba = "medidas"; state.medD = null; state.abre = { exame:true }; return go("HIST"); }
   if(a === "depois"){
     var id = t.getAttribute("data-id");
     v.lemb = v.lemb || {}; v.lemb[id] = somarDias(state.date, id === "peso" && v.meta ? 2 : 7);
@@ -4029,11 +4030,11 @@ function cardsNumeros(sessoes){
 function graficoSemanas(sessoes){
   var sem = porSemana(sessoes, 8), max = Math.max.apply(null, sem.map(function(w){ return w.series; }));
   if(sem.filter(function(w){ return w.series; }).length < 2) return "";
-  return '<section class="ini">'+titulo("barras", "Séries por semana")+'<div class="gsv" id="gsv" aria-live="polite">'+textoSemana(sem[7].series, sem[7].d)+'</div>'+
+  return '<section class="solta"><h2>Séries por semana</h2>'+'<div class="gsv" id="gsv" aria-live="polite">'+textoSemana(sem[7].series, sem[7].d)+'</div>'+
     '<div class="gsem">'+sem.map(function(w, i){
       return '<button data-gsem="'+w.d+'" data-n="'+w.series+'" aria-pressed="'+(i === 7)+'" aria-label="Semana de '+brDate(w.d)+': '+plural(w.series,"série","séries")+'">'+
         '<span class="col"><i style="height:'+Math.round(w.series/max*100)+'%"></i></span><small>'+brDate(w.d)+'</small></button>';
-    }).join("")+'</div><div class="rot" style="margin-top:10px">Carga nesta semana: '+cargaTxt(sem[7].carga)+' &middot; anterior: '+cargaTxt(sem[6].carga)+'</div></section>';
+    }).join("")+'</div><div class="rot" style="margin-top:10px">Carga nesta semana: '+cargaTxt(sem[7].carga)+'. Na anterior: '+cargaTxt(sem[6].carga)+'</div></section>';
 }
 function cargaTxt(n){ return fmtCarga(n).replace(/<\/?small>/g, " ").trim(); }
 /* exercícios prontos para subir a carga, os de hoje primeiro */
@@ -4043,7 +4044,7 @@ function cartaoSubir(sessoes){
     var p = dicaDe(w.id, x, sessoes, anam);
     if(p && p.tipo === "subir") subir[w.id === h.id ? "unshift" : "push"]({ nome:x[1], treino:w.nome, txt:p.txt });
   }); });
-  return !subir.length ? "" : '<section class="ini carga">'+titulo("sobe", "Hora de subir a carga")+
+  return !subir.length ? "" : '<section class="ini dia carga"><h2>Hora de subir a carga</h2>'+
     subir.slice(0,4).map(function(s){ return '<div class="subir"><b>'+esc(s.nome)+' &middot; '+esc(s.treino)+'</b>'+esc(s.txt)+'</div>'; }).join("")+
     (subir.length > 4 ? '<div class="subir">e mais '+(subir.length-4)+' nos treinos</div>' : '')+'</section>';
 }
@@ -4209,26 +4210,19 @@ function classeDelta(d){ return d >= 2 ? "up" : (d <= -2 ? "down" : "flat"); }
 
 function renderProgresso(){
   var r = relatorio();
-  var html = '<div class="sechead"><h1>Evolução</h1><div class="sub">'+plural(r.sessoes,"sessão","sessões")+'</div></div>'+abaHist();
+  var html = abaHist(), destaque;
   if(!r.sessoes){
     html += '<div class="empty">Ainda não há treino registrado. Anote carga e repetições por algumas semanas e o relatório aparece aqui.</div>';
     viewEl.innerHTML = html; renderTabs(); renderProgress(); window.scrollTo(0,0); return;
   }
-  html += '<div class="pgtopo">'+icone("sobe")+
-    '<div class="pgidx '+(r.indice === null ? "flat" : classeDelta(r.indice))+'">'+
-      (r.indice === null ? "—" : fmtDelta(r.indice))+'</div>'+
-    '<div class="pgcap">'+(r.indice === null
-      ? "Faltam duas execuções do mesmo exercício para calcular o índice."
-      : "índice de progressão &middot; média de "+plural(r.medidos,"exercício","exercícios")+
-        (r.semanas ? " em "+plural(r.semanas,"semana","semanas") : ""))+'</div>'+
-    '<div class="pgnums">'+
-      '<span><b>'+r.sessoes+'</b> sessões</span>'+
-      '<span><b>'+r.series+'</b> séries</span>'+
-      '<span><b>'+(Math.round(r.volume/100)/10).toString().replace(".", ",")+'</b> t levantadas</span>'+
-    '</div></div>';
-
-  var feitas = allSess().filter(temDado);
-  html += cartaoSubir(feitas)+graficoSemanas(feitas);
+  destaque = '<div class="grande '+(r.indice === null ? "" : classeDelta(r.indice))+'">'+(r.indice === null ? "—" : fmtDelta(r.indice))+'</div>'+
+    '<div class="rot">'+(r.indice === null
+      ? "Faltam duas execuções do mesmo exercício para calcular a progressão."
+      : "Progressão desde o início, na média de "+plural(r.medidos,"exercício","exercícios"))+'</div>';
+  var feitas = allSess().filter(temDado), nums = '<div class="pgnums">'+
+      '<span><b>'+r.sessoes+'</b>'+(r.sessoes === 1 ? "treino" : "treinos")+'</span>'+
+      '<span><b>'+r.series+'</b>'+(r.series === 1 ? "série" : "séries")+'</span>'+
+      '<span><b>'+(Math.round(r.volume/100)/10).toString().replace(".", ",")+' t</b>levantadas</span></div>', listas = "";
   /* ---- gráficos de evolução: o geral aberto, os músculos e exercícios dobrados ---- */
   var linha = evolucaoPorGrupo();
   if(linha.length >= 2){
@@ -4248,23 +4242,20 @@ function renderProgresso(){
       });
       if(pontos.length < 2) return;
       var atual = pontos[pontos.length-1].y;
-      var cartao = '<div class="pgitem '+(g === "Geral" ? "geral " : "")+classeDelta(atual)+'">'+
-        '<div class="pgtop"><b>'+esc(g)+'</b><span class="pgdelta '+classeDelta(atual)+'">'+fmtDelta(atual)+'</span></div>'+
-        grafico(pontos)+
-        '<div class="pgeixo"><span>'+brDate(linha[0].d)+'</span><span>'+brDate(linha[linha.length-1].d)+'</span></div>'+
-      '</div>';
-      if(g === "Geral") html += '<div class="pgsec">Evolução no tempo</div>'+cartao; else musculos += cartao;
+      var eixo = grafico(pontos)+'<div class="pgeixo"><span>'+brDate(linha[0].d)+'</span><span>'+brDate(linha[linha.length-1].d)+'</span></div>';
+      if(g === "Geral") destaque += eixo;
+      else musculos += '<div class="pgitem '+classeDelta(atual)+'"><div class="pgtop"><b>'+esc(g)+'</b><span class="pgdelta '+classeDelta(atual)+'">'+fmtDelta(atual)+'</span></div>'+eixo+'</div>';
     });
-    if(musculos) html += '<details class="pend dobra"><summary>'+icone("corpo")+'<span><b>Por músculo</b><small>Um gráfico para cada grupo</small></span></summary>'+musculos+'</details>';
+    if(musculos) listas += dobra("musculo", "corpo", "Por músculo", "Um gráfico para cada grupo", musculos);
   }
-  html += '<details class="pend dobra"><summary>'+icone("halter")+'<span><b>Por exercício</b><small>Primeira e última marca</small></span></summary>';
+  var exs = "";
 
   var maxAbs = 1;
   r.itens.forEach(function(i){ if(!i.novo) maxAbs = Math.max(maxAbs, Math.abs(i.delta)); });
   r.itens.forEach(function(i){
     var apa = APARELHO[i.nome] ? '<span class="pill apa">'+esc(APARELHO[i.nome])+'</span>' : '';
     if(i.novo){
-      html += '<div class="pgitem"><div class="pgtop"><b>'+esc(i.nome)+'</b><span class="pgdelta flat">1ª vez</span></div>'+
+      exs += '<div class="pgitem"><div class="pgtop"><b>'+esc(i.nome)+'</b><span class="pgdelta flat">1ª vez</span></div>'+
         '<div class="pgsub">'+apa+' registrado em '+brDate(i.ult.d,true)+' &middot; precisa de outra execução para medir</div></div>';
       return;
     }
@@ -4272,15 +4263,17 @@ function renderProgresso(){
       return i.tipo === "carga" ? fmtKg(x.melhor.l)+"kg × "+x.melhor.r : x.reps+" reps";
     }
     var aviso = i.paradoHa >= 2 ? '<span class="pgparado">sem recorde há '+i.paradoHa+' sessões</span>' : '';
-    html += '<div class="pgitem">'+
+    exs += '<div class="pgitem">'+
       '<div class="pgtop"><b>'+esc(i.nome)+'</b><span class="pgdelta '+classeDelta(i.delta)+'">'+fmtDelta(i.delta)+'</span></div>'+
       '<div class="pgsub">'+apa+' '+marca(i.pri)+' <span class="pgseta">→</span> '+marca(i.ult)+
         ' &middot; '+plural(i.sessoes,"sessão","sessões")+' '+aviso+'</div>'+
       '<div class="pgbar"><i class="'+classeDelta(i.delta)+'" style="width:'+Math.round(Math.abs(i.delta)/maxAbs*100)+'%"></i></div>'+
     '</div>';
   });
-  html += '</details><div class="pgnota">O índice usa 1RM estimado (carga × (1 + reps ÷ 30)), que junta carga e repetições. '+
-          'Serve para comparar você com você mesmo — não é teste de força máxima.</div>';
+  html += '<section class="ini azul">'+destaque+nums+'</section>'+cartaoSubir(feitas)+graficoSemanas(feitas)+
+    '<section class="ini dia"><h2>Em detalhe</h2>'+listas+dobra("exercicio", "halter", "Por exercício", "Primeira e última marca", exs)+'</section>'+
+    '<div class="pgnota">A progressão usa 1RM estimado (carga × (1 + reps ÷ 30)), que junta carga e repetições. '+
+          'Serve para comparar você com você mesmo; não é teste de força máxima.</div>';
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();
   window.scrollTo(0,0);
@@ -4310,7 +4303,7 @@ function tabelaMeses(v){
   });
   var l = Object.keys(meses).filter(function(k){ return meses[k].exame; }).sort().reverse();
   if(l.length < 2) return "";
-  return '<div class="pgsec">Exames mês a mês</div><table class="medt"><thead><tr><th scope="col">Mês</th>'+cols.map(function(c){ return '<th scope="col">'+c[6]+'</th>'; }).join("")+'</tr></thead><tbody>'+
+  return '<table class="medt"><thead><tr><th scope="col">Mês</th>'+cols.map(function(c){ return '<th scope="col">'+c[6]+'</th>'; }).join("")+'</tr></thead><tbody>'+
     l.map(function(k){ return '<tr><th scope="row">'+MESES[+k.slice(5)-1]+'/'+k.slice(2,4)+'</th>'+cols.map(function(c){ return '<td>'+(meses[k][c[0]] ? fmtKg(meses[k][c[0]]) : "—")+'</td>'; }).join("")+'</tr>'; }).join("")+'</tbody></table>';
 }
 function renderMedidas(aviso){
@@ -4319,28 +4312,39 @@ function renderMedidas(aviso){
     var ds = diasMed(v, c[0]), ult = ds.length ? v.m[ds[ds.length-1]][c[0]] : c[0] === "peso" ? numKg(r.peso) : null;
     return '<label class="campo">'+c[1]+'<span class="fld"><input type="text" inputmode="decimal" enterkeyhint="done" data-med="'+c[0]+'" value="'+(reg[c[0]] ? fmtKg(reg[c[0]]) : "")+'" placeholder="'+(ult ? fmtKg(ult) : "")+'"><span class="u">'+c[2]+'</span></span></label>';
   }
+  function valor(c, x){ return c[2] === "nível" ? "nível "+fmtKg(x) : fmtKg(x)+(c[2] === "%" ? "" : " ")+c[2]; }
+  function curva(c){ var ds = diasMed(v, c[0]); return grafico(ds.map(function(d){ return { x:diasEntre(ds[0], d), y:v.m[d][c[0]] }; }), true); }
+  function eixo(ds){ return '<div class="pgeixo"><span>'+brDate(ds[0])+'</span><span>'+brDate(ds[ds.length-1])+'</span></div>'; }
   function graf(c){
     var ds = diasMed(v, c[0]), n = ds.length; if(!n) return "";
     var val = function(i){ return v.m[ds[i]][c[0]]; }, b = val(n-1);
-    return '<div class="pgitem"><div class="pgtop"><b>'+c[1]+'</b><span class="pgdelta flat">'+(c[2] === "nível" ? "nível "+fmtKg(b) : fmtKg(b)+(c[2] === "%" ? "" : " ")+c[2])+'</span></div>'+
-      (n < 2 ? '<div class="pgsub">Registre em outro dia para ver o gráfico.</div>' :
-        '<div class="pgsub">Desde '+brDate(ds[n-2], true)+': '+difMed(c, val(n-2), b)+(n > 2 ? '<br>Desde o início, '+brDate(ds[0], true)+': '+difMed(c, val(0), b) : '')+'</div>'+
-        grafico(ds.map(function(d, i){ return { x:diasEntre(ds[0], d), y:val(i) }; }), true)+
-        '<div class="pgeixo"><span>'+brDate(ds[0])+'</span><span>'+brDate(ds[n-1])+'</span></div>')+'</div>';
+    return dobra("m-"+c[0], "", c[1], n < 2 ? "em "+brDate(ds[0], true) : difMed(c, val(n-2), b)+" desde "+brDate(ds[n-2]),
+      n < 2 ? '<p>Registre em outro dia para ver o gráfico.</p>' :
+        (n > 2 ? '<p>Desde o início, '+brDate(ds[0], true)+': '+difMed(c, val(0), b)+'</p>' : '')+'<div class="pgitem so">'+curva(c)+eixo(ds)+'</div>',
+      false, (n < 2 ? '' : '<i class="mini" aria-hidden="true">'+curva(c)+'</i>')+'<strong>'+valor(c, b)+'</strong>');
   }
-  var exame = MEDIDAS.filter(function(c){ return c[5]; }), fita = MEDIDAS.filter(function(c){ return !c[5]; }), ge = exame.map(graf).join("");
-  var html = '<div class="sechead"><h1>Evolução</h1><div class="sub">'+plural(dias.length,"registro","registros")+'</div></div>'+abaHist()+
-    cartaoExame()+cartaoMes()+cartaoMeta()+'<section class="ini">'+titulo("medir", "Novo registro")+'<div class="rot">Preencha só o que você tem.</div>'+
+  /* o destaque: a etapa da meta, se há uma; senão, o peso */
+  function destaque(){
+    if(v.meta) return cartaoMeta();
+    var ds = diasMed(v, "peso"), n = ds.length, c = MEDIDAS.filter(function(x){ return x[0] === "peso"; })[0]; if(!n) return "";
+    var b = v.m[ds[n-1]].peso;
+    return '<section class="ini azul"><div class="grande">'+fmtKg(b)+'<small>kg</small></div><div class="rot">'+(n < 2 ? "Peso em "+brDate(ds[0], true) : "Peso: "+difMed(c, v.m[ds[0]].peso, b)+" desde "+brDate(ds[0], true))+'</div>'+(n < 2 ? '' : curva(c)+eixo(ds))+'</section>';
+  }
+  var exame = MEDIDAS.filter(function(c){ return c[5]; }), fita = MEDIDAS.filter(function(c){ return !c[5]; }), linhas = MEDIDAS.map(graf).join(""), mes = cartaoMes(), feita = mes.indexOf("<section") === 0, tab = tabelaMeses(v);
+  var html = abaHist()+destaque()+(aviso ? '<p class="medaviso" role="status" style="margin:0 6px 12px">'+aviso+'</p>' : '')+
+    '<section class="ini dia"><h2>Registrar</h2>'+dobra("reg", "medir", "Anotar medidas", dias.length ? "Última vez em "+brDate(dias[dias.length-1], true) : "Peso, cintura e braço", '<p>Preencha só o que você tem.</p>'+
     '<label class="campo">Data<span class="fld"><input type="date" id="meddia" value="'+dia+'" max="'+state.date+'"></span></label>'+
     '<div class="med3">'+fita.map(campo).join("")+'</div>'+
     '<details class="medex"'+(state.medEx || exame.some(function(c){ return reg[c[0]]; }) ? " open" : "")+'><summary>Bioimpedância</summary>'+
       '<div class="rot">Copie do resultado do exame. O peso vai no campo acima.</div><div class="sup2">'+exame.map(campo).join("")+'</div></details>'+
-    '<p class="medaviso" id="medaviso" role="status">'+(aviso || "")+'</p>'+
-    '<div class="acoes"><button class="btn cheio" data-medac="salvar">Salvar</button></div></section>'+
-    fita.map(graf).join("")+(ge ? '<div class="pgsec">Bioimpedância</div>'+ge : '')+tabelaMeses(v);
-  if(dias.length) html += '<div class="pgsec">Registros</div>'+dias.slice().reverse().map(function(d){
-    return '<div class="medl"><span><b>'+brDate(d, true)+'</b>'+MEDIDAS.filter(function(c){ return v.m[d][c[0]]; }).map(function(c){ return c[1]+' '+(c[2] === "nível" ? "nível "+fmtKg(v.m[d][c[0]]) : fmtKg(v.m[d][c[0]])+(c[2] === "%" ? "" : " ")+c[2]); }).join(' &middot; ')+'</span>'+
-      '<button data-medac="apagar" data-d="'+d+'" aria-label="Apagar registro de '+brDate(d, true)+'">&times;</button></div>'; }).join("");
+    '<p class="medaviso" id="medaviso" role="alert"></p>'+
+    '<div class="acoes"><button class="btn cheio" data-medac="salvar">Salvar</button></div>', !dias.length)+
+    cartaoExame()+(feita ? '' : mes)+'</section>'+(feita ? mes : '')+(v.meta ? '' : cartaoMeta())+
+    (linhas ? '<section class="ini dia"><h2>Suas medidas</h2>'+linhas+'</section>' : '');
+  if(dias.length) html += '<section class="ini dia"><h2>Histórico</h2>'+(tab ? dobra("meses", "dias", "Exames mês a mês", "Os principais números de cada mês", tab) : '')+
+    dobra("todos", "prog", "Todos os registros", plural(dias.length,"dia anotado","dias anotados"), dias.slice().reverse().map(function(d){
+    return '<div class="medl"><span><b>'+brDate(d, true)+'</b>'+MEDIDAS.filter(function(c){ return v.m[d][c[0]]; }).map(function(c){ return c[1]+' '+valor(c, v.m[d][c[0]]); }).join(', ')+'</span>'+
+      '<button data-medac="apagar" data-d="'+d+'" aria-label="Apagar registro de '+brDate(d, true)+'">&times;</button></div>'; }).join(""))+'</section>';
   html += '<div class="pgnota">Peso e fita: uma vez por semana basta, de manhã, antes de comer, fita na altura do umbigo e braço relaxado.</div>'+
     '<div class="pgnota">Bioimpedância é uma estimativa e muda com água, comida e treino. Compare exames do mesmo aparelho, feitos nas mesmas condições, e olhe a tendência de alguns meses.</div>'+
     '<div class="pgnota">'+ondeSaude()+'</div>';
@@ -4352,22 +4356,22 @@ function renderMedidas(aviso){
    formulário. Nada é gravado sem a pessoa conferir e tocar em Salvar. */
 function cartaoExame(){
   if(!EXAME_ON) return "";
-  var h = '<section class="ini" aria-live="polite">'+titulo("exame", "Importar bioimpedância");
-  if(state.exame === "lendo") return h+'<div class="rot">Lendo o exame. Costuma levar menos de um minuto.</div></section>';
-  if(state.exame === "pedir") return h+
-    '<div class="rot" style="line-height:1.5">Para ler os números, o app envia o arquivo inteiro ao servidor do Treino e à OpenAI, empresa do ChatGPT. <b>Se o seu nome estiver no exame, ele vai junto.</b><br><br>'+
-    'O servidor do Treino não guarda o arquivo. A OpenAI pode guardar os dados por um tempo, conforme as regras dela.</div>'+
+  function linha(corpo, abrir){ return dobra("exame", "exame", "Importar bioimpedância", "PDF ou foto do resultado", corpo, abrir, "", ' id="cexame" aria-live="polite"'); }
+  if(state.exame === "lendo") return linha('<p>Lendo o exame. Costuma levar menos de um minuto.</p>', true);
+  if(state.exame === "pedir") return linha(
+    '<p>Para ler os números, o app envia o arquivo inteiro ao servidor do Treino e à OpenAI, empresa do ChatGPT. <b>Se o seu nome estiver no exame, ele vai junto.</b><br>'+
+    'O servidor do Treino não guarda o arquivo. A OpenAI pode guardar os dados por um tempo, conforme as regras dela.</p>'+
     campoCodigo("excod")+
-    '<div class="erro" role="alert"></div><div class="acoes"><button class="btn" data-exame="nao">Agora não</button><button class="btn cheio" data-exame="concordar">Concordo, escolher</button></div></section>';
-  return h+'<div class="rot">Escolha o PDF ou uma foto do resultado. Você confere antes de salvar.</div>'+
-    '<div class="erro" role="alert">'+esc(state.exErro || "")+'</div><div class="acoes"><button class="btn cheio" data-exame="escolher">Escolher arquivo</button></div></section>';
+    '<div class="erro" role="alert"></div><div class="acoes"><button class="btn" data-exame="nao">Agora não</button><button class="btn cheio" data-exame="concordar">Concordo, escolher</button></div>', true);
+  return linha('<p>Você confere os números antes de salvar.</p>'+
+    '<div class="erro" role="alert">'+esc(state.exErro || "")+'</div><div class="acoes"><button class="btn cheio" data-exame="escolher">Escolher arquivo</button></div>', !!state.exErro);
 }
 function redesenharMedidas(){ if(state.view === "HIST" && state.histAba === "medidas"){ var y = window.scrollY, d = document.getElementById("meddia"), leu = state.exLido; if(d && diaMedOk(d.value)) mudarDiaMed(d); else renderMedidas(); if(!leu) window.scrollTo(0, y); } }
 function acaoExame(a){
   state.exErro = "";
   if(a === "concordar"){
     var falta = guardarCodigo("excod"), v = lerMed();
-    if(falta){ viewEl.querySelector(".erro").textContent = falta; return; }
+    if(falta){ viewEl.querySelector("#cexame .erro").textContent = falta; return; }
     v.exok = true; LS.set(medKey(), JSON.stringify(v));
   }
   state.exame = a === "escolher" && !(lerMed().exok && temAcessoIA()) ? "pedir" : null;
@@ -4420,7 +4424,7 @@ function lerArquivoExame(f){
 /* põe o que foi lido no formulário, na data do exame */
 function mostrarExame(){
   var l = state.exLido, temData = !!l.data && diaMedOk(l.data), faltou = [], tinha;
-  state.exLido = null; state.medEx = true;
+  state.exLido = null; state.medEx = true; state.abre = Object.assign({}, state.abre, { reg:true, exame:false });
   if(temData) state.medD = l.data;
   tinha = diasMed(lerMed()).indexOf(state.medD || state.date) >= 0;
   renderMedidas();
@@ -4432,7 +4436,7 @@ function mostrarExame(){
   var av = document.getElementById("medaviso");
   av.textContent = "Confira com o papel e toque em Salvar."+(temData ? "" : " Não achei a data do exame: escolha acima.")+
     (tinha ? " Já há registro nesta data: salvar troca os valores." : "")+(faltou.length ? " Não li: "+faltou.join(", ")+"." : "");
-  window.scrollTo(0, document.getElementById("meddia").closest(".ini").getBoundingClientRect().top + window.scrollY - 60);
+  window.scrollTo(0, document.getElementById("meddia").closest("details").getBoundingClientRect().top + window.scrollY - 60);
 }
 document.addEventListener("change", function(ev){ if(ev.target.id === "arqexame" && ev.target.files[0]) lerArquivoExame(ev.target.files[0]); });
 /* Análise do mês: o app conta, a IA explica. Vai sem o nome da pessoa e sem o dos remédios.
@@ -4477,16 +4481,17 @@ function cartaoMes(){
   if(!MES_ON) return "";
   var v = lerMed(), ds = examesDe(v), ate = ds[ds.length-1], m = v.mes, r = respostas();
   if(!ate) return "";
+  function linha(corpo, abrir){ return dobra("mes", "ia", "Análise do mês", "Exame de "+brDate(ate)+" explicado pela IA", corpo, abrir, "", ' id="cmes" aria-live="polite"'); }
   var h = '<section class="ini" id="cmes" aria-live="polite">'+titulo("ia", "Análise do mês"), erro = '<div class="erro" role="alert">'+esc(state.mesErro || "")+'</div>';
-  if(state.mes === "lendo") return h+'<div class="rot">Cruzando o exame com os treinos e a anamnese. Pode levar cerca de um minuto.</div></section>';
-  if(state.mes === "pedir") return h+
+  if(state.mes === "lendo") return linha('<p>Cruzando o exame com os treinos e a anamnese. Pode levar cerca de um minuto.</p>', true);
+  if(state.mes === "pedir") return linha(
     '<div class="rot" style="line-height:1.5">Para analisar, o app envia ao servidor do Treino e à Anthropic, empresa que faz a IA: os números dos seus últimos exames, suas respostas da anamnese, a sua meta de peso, a medida da cintura, a meta de proteína e um resumo dos treinos e do cardio. A Anthropic pode guardar esses dados por 30 dias ou mais.<br><br>'+
     '<b>Não vão:</b> seu nome e o nome dos seus remédios. O que você escreveu em lesão e observações vai como está.<br><br>A IA pode errar e não substitui médico, nutricionista nem profissional de educação física.</div>'+
     campoCodigo("mescod")+
-    erro+'<div class="acoes"><button class="btn" data-mes="nao">Agora não</button><button class="btn cheio" data-mes="concordar">Concordo, analisar</button></div></section>';
-  if(!m || m.d !== ate) return h+'<div class="rot">Cruza o exame de '+brDate(ate)+' com seus treinos, o cardio, a anamnese, a cintura'+(v.meta ? ' e a sua meta' : '')+', e sugere até 3 focos.'+(ds.length < 2 ? ' Com um exame só, ela mostra o ponto de partida.' : '')+
+    erro+'<div class="acoes"><button class="btn" data-mes="nao">Agora não</button><button class="btn cheio" data-mes="concordar">Concordo, analisar</button></div>', true);
+  if(!m || m.d !== ate) return linha('<div class="rot">Cruza o exame de '+brDate(ate)+' com seus treinos, o cardio, a anamnese, a cintura'+(v.meta ? ' e a sua meta' : '')+', e sugere até 3 focos.'+(ds.length < 2 ? ' Com um exame só, ela mostra o ponto de partida.' : '')+
     (r ? '' : ' <b>Responda a anamnese antes:</b> sem ela, a análise fica bem mais fraca.')+'</div>'+erro+
-    '<div class="acoes">'+(r ? '' : '<button class="btn" data-go="ANAM">Responder</button>')+'<button class="btn cheio" data-mes="analisar">Analisar</button></div></section>';
+    '<div class="acoes">'+(r ? '' : '<button class="btn" data-go="ANAM">Responder</button>')+'<button class="btn cheio" data-mes="analisar">Analisar</button></div>', !!state.mesErro);
   return h+'<div class="rot">Exame de '+brDate(ate, true)+'</div><p class="mestxt">'+esc(m.res.resumo)+'</p>'+
     (m.res.ligacoes.length ? '<div class="rot">O que pode explicar</div><ul class="mesli">'+m.res.ligacoes.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("")+'</ul>' : '')+
     (m.res.meta ? '<div class="rot">Sua meta</div><p class="mestxt">'+esc(m.res.meta)+'</p>' : '')+
@@ -4584,13 +4589,13 @@ function situacaoMeta(v){
 function cartaoMeta(){
   var v = lerMed(), m = v.meta, r = respostas() || {}, feitas = v.etapas || [], erro = '<div class="erro" role="alert"></div>', p = etapaPara(v);
   if(p.nao === "fora") return "";
-  var h = '<section class="ini" id="cmeta">'+titulo("alvo", "Meta por etapas"), hist = feitas.length ? '<div class="rot">'+plural(feitas.length,"etapa concluída","etapas concluídas")+': '+fmtKg(feitas[0].de)+' &rarr; '+fmtKg(feitas[feitas.length-1].para)+' kg</div>' : '';
+  var h = '<section class="ini'+(m ? ' azul' : '')+'" id="cmeta">'+(m ? '' : titulo("alvo", "Meta por etapas")), hist = feitas.length ? '<div class="rot">'+plural(feitas.length,"etapa concluída","etapas concluídas")+': '+fmtKg(feitas[0].de)+' &rarr; '+fmtKg(feitas[feitas.length-1].para)+' kg</div>' : '';
   if(!m){
     var cm = alturaDe(v), ps = diasMed(v, "peso"), kg = ps.length ? v.m[ps[ps.length-1]].peso : null;
     /* quem quer outra coisa só vê a oferta se o peso já pesa na saúde */
     if(!feitas.length && r.obj !== "emag" && !(cm && kg/(cm*cm/10000) >= 30)) return "";
     if(p.nao === "medico") return h+hist+'<div class="rot">Sua anamnese pede uma avaliação médica. Combine a meta de peso com o médico antes de começar.</div></section>';
-    if(p.nao === "peso") return h+hist+'<div class="rot">Registre o seu peso de hoje, logo abaixo, para o app montar a primeira etapa.</div></section>';
+    if(p.nao === "peso") return h+hist+'<div class="rot">Registre o seu peso de hoje, em Anotar medidas, para o app montar a primeira etapa.</div></section>';
     if(p.nao === "altura") return h+hist+'<div class="rot">Falta só a sua altura para montar a etapa.</div><label class="campo">Altura<span class="fld"><input type="text" inputmode="numeric" id="metaalt" maxlength="5"><span class="u">cm</span></span></label>'+erro+'<div class="acoes"><button class="btn cheio" data-meta="altura">Continuar</button></div></section>';
     if(p.nao === "faixa") return feitas.length ? h+hist+'<div class="rot">Pelo seu peso e pelo exame, não há motivo para outra etapa de perda. Agora é manter.</div></section>' : "";
     return h+hist+'<div class="rot">'+(feitas.length ? 'Próxima etapa' : 'Em vez de um número distante, uma etapa por vez')+':</div>'+
@@ -4599,14 +4604,13 @@ function cartaoMeta(){
       '<div class="acoes"><button class="btn cheio" data-meta="comecar">Começar esta etapa</button></div></section>';
   }
   var o = situacaoMeta(v);
-  h += hist+'<div class="rot">Etapa '+(feitas.length+1)+' &middot; desde '+brDate(m.ini, true)+'</div>'+
-    '<div class="metan"><b>'+(o.concluida ? 'Etapa concluída' : 'Faltam '+fmtKg(o.falta)+' kg')+'</b></div>'+
+  h += '<div class="metan"><b>'+(o.concluida ? 'Etapa concluída' : 'Faltam '+fmtKg(o.falta)+' kg')+'</b></div>'+
     '<div class="metab" role="progressbar" aria-label="Progresso da etapa" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+o.feito+'"><i style="width:'+o.feito+'%"></i></div>'+
-    '<div class="metap"><span>'+fmtKg(m.de)+' kg</span><span>hoje '+fmtKg(o.kg)+'</span><span>'+fmtKg(m.para)+' kg</span></div>';
+    '<div class="metap"><span>'+fmtKg(m.de)+' kg</span><span>hoje '+fmtKg(o.kg)+'</span><span>'+fmtKg(m.para)+' kg</span></div><div class="rot" style="margin-top:10px">Etapa '+(feitas.length+1)+' da meta, desde '+brDate(m.ini, true)+'</div>'+hist;
   if(o.concluida) return h+'<p class="mestxt">Você chegou a '+fmtKg(o.kg)+' kg. Pode seguir para a próxima ou passar umas semanas só mantendo.</p>'+htmlAvisos(o.avisos)+
     '<div class="acoes"><button class="btn cheio" data-meta="concluir">Fechar esta etapa</button></div></section>';
-  return h+'<p class="mestxt">'+o.txt+'</p>'+(o.velho ? '<div class="nota">Pese-se uma vez por semana, de manhã, e registre abaixo para a previsão acompanhar.</div>' : '')+
-    htmlAvisos(o.avisos)+'<div class="acoes"><button class="btn" data-meta="encerrar">Encerrar meta</button></div></section>';
+  return h+'<p class="mestxt">'+o.txt+'</p>'+(o.velho ? '<div class="nota">Pese-se uma vez por semana, de manhã, e registre em Anotar medidas para a previsão acompanhar.</div>' : '')+
+    htmlAvisos(o.avisos)+'<button class="linkini" data-meta="encerrar">Encerrar meta</button></section>';
 }
 function acaoMeta(a){
   var v = lerMed(), p;
@@ -4659,11 +4663,17 @@ function acaoMedidas(t){
   v.m[dia] = novo;
   LS.set(medKey(), JSON.stringify(v));
   var usou = pesoNosSup(v, dia);
-  state.medEx = false; state.medD = null;
+  state.medEx = false; state.medD = null; state.abre = Object.assign({}, state.abre, { reg:false });
+  window.scrollTo(0, 0);
   renderMedidas("Salvo em "+brDate(dia, true)+"."+usou);
 }
+/* linha que abre dentro de uma lista. O que está aberto fica em state.abre, para sobreviver a um redesenho */
+function dobra(id, ico, tit, sub, corpo, abrir, lado, extra){
+  return '<div><details class="pend" data-ab="'+id+'"'+(extra || "")+(abrir || (state.abre || {})[id] ? ' open' : '')+'><summary>'+(ico ? icone(ico) : "")+'<span><b>'+tit+'</b><small>'+sub+'</small></span>'+(lado || "")+'</summary>'+corpo+'</details></div>';
+}
+document.addEventListener("toggle", function(ev){ var id = ev.target.getAttribute && ev.target.getAttribute("data-ab"); if(id && ev.target.isConnected){ state.abre = state.abre || {}; state.abre[id] = ev.target.open; } }, true);
 function abaHist(){
-  return '<div class="seg">'+[["progresso","Progresso"],["sessoes","Treinos"],["medidas","Medidas"]].map(function(a){
+  return '<h1 class="oculto">Evolução</h1><div class="seg">'+[["progresso","Progresso"],["sessoes","Treinos"],["medidas","Medidas"]].map(function(a){
     return '<button data-hab="'+a[0]+'" class="'+(state.histAba === a[0] ? "on" : "")+'">'+a[1]+'</button>'; }).join("")+'</div>';
 }
 
@@ -4679,7 +4689,7 @@ function cartaoMesTreinos(list, mes, min, max){
       ? '<button data-cald="'+d+'" class="'+(porDia[d] ? "" : "car ")+(hj ? "hoje" : "")+'" aria-pressed="'+(state.calD === d)+'" aria-label="'+rot+'">'+(+d.slice(8))+'</button>'
       : '<i role="img" class="'+(hj ? "hoje" : "")+'" aria-label="'+rot+'">'+(+d.slice(8))+'</i>';
   }
-  return '<section class="ini"><div class="calmes"><button data-calm="-1" aria-label="Mês anterior"'+(mes <= min ? " disabled" : "")+'>&lsaquo;</button>'+
+  return '<section class="ini azul"><div class="calmes"><button data-calm="-1" aria-label="Mês anterior"'+(mes <= min ? " disabled" : "")+'>&lsaquo;</button>'+
     '<h2 aria-live="polite">'+mesTxt(mes)+'<small>'+(n ? plural(n,"treino","treinos") : "nenhum treino")+'</small></h2>'+
     '<button data-calm="1" aria-label="Próximo mês"'+(mes >= max ? " disabled" : "")+'>&rsaquo;</button></div><div class="cal mes">'+
     ["S","T","Q","Q","S","S","D"].map(function(l){ return '<span aria-hidden="true">'+l+'</span>'; }).join("")+x+'</div></section>';
@@ -4696,7 +4706,7 @@ function renderHist(){
   if(state.histAba === "progresso") return renderProgresso();
   if(state.histAba === "medidas") return renderMedidas();
   var nSess = allSess().filter(temDado), list = nSess.concat(listaCardio()).sort(function(a, b){ return a.d === b.d ? 0 : a.d < b.d ? 1 : -1; });
-  var html = '<div class="sechead"><h1>Evolução</h1><div class="sub">'+plural(nSess.length,"sessão","sessões")+'</div></div>'+abaHist();
+  var html = abaHist();
   if(!list.length){
     html += '<div class="empty">Nenhum treino nem cardio registrado ainda.</div>';
   } else {
@@ -4709,6 +4719,7 @@ function renderHist(){
     list = list.filter(function(s){ return state.calD ? s.d === state.calD : s.d.slice(0,7) === mes; });
     if(state.calD) html += '<div class="caldia"><h2 class="pgsec">Dia '+brDate(state.calD)+'</h2><button class="linkini" data-cald="">Ver o mês todo</button></div>';
     else if(!list.length) html += '<div class="empty">Nada registrado neste mês.</div>';
+    if(list.length) html += '<section class="ini dia">';
     list.forEach(function(s){
       var nsets = 0, nd = DIAS[diaSemana(s.d)], mm = MESES[+s.d.slice(5,7)-1];
       if(!s.e){                                  /* cardio */
@@ -4732,6 +4743,7 @@ function renderHist(){
       });
       html += '</div></div>';
     });
+    if(list.length) html += '</section>';
   }
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();
@@ -5455,7 +5467,7 @@ function renderVazio(){
 }
 
 function go(id){
-  state.car = null;
+  state.car = null; if(state.view !== "INICIO" || id !== "HIST") state.abre = {};
   if(virarDia()) state.ultimo = null;
   if(sinc.config) aplicarConfig();
   if(DENTRO[id] && !DENTRO[state.view]) state.volta = wkById(state.view) ? "TREINO" : state.view;
@@ -5536,7 +5548,7 @@ document.addEventListener("click", function(ev){
     state.calD = cd && cd !== era ? cd : null;
     return mudarCal('.cal [data-cald="'+(cd || era)+'"]');
   }
-  if(t.hasAttribute("data-hab")){ state.calM = state.calD = null; state.histAba = t.getAttribute("data-hab"); state.medD = null; state.medEx = false; return renderHist(); }
+  if(t.hasAttribute("data-hab")){ state.calM = state.calD = null; state.histAba = t.getAttribute("data-hab"); state.medD = null; state.medEx = false; state.abre = {}; return renderHist(); }
 
   if(t.id === "exportar") return exportarJSON();
   if(t.id === "importar"){
