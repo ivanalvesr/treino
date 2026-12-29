@@ -696,6 +696,10 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
 [data-cor] .restaurar{background:var(--card2);color:var(--fg)}
 [data-cor] .restaurar button{background:var(--accent);color:var(--sobre-accent)}
 [data-cor] .azul .pgchart .linha{stroke:var(--accent-tx)}
+/* as imagens 3D têm o músculo em laranja e o resto em cinza: girar a matiz muda só o músculo, para bater com --mus e a legenda */
+[data-cor="cereja"] svg image{filter:hue-rotate(-24deg)}
+[data-cor="ciano"] svg image{filter:hue-rotate(178deg)}
+[data-cor="violeta"] svg image{filter:hue-rotate(-122deg)}
 /* escolha das cores: amostra na proporção em que cada cor aparece */
 .paleta{display:block;width:100%;margin-bottom:12px;padding:14px;text-align:left;background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:var(--radius);cursor:pointer}
 .paleta[aria-pressed="true"]{border-color:var(--accent)}

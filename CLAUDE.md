@@ -83,6 +83,7 @@ usuário, sempre 60/30/10: cereja (cinza gelo `#E6E9EE`, azul ardósia `#2A3547`
 `#FFD2B3`, ciano `#00D2FF`) e violeta (ébano `#1C1612`, estuque `#E3D9CC`, violeta `#6F3CFF`). Cada uma tem seu bloco `CORES ...` no CSS;
 cor nova precisa do par em todas. Na ciano e na violeta o bloco de destaque é o tema oposto ao da tela. Texto em cor de destaque usa
 `--accent-tx` e item escolhido usa `--sel`. Sem tema escolhido, a cereja abre no claro e as outras no escuro.
+Nas imagens 3D o músculo é laranja fixo; cada opção gira a matiz por CSS (`svg image`, `hue-rotate`) para bater com `--mus` e a legenda.
 
 ## Decisões que não dá para inferir do código
 
