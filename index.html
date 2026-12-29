@@ -3236,7 +3236,7 @@ function renderTabs(){
     if(id === state.view || (id === "TREINO" && emTreino) || (id === "PERFIL" && (DENTRO[state.view] || state.view === "CONTA"))) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
-  ajustarTopo(); guardarTela();
+  ajustarTopo(); guardarTela(); agendarHist();
 }
 /* a tela aberta, para atualizar a página não voltar ao Início. Fica na sessão do navegador: quem fecha o
    app e abre de novo, ou volta em outro dia, começa pelo Início */
@@ -5553,6 +5553,52 @@ function go(id){
   if(id === "INICIO"){ renderInicio(); return window.scrollTo(0,0); }
   if(id === "TREINO") id = state.ultimo || treinoDeHoje(allSess().filter(temDado)).id || WORKOUTS[0].id;
   renderWorkout(id);
+}
+
+/* ---------------------- voltar do celular ----------------------
+   Desfaz um passo por vez: fecha o que está aberto dentro da tela, depois a tela, e só sai do app no Início.
+   niveis() diz o caminho até onde a pessoa está, e o histórico do navegador fica sempre com o mesmo tamanho.
+   O Chrome ignora passo criado sem toque na página, por isso nada é criado antes do primeiro toque. */
+var histIndo = false, histTid = null;
+function niveis(){
+  var v = state.view, l = [];
+  if(!state.perfil || !v || v === "INICIO" || v === "VAZIO" || travado(state.perfil)) return l;
+  if(DENTRO[v] || v === "CONTA"){ if(v === "CONTA") l.push("PERFIL"); else if(voltaDe() !== "INICIO") l.push(voltaDe()); }
+  l.push(wkById(v) ? "TREINO" : v);
+  if(v === "ANAM" && state.anam) for(var i=0;i<state.anam.i;i++) l.push("#pergunta");
+  if(v === "HIST" && state.histAba === "sessoes" && state.calD) l.push("#dia");
+  if(viewEl.querySelector(".troca:not([hidden])")) l.push("#troca");
+  if(v === "BIB" && viewEl.querySelector('.bibi[aria-expanded="true"]')) l.push("#bib");
+  return l;
+}
+function fecharNivel(l){
+  var u = l[l.length-1];
+  if(u === "#pergunta") viewEl.querySelector('[data-anam="voltar"]').click();
+  else if(u === "#dia"){ state.calD = null; mudarCal(".cal"); }
+  else if(u === "#troca") viewEl.querySelector(".troca:not([hidden])").closest(".card").querySelector(".btroca").click();
+  else if(u === "#bib") viewEl.querySelector('.bibi[aria-expanded="true"]').click();
+  else go(l[l.length-2] || "INICIO");
+}
+function nivelHist(){ return (history.state && history.state.n) || 0; }
+function agendarHist(){ clearTimeout(histTid); histTid = setTimeout(acertarHist, 0); }
+function acertarHist(){
+  if(histIndo) return;
+  var tem = nivelHist(), quer = niveis().length;
+  if(quer < tem){ histIndo = true; return history.go(quer - tem); }
+  if(quer > tem && navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+  while(tem < quer) history.pushState({ n:++tem }, "");
+}
+window.addEventListener("popstate", function(){
+  if(histIndo){ histIndo = false; return agendarHist(); }
+  /* o código de recuperação só aparece uma vez: o voltar não pode tirá-lo da tela */
+  var n = nivelHist(), l = niveis(), antes = 99;
+  if(!viewEl.querySelector('[data-conta="guardei"]')) while(l.length > n && l.length < antes){ antes = l.length; fecharNivel(l); l = niveis(); }
+  agendarHist();
+});
+document.addEventListener("click", agendarHist);
+if("scrollRestoration" in history){      /* a tela decide a rolagem ao voltar; ao atualizar, o navegador devolve onde estava */
+  window.addEventListener("load", function(){ setTimeout(function(){ history.scrollRestoration = "manual"; }, 300); });
+  window.addEventListener("pagehide", function(){ history.scrollRestoration = "auto"; });
 }
 
 /* ---------------------- arrastar troca o dia do treino e a aba da Evolução ----------------------

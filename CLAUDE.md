@@ -102,6 +102,10 @@ são listas (`linha()` em `renderPerfil()`), cada linha com a situação atual. 
 **Calendário** (`cartaoMesTreinos()`, Evolução, Treinos): um mês por vez (`state.calM`), com a lista só daquele mês. Tocar em um dia
 treinado deixa só ele, já aberto, logo abaixo (`state.calD`); tocar de novo volta ao mês. Nada disso é gravado. Dia só de cardio fica azul claro e não entra na conta de treinos. A semana do Início continua lá.
 
+**Voltar do celular** (`niveis()`, `fecharNivel()`): desfaz um passo por vez e só sai do app no Início. Das telas do menu volta ao Início, não à
+tela anterior. Tela nova que entra em `DENTRO` já funciona; o que abre por dentro de uma tela (painel, dia, pergunta) entra em `niveis()`.
+O histórico é acertado depois de cada toque e a cada `renderTabs()`; não chamar `history.pushState` em outro lugar.
+
 **Menu flutuante**: encolhe para só ícones ao rolar para baixo. A barra dos
 segundos fica acima dele e só aparece no treino com "iniciar descanso ao marcar
 a série" ligado (pedido do usuário). Os dois somem com o teclado aberto.
