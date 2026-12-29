@@ -179,10 +179,15 @@ Sem `OPENAI_API_KEY` no servidor, `/saude` responde `exame:false` e o cartão so
 período (do exame anterior até este; com um exame só, 30 dias). As contas são do app e do servidor; a IA só explica e
 propõe até 3 focos. `RUIDO` diz qual diferença cabe na variação do aparelho. `filtrarMes()` corta frase com número que
 não veio do app, dose, caloria e doença, e tira treino e cardio de quem está sem liberação. O aviso da gordura visceral
-(nível 10 ou mais) é do app, não da IA. Aceite próprio (`mesok`, hoje 2: dado novo no envio pede aceite de novo, subindo o
+(nível 10 ou mais) é do app, não da IA. Aceite próprio (`mesok`, hoje 3: dado novo no envio pede aceite de novo, subindo o
 número); só a última análise fica guardada, em `tw1:med:`. A meta vai com a conclusão pronta (`metaIA()`, `SITUACAO`) e a cintura
 com a diferença (`cinturaIA()`, mínimo de 14 dias entre medidas): a IA explica, não conclui, não propõe outra meta e não prevê
 prazo (`PRAZO`). Sem liberação médica, menor de 18 ou gestante, a meta não vai.
+
+**Cardio** (`tw1:cardio:<nome>`, `cartaoCardio()`): anotado no Início, em uma linha que abre, e listado em Evolução, Treinos, onde se
+apaga. O usuário não costuma fazer cardio: é discreto e sem cobrança, não virar lembrete. A meta (`metaCardio()`) é conta do app: 30 min
+por semana, +15 na semana cumprida (até 150), −15 na semana sem nada; não aparece para menor de 18 nem sem liberação médica.
+Não conta como treino na sequência nem na semana. Conta como treino para a privacidade: sobe para a conta sem o aceite de saúde.
 
 **Meta por etapas** (`cartaoMeta()`, `etapaPara()`, `situacaoMeta()`): conta do app, sem IA. Uma etapa por vez, de 5% do
 peso, a 0,5 kg por semana; não mostra o total a perder, que desanima. A previsão usa as pesagens das últimas 6 semanas e só
@@ -217,12 +222,12 @@ conta segue usando só o nome. `sw.js` não toca em `/api/`. Serviços: `bash se
 `docker compose exec contas node contas.js convite "Nome"` em `/opt/treino`.
 
 **Sincronização** (`sincronizar()`, rota `/api/conta/sincronizar`, `tw1:sync:<nome>`): o aparelho é a base e a
-conta guarda uma cópia. Sobem treinos, programa, dias, trocas fixas, descanso, anotações e adaptação; IA não
+conta guarda uma cópia. Sobem treinos, programa, dias, trocas fixas, descanso, anotações, adaptação e cardio; IA não
 sobe, e a lista é conferida nos dois lados (`VAI_CONTA` e `CHAVE`). Dado que falta no aparelho
 nunca apaga na conta: quem apaga de propósito chama `apagouDaConta()`, e o servidor guarda por 30 dias (`contas.js
 voltar TEL`). Mudou nos dois lados: o servidor recusa e o app une série por série (concluída ganha de preenchida,
 que ganha de vazia). Gravar por `LS.set` já agenda o envio; chave nova que deva subir entra nas duas listas e no
-`LS.aviso`. O banco tem cópia diária na própria VPS (`dados/contas/copias`, 7 dias).
+`LS.aviso`, e `VER_SYNC` sobe (senão o aparelho que estava na versão antiga nunca a recebe); publicar o servidor antes do app. O banco tem cópia diária na própria VPS (`dados/contas/copias`, 7 dias).
 
 **Dados de saúde na conta** (`blocoSaude()`, `SAUDE`, rota `/api/conta/saude`): anamnese, suplementos e medidas (com exames
 e meta) só sobem com aceite próprio, pedido em Perfil, Conta. O aceite é da conta (tabela `saude`) e vale em todos os aparelhos;

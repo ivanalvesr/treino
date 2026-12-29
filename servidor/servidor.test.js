@@ -167,6 +167,21 @@ test("mês: meta e cintura vão com a conclusão pronta, e a meta some sem liber
   assert.equal((await pedir({ meta: undefined, cintura: undefined })).status, 200);          /* app ainda na versão anterior */
   assert.equal((await pedir({ meta: { ...base.meta, situacao: "x" } })).status, 400);
 });
+test("mês: cardio vai com a média da semana, e a meta some sem liberação", async () => {
+  await subir(20);
+  const base = { semLiberacao: false, anamnese: [], proteina: null, focosAnteriores: [], exames: [{ d: "2026-12-28", v: { peso: 113.1 } }],
+    treinos: { dias: 28, previstosSemana: 4, sessoes: 9, series: 180, exercicios: [] }, cardio: { registros: 8, minutos: 120, meta: 45 } };
+  const pedir = (extra) => fetch(url + "/mes", { method: "POST", headers: { origin: ORIGEM, authorization: "Bearer " + CODIGO }, body: JSON.stringify({ ...base, ...extra }) });
+  const dado = () => JSON.parse(recebido.corpo.messages[0].content).cardio;
+  resposta = { resumo: "Você somou 120 minutos de cardio.", ligacoes: [], focos: [{ area: "cardio", titulo: "Caminhar", texto: "Caminhe até somar 45 minutos na semana." }], meta: "" };
+  const j = await (await pedir()).json();
+  assert.equal(j.resumo, "Você somou 120 minutos de cardio."); assert.equal(j.focos.length, 1);
+  assert.deepEqual(dado(), { registros: 8, minutosNoPeriodo: 120, minutosPorSemana: 30, metaPorSemanaMin: 45 });
+  assert.equal((await (await pedir({ semLiberacao: true })).json()).focos.length, 0); assert.equal("metaPorSemanaMin" in dado(), false);
+  resposta = { ...resposta, resumo: "Ponto de partida." };
+  assert.equal((await pedir({ cardio: undefined })).status, 200); assert.equal(dado(), undefined);      /* app da versão anterior */
+  assert.equal((await pedir({ cardio: { ...base.cardio, minutos: -1 } })).status, 400);
+});
 test("conta aberta entra sem código, com limite próprio e só pela origem do app", async () => {
   let visto;
   const contas = http.createServer((q, s) => { visto = q.headers.cookie; const ok = visto === "__Host-treino=bom"; s.writeHead(ok ? 200 : 401); s.end(JSON.stringify(ok ? { conta: { id: "u1" } } : { erro: "x" })); });

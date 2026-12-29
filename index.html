@@ -534,6 +534,7 @@ button.quadnum{cursor:pointer}
 .perg{margin:4px 2px 8px;font-size:21px;line-height:1.3;outline:none}
 .opcoes{display:grid;gap:8px;margin:12px 2px 0}
 .opcao{min-height:52px;padding:8px 14px;text-align:left;font-size:16px;font-weight:600;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.fila{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px} .fila .opcao{min-height:var(--tap);padding:6px 14px}
 .opcao[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
 .campo{display:block;margin:12px 2px 0;font-size:14px;color:var(--fg2)}
 .campo[hidden]{display:none}
@@ -2080,6 +2081,7 @@ function setsOf(wk, name){ for(var i=0;i<wk.ex.length;i++){ if(wk.ex[i][1]===nam
      tw1:anam:<nome>                  respostas da anamnese (dados de saúde)
      tw1:sup:<nome>                   suplementos (dados de saúde)
      tw1:med:<nome>                   peso e medidas (dados de saúde)
+     tw1:cardio:<nome>                cardio feito: { t, m:{ id:{ d:data, tipo, min, esf, t } } }; apagado vira { t, x:1 }
    valor da sessão: { d:data, w:treino, t:timestamp, i:início, f:última série concluída (i e f podem faltar),
             e:{ "Nome do exercício":[{l:carga, r:reps, c:feito}, ...] } }
    <nome> vai codificado (encodeURIComponent) para nunca conflitar com ":".
@@ -2211,7 +2213,7 @@ function addPerfil(nome, prog){
   list.push(nome); savePerfis(list);
   return nome;
 }
-function setPerfil(nome){ state.perfil = nome; state.anam = null; LS.set(PREFIX+"perfil", nome); usarPrograma(progDe(nome)); }
+function setPerfil(nome){ state.car = null; state.perfil = nome; state.anam = null; LS.set(PREFIX+"perfil", nome); usarPrograma(progDe(nome)); }
 
 /* programa de cada perfil (chave tw1:prog:<nome>) */
 function progDe(nome){ return LS.get(PREFIX+"prog:"+encodeURIComponent(nome)) || PROGRAMA_PADRAO; }
@@ -2635,6 +2637,7 @@ function delPerfil(nome){
   LS.del(supKey(nome));
   LS.del(medKey(nome));
   LS.del(adapKey(nome));
+  LS.del(cardioKey(nome));
   LS.del(iaKey(nome));
   LS.del(PREFIX+"prog:"+encodeURIComponent(nome));
   soltarConta(nome);
@@ -2835,6 +2838,10 @@ function unirDados(dados){
       if(!meus.meta && !meus.etapas) ["meta","etapas","alt","mt"].forEach(function(x){ if(outro[x]) meus[x] = outro[x]; });
       Object.keys(vindos).forEach(function(d){ if(vindos[d] && !((meus.m[d]||{}).t >= vindos[d].t)) meus.m[d] = vindos[d]; });
       LS.set(k, JSON.stringify(meus));
+      return;
+    }
+    if(k.indexOf(PREFIX+"cardio:") === 0){
+      try{ LS.set(k, JSON.stringify(unirCardio(lerObj(k), JSON.parse(dados[orig]) || {}))); }catch(e){}
       return;
     }
     if(k === PREFIX+"perfis"){                        /* une as listas de nomes */
@@ -3878,10 +3885,81 @@ function renderInicio(trocando){
   var anam = cartaoAnam(), alerta = anam.indexOf("<section") === 0, uma = (alerta ? "" : anam) || cartaoAdaptacao();
   /* sem conta em dia, a cópia é a única proteção e vem na frente de tudo */
   uma = contaEmDia() ? uma || cartaoLembrete() || cartaoCopia() : cartaoCopia() || uma || cartaoLembrete();
-  html += (alerta ? anam : "")+cartaoSup()+(uma ? '<section class="ini lista">'+uma+'</section>' : '')+semana+cardsNumeros(sessoes);
+  html += (alerta ? anam : "")+cartaoSup()+(uma ? '<section class="ini lista">'+uma+'</section>' : '')+semana+cartaoCardio()+cardsNumeros(sessoes);
 
   viewEl.innerHTML = html;
   renderTabs(); renderProgress();
+}
+/* ---- cardio: anotado no Início, listado em Evolução, Treinos ----
+   Cada registro tem um id, para dois aparelhos poderem ser unidos. A meta é conta do app: começa em 30 min
+   por semana, sobe 15 na semana cumprida (até 150) e desce 15 na semana sem nada. Não aparece para menor de
+   18 nem para quem precisa de liberação médica. */
+var CARDIO = [["caminhada","Caminhada"],["esteira","Esteira"],["bike","Bicicleta"],["eliptico","Elíptico"],["escada","Escada"],["corrida","Corrida"],["outro","Outro"]];
+var ESFORCO = [["leve","Leve","Dava para conversar à vontade."],["medio","Moderado","Dava para falar, mas não para cantar."],["forte","Forte","Só dava para falar poucas palavras."]];
+function cardioKey(nome){ return PREFIX+"cardio:"+encodeURIComponent(nome === undefined ? state.perfil : nome); }
+function nomeDe(lista, id){ var x = lista.filter(function(k){ return k[0] === id; })[0]; return x ? x[1] : "Cardio"; }
+function listaCardio(){      /* mais recente primeiro */
+  var m = lerObj(cardioKey()).m || {};
+  return Object.keys(m).filter(function(i){ return m[i] && !m[i].x && /^\d{4}-\d{2}-\d{2}$/.test(m[i].d) && m[i].min > 0; })
+    .map(function(i){ return Object.assign({ id:i }, m[i]); }).sort(function(a, b){ return a.d === b.d ? b.t - a.t : a.d < b.d ? 1 : -1; });
+}
+function unirCardio(a, b){
+  var m = Object.assign({}, b.m);
+  Object.keys(a.m || {}).forEach(function(i){ if(!m[i] || (a.m[i].t||0) > (m[i].t||0)) m[i] = a.m[i]; });
+  return { t:Math.max(a.t||0, b.t||0), m:m };
+}
+function gravarCardio(id, x){ var v = lerObj(cardioKey()); v.m = v.m || {}; v.t = x.t = Date.now(); v.m[id] = x; LS.set(cardioKey(), JSON.stringify(v)); }
+function minCardio(l, de, ate){ return l.reduce(function(n, x){ return n + (x.d >= de && x.d <= ate ? x.min : 0); }, 0); }
+function precisaLiberar(){ return avisosDe(respostas() || {}).some(function(a){ return a.nivel === "alto"; }); }
+function metaCardio(l){
+  if(marcou(respostas() || {}, "idade", "m18") || precisaLiberar()) return 0;
+  var m = 30, fim = inicioSemana(state.date);
+  if(l.length) for(var s = inicioSemana(l[l.length-1].d); s < fim; s = somarDias(s, 7)){
+    var n = minCardio(l, s, somarDias(s, 6));
+    m = n >= m ? Math.min(150, m+15) : n ? m : Math.max(30, m-15);
+  }
+  return m;
+}
+function cartaoCardio(){
+  var l = listaCardio(), c = state.car || {}, u = l[0] || {}, seg = inicioSemana(state.date), n = minCardio(l, seg, state.date), meta = metaCardio(l);
+  c = state.car = { tipo:c.tipo || u.tipo || "caminhada", min:c.min || u.min || 10, esf:c.esf || u.esf || "leve", ontem:!!c.ontem, aberto:!!c.aberto, novo:c.novo, aviso:c.aviso };
+  function fila(rot, a, itens, atual){
+    return '<div class="rot">'+rot+'</div><div class="fila" role="group" aria-label="'+rot+'">'+itens.map(function(x){ return '<button class="opcao" data-car="'+a+'" data-v="'+x[0]+'" aria-pressed="'+(x[0] === atual)+'">'+x[1]+'</button>'; }).join("")+'</div>';
+  }
+  var sub = !meta ? (n ? n+" min nesta semana" : "Nada nesta semana") : n >= meta ? "Meta da semana feita: "+n+" min" : n ? n+" de "+meta+" min nesta semana" : l.length ? "Meta da semana: "+meta+" min" : "Comece com pouco: "+meta+" min na semana";
+  return '<section class="ini lista" id="ccar"><details class="pend"'+(c.aberto ? ' open' : '')+'><summary>'+icone("cardio")+'<span><b>Anotar cardio</b><small>'+sub+'</small></span></summary>'+
+    (meta && n ? '<div class="inibar" style="margin:0 0 14px"><i style="width:'+Math.min(100, Math.round(n/meta*100))+'%"></i></div>' : '')+
+    fila("O que você fez", "tipo", CARDIO, c.tipo)+
+    '<div class="supl"><span>Tempo<small>em minutos</small></span><button data-car="menos" aria-label="Tirar 5 minutos">−</button><b aria-live="polite">'+c.min+'</b><button data-car="mais" aria-label="Somar 5 minutos">+</button></div>'+
+    '<div style="height:12px"></div>'+fila("Esforço", "esf", ESFORCO, c.esf)+'<p style="margin:-6px 0 14px">'+ESFORCO.filter(function(x){ return x[0] === c.esf; })[0][2]+'</p>'+
+    fila("Quando", "dia", [["hoje","Hoje"],["ontem","Ontem"]], c.ontem ? "ontem" : "hoje")+
+    '<p>'+(precisaLiberar() ? "Pela sua anamnese, peça liberação médica antes de começar." : meta ? "A meta sobe aos poucos, só depois de uma semana cumprida." : "")+' Pare se sentir dor no peito, tontura ou falta de ar fora do normal.</p>'+
+    '<div class="acoes"><button class="btn cheio" data-car="salvar">Salvar</button></div></details>'+
+    '<div role="status">'+(c.aviso ? '<p class="medaviso" style="margin:0 0 10px">'+c.aviso+(c.novo ? ' <button class="elo" data-car="desfazer">Desfazer</button>' : '')+'</p>' : '')+'</div></section>';
+}
+function acaoCardio(t){
+  var a = t.getAttribute("data-car"), v = t.getAttribute("data-v"), c = state.car || {};
+  if(a === "apagar"){
+    if(!confirm("Apagar este cardio?")) return;
+    var y = window.scrollY; gravarCardio(t.getAttribute("data-id"), { x:1 }); renderHist(); return window.scrollTo(0, y);
+  }
+  c.aberto = true; c.aviso = "";
+  if(a === "tipo" || a === "esf") c[a] = v;
+  if(a === "dia") c.ontem = v === "ontem";
+  if(a === "mais") c.min = Math.min(300, c.min+5);
+  if(a === "menos") c.min = Math.max(5, c.min-5);
+  if(a === "salvar"){
+    virarDia();      /* app aberto desde ontem: "hoje" é hoje */
+    var d = c.ontem ? somarDias(state.date, -1) : state.date, id = Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    gravarCardio(id, { d:d, tipo:c.tipo, min:c.min, esf:c.esf });
+    c = { novo:id, aviso:"Anotado: "+nomeDe(CARDIO, c.tipo).toLowerCase()+", "+c.min+" min, em "+brDate(d)+"." };
+  }
+  if(a === "desfazer"){ gravarCardio(c.novo, { x:1 }); c = { aviso:"Registro desfeito." }; }
+  state.car = c;
+  var el = document.getElementById("ccar"); if(!el) return renderInicio();
+  el.outerHTML = cartaoCardio();
+  var f = document.querySelector('#ccar '+(a === "salvar" || a === "desfazer" ? 'summary' : '[data-car="'+a+'"]'+(v ? '[data-v="'+v+'"]' : '')));
+  if(f) f.focus({ preventScroll:true });
 }
 /* ---- painel: séries e carga de cada semana, da mais antiga (n-1 atrás) até a de hoje ---- */
 function porSemana(sessoes, n){
@@ -4353,13 +4431,14 @@ function pedidoMes(){
     if(!ex[n]) ex[n] = { a:b, z:b, n:1 }; else if(ex[n].a.c === b.c){ ex[n].z = b; ex[n].n++; }
   }); });
   var o = calcSup(lerSup()), ant = v.mes && v.mes.d < ate ? v.mes.res.focos : [];
-  var alto = avisosDe(r).some(function(a){ return a.nivel === "alto"; });
+  var alto = precisaLiberar();
   return { semLiberacao:alto, anamnese:anamneseIA(r), cintura:cinturaIA(v, de), meta:alto || marcou(r,"idade","m18") || marcou(r,"cond","gest") ? null : metaIA(v),
     exames:ds.map(function(d){ var x = {}; ids.forEach(function(id){ if(v.m[d][id]) x[id] = v.m[d][id]; }); return { d:d, v:x }; }),
     treinos:{ dias:Math.min(400, diasEntre(de, ate)), previstosSemana:diasDeTreino().length, sessoes:Math.min(400, ss.length), series:series,
       exercicios:Object.keys(ex).filter(function(n){ return ex[n].n > 1; }).slice(0,60).map(function(n){
         return { nome:n.slice(0,80), grupo:grupoDe(n).slice(0,30), de:Math.max(-100, Math.min(1000, Math.round((ex[n].z.v/ex[n].a.v - 1)*100))) }; }) },
     proteina:o && !o.parar ? { meta:o.meta, comida:o.contou ? o.comida : null } : null,
+    cardio:(function(l){ return { registros:l.length, minutos:minCardio(l, de, ate), meta:metaCardio(listaCardio()) || null }; })(listaCardio().filter(function(x){ return x.d > de && x.d <= ate; })),
     focosAnteriores:ant.map(function(f){ return f.titulo.slice(0,80); }).slice(0,3) };
 }
 function cartaoMes(){
@@ -4369,11 +4448,11 @@ function cartaoMes(){
   var h = '<section class="ini" id="cmes" aria-live="polite">'+titulo("ia", "Análise do mês"), erro = '<div class="erro" role="alert">'+esc(state.mesErro || "")+'</div>';
   if(state.mes === "lendo") return h+'<div class="rot">Cruzando o exame com os treinos e a anamnese. Pode levar cerca de um minuto.</div></section>';
   if(state.mes === "pedir") return h+
-    '<div class="rot" style="line-height:1.5">Para analisar, o app envia ao servidor do Treino e à Anthropic, empresa que faz a IA: os números dos seus últimos exames, suas respostas da anamnese, a sua meta de peso, a medida da cintura, a meta de proteína e um resumo dos treinos. A Anthropic pode guardar esses dados por 30 dias ou mais.<br><br>'+
+    '<div class="rot" style="line-height:1.5">Para analisar, o app envia ao servidor do Treino e à Anthropic, empresa que faz a IA: os números dos seus últimos exames, suas respostas da anamnese, a sua meta de peso, a medida da cintura, a meta de proteína e um resumo dos treinos e do cardio. A Anthropic pode guardar esses dados por 30 dias ou mais.<br><br>'+
     '<b>Não vão:</b> seu nome e o nome dos seus remédios. O que você escreveu em lesão e observações vai como está.<br><br>A IA pode errar e não substitui médico, nutricionista nem profissional de educação física.</div>'+
     campoCodigo("mescod")+
     erro+'<div class="acoes"><button class="btn" data-mes="nao">Agora não</button><button class="btn cheio" data-mes="concordar">Concordo, analisar</button></div></section>';
-  if(!m || m.d !== ate) return h+'<div class="rot">Cruza o exame de '+brDate(ate)+' com seus treinos, a anamnese, a cintura'+(v.meta ? ' e a sua meta' : '')+', e sugere até 3 focos.'+(ds.length < 2 ? ' Com um exame só, ela mostra o ponto de partida.' : '')+
+  if(!m || m.d !== ate) return h+'<div class="rot">Cruza o exame de '+brDate(ate)+' com seus treinos, o cardio, a anamnese, a cintura'+(v.meta ? ' e a sua meta' : '')+', e sugere até 3 focos.'+(ds.length < 2 ? ' Com um exame só, ela mostra o ponto de partida.' : '')+
     (r ? '' : ' <b>Responda a anamnese antes:</b> sem ela, a análise fica bem mais fraca.')+'</div>'+erro+
     '<div class="acoes">'+(r ? '' : '<button class="btn" data-go="ANAM">Responder</button>')+'<button class="btn cheio" data-mes="analisar">Analisar</button></div></section>';
   return h+'<div class="rot">Exame de '+brDate(ate, true)+'</div><p class="mestxt">'+esc(m.res.resumo)+'</p>'+
@@ -4396,11 +4475,11 @@ function acaoMes(a){
   if(a === "concordar"){
     var falta = guardarCodigo("mescod");
     if(falta){ document.querySelector("#cmes .erro").textContent = falta; return; }
-    v.mesok = 2; LS.set(medKey(), JSON.stringify(v));
+    v.mesok = 3; LS.set(medKey(), JSON.stringify(v));
   }
   if(a === "apagar"){ delete v.mes; LS.set(medKey(), JSON.stringify(v)); }
   if(a === "nao" || a === "apagar"){ state.mes = null; return redesenharMedidas(); }
-  if(v.mesok !== 2 || !temAcessoIA())      /* 2: aceite que já inclui meta e cintura */
+  if(v.mesok !== 3 || !temAcessoIA())      /* 3: aceite que já inclui meta, cintura e cardio */
    { state.mes = "pedir"; return redesenharMedidas(); }
   var dono = state.perfil, p = pedidoMes(), d = p.exames[p.exames.length-1].d, ctl = new AbortController(), relogio = setTimeout(function(){ ctl.abort(); }, 150000);
   function fim(erro){ clearTimeout(relogio); state.mes = null; if(state.perfil === dono){ state.mesErro = erro || ""; redesenharMedidas(); } }
@@ -4561,15 +4640,20 @@ function renderHist(){
   state.view = "HIST"; state.sess = null;
   if(state.histAba === "progresso") return renderProgresso();
   if(state.histAba === "medidas") return renderMedidas();
-  var list = allSess().filter(temDado);
-  var html = '<div class="sechead"><h1>Evolução</h1><div class="sub">'+plural(list.length,"sessão","sessões")+'</div></div>'+abaHist();
+  var nSess = allSess().filter(temDado), list = nSess.concat(listaCardio()).sort(function(a, b){ return a.d === b.d ? 0 : a.d < b.d ? 1 : -1; });
+  var html = '<div class="sechead"><h1>Evolução</h1><div class="sub">'+plural(nSess.length,"sessão","sessões")+'</div></div>'+abaHist();
   if(!list.length){
-    html += '<div class="empty">Nenhuma sessão registrada ainda.</div>';
+    html += '<div class="empty">Nenhum treino nem cardio registrado ainda.</div>';
   } else {
     var mes = "";
     list.forEach(function(s, si){
       var nsets = 0, nd = DIAS[diaSemana(s.d)], mm = MESES[+s.d.slice(5,7)-1];
       if(mes !== s.d.slice(0,7)){ mes = s.d.slice(0,7); html += '<h2 class="pgsec">'+mesTxt(mes)+'</h2>'; }
+      if(!s.e){                                  /* cardio */
+        html += '<div class="hitem" data-open="0"><button class="hhead" data-h="1"><i class="ic dd"><b>'+(+s.d.slice(8))+'</b>'+mm+'</i><span>'+nd.charAt(0).toUpperCase()+nd.slice(1)+'<small class="hg">'+nomeDe(CARDIO, s.tipo)+'</small></span><span class="hs">'+(+s.min)+' min &#9662;</span></button>'+
+          '<div class="hbody"><div class="hex"><b>Cardio</b><span>Esforço '+nomeDe(ESFORCO, s.esf).toLowerCase()+'</span></div><button class="elo" data-car="apagar" data-id="'+esc(s.id)+'">Apagar este registro</button></div></div>';
+        return;
+      }
       for(var k in s.e){ s.e[k].forEach(function(e){ if(e && e.c) nsets++; }); }
       var wk = wkById(s.w);
       var order = wk ? wk.ex.map(function(x){ return x[1]; }) : [];
@@ -4600,7 +4684,7 @@ function renderCopia(){
     '<section class="ini"><h2>Cópia de segurança</h2><div class="rot">'+(c.t ? 'Último arquivo salvo em '+brDate(isoDate(new Date(c.t)), true)+'.' : 'Você ainda não salvou um arquivo.')+(bk ? ' O app também guarda uma cópia dos treinos neste aparelho, a última em '+brDate(isoDate(new Date(bk.t)), true)+'.' : '')+'</div>'+
       '<p class="rot">O arquivo leva os dados de todos os nomes, com a anamnese, os suplementos e as medidas. Guarde fora do celular. Restaurar junta com o que já existe aqui.</p>'+
       '<div class="acoes"><button class="btn" id="importar">Restaurar</button><button class="btn cheio" id="exportar">Salvar arquivo</button></div></section>'+
-    '<section class="ini"><h2>Apagar</h2><div class="rot">Apaga todos os treinos de '+esc(state.perfil)+'. Salve um arquivo antes.</div><div class="acoes"><button class="btn danger" id="wipe">Apagar todo o histórico</button></div></section>';
+    '<section class="ini"><h2>Apagar</h2><div class="rot">Apaga todos os treinos e o cardio de '+esc(state.perfil)+'. Salve um arquivo antes.</div><div class="acoes"><button class="btn danger" id="wipe">Apagar todo o histórico</button></div></section>';
   renderTabs(); renderProgress(); window.scrollTo(0,0);
 }
 
@@ -4802,7 +4886,7 @@ function ligarConta(nome, prog){
    Anamnese, suplementos e medidas (SAUDE) só com o aceite da pessoa: "saude" em tw1:sync é o que o
    servidor respondeu por último. IA nunca entra. Dado de saúde apagado aqui sobe como valor vazio, com
    "apagada"; um nulo do servidor nunca apaga dado de saúde do aparelho. */
-var VAI_CONTA = /^(s:\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]{1,12}|prog|dias|exs|nota|desc|adap)$/;
+var VAI_CONTA = /^(s:\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]{1,12}|prog|dias|exs|nota|desc|adap|cardio)$/;
 var SAUDE = /^(anam|med|sup)$/;
 function vaiConta(k, s){ return VAI_CONTA.test(k) || (!!s.saude && SAUDE.test(k)); }
 /* o que há de saúde como vai para a conta; null se a pessoa ainda não preencheu nada */
@@ -4828,7 +4912,9 @@ function unirSaude(k, a, b){
 }
 var sinc = { indo:false, denovo:false, erro:"", ult:0, tid:null, buscar:false, config:false, aoFim:null };
 function syncKey(nome){ return PREFIX+"sync:"+encodeURIComponent(nome); }
-function lerSync(nome, id){ var s = lerObj(syncKey(nome)); return s.id === id ? s : { id:id, rev:0, k:{}, ap:{} }; }
+/* VER_SYNC sobe quando entra chave nova em VAI_CONTA: a versão anterior do app ignorou essa chave ao receber, e é preciso buscar tudo de novo */
+var VER_SYNC = 2;
+function lerSync(nome, id){ var s = lerObj(syncKey(nome)); if(s.id !== id) s = { id:id, k:{}, ap:{} }; if(s.ver !== VER_SYNC){ s.ver = VER_SYNC; s.rev = 0; } return s; }
 function donoConta(){ var id = CONTA_ON && LS.ok && LS.get(PREFIX+"conectado"); return id && perfilDaConta(id); }
 function saudeNaConta(){ var n = donoConta(); return !!n && n === state.perfil && !!lerSync(n, LS.get(PREFIX+"conectado")).saude; }
 /* onde ficam os dados de saúde de quem está com o app aberto; "novo" é quem vai responder agora */
@@ -4886,7 +4972,7 @@ function marca(k, v){
 /* o valor como vai para a conta; null se não há ou se não serve (um dado estragado não pode travar os outros) */
 function valorConta(nome, k, conhecido){
   var v = LS.get(chaveLocal(nome, k)), o;
-  if(v === null || v.length > (SAUDE.test(k) ? 200000 : 40000)) return null;
+  if(v === null || v.length > (SAUDE.test(k) || k === "cardio" ? 200000 : 40000)) return null;
   if(k === "prog") return /^[\w-]{1,30}$/.test(v) ? v : null;
   try{ o = JSON.parse(v); }catch(e){ return null; }
   if(!o || typeof o !== "object" || Array.isArray(o)) return null;
@@ -4937,6 +5023,7 @@ function unirConta(k, daqui, dela){
   var a = JSON.parse(daqui), b = JSON.parse(dela), nova = (a.t||0) > (b.t||0);
   if(SAUDE.test(k)) return JSON.stringify(unirSaude(k, a, b));
   if(k.indexOf("s:") === 0) return JSON.stringify(unirSessao(a, b));
+  if(k === "cardio") return JSON.stringify(unirCardio(a, b));
   if(k === "nota"){ Object.keys(a).forEach(function(x){ if(a[x] && (a[x].t||0) > ((b[x]||{}).t||0)) b[x] = a[x]; }); return JSON.stringify(b); }
   if(k === "desc") return JSON.stringify({ t:Math.max(a.t||0, b.t||0), s:nova ? Object.assign({}, b.s, a.s) : Object.assign({}, a.s, b.s) });
   return nova ? daqui : dela;
@@ -4946,7 +5033,7 @@ function agendarSync(ms, buscar){
   clearTimeout(sinc.tid);
   sinc.tid = setTimeout(function(){ sincronizar(sinc.buscar); }, ms);
 }
-LS.aviso = function(k){ if(CONTA_ON && /^tw1:(s|prog|dias|exs|nota|desc|adap|anam|med|sup):/.test(k)) agendarSync(4000); };
+LS.aviso = function(k){ if(CONTA_ON && /^tw1:(s|prog|dias|exs|nota|desc|adap|cardio|anam|med|sup):/.test(k)) agendarSync(4000); };
 function sincronizar(buscar, voltas){
   var nome = donoConta(), id = LS.get(PREFIX+"conectado");
   if(!nome) return fimSync(false);
@@ -5172,6 +5259,7 @@ var ICO = {
   medir:'<rect x="4" y="4" width="16" height="16.5" rx="3.5"/><path d="M8 10a5.5 5.5 0 0 1 8 0l-2 2h-4zM12 11l1-2"/>',
   prog:'<rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 4.5V3h6v1.5M8.5 10.5l1.2 1.2 2-2.2M14 11h2M8.5 16l1.2 1.2 2-2.2M14 16.5h2"/>',
   dias:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',
+  cardio:'<circle cx="14.5" cy="4.5" r="1.8"/><path d="M7 11l3.500-3 3.500 1.500-2 5 3 2.500V21M11.500 15L9.500 18 6 19.500M14 10.500l2 2h2.500"/>',
   ia:'<path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8zM19 16v5M16.5 18.5h5"/>',
   anam:'<path d="M12 20.5C6 16.5 3 13 3 9.2A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 2.2c0 3.8-3 7.3-9 11.300z"/><path d="M6.5 12H10l1.5-2.5 2 4.5 1.2-2h2.8"/>',
   sup:'<rect x="2.8" y="8" width="18.4" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M9.2 9.2l5.6 5.6"/>',
@@ -5305,6 +5393,7 @@ function renderVazio(){
 }
 
 function go(id){
+  state.car = null;
   if(virarDia()) state.ultimo = null;
   if(sinc.config) aplicarConfig();
   if(DENTRO[id] && !DENTRO[state.view]) state.volta = wkById(state.view) ? "TREINO" : state.view;
@@ -5327,13 +5416,14 @@ function go(id){
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-gsem],[data-exame],[data-mes],[data-meta],[data-lemb],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-gsem],[data-exame],[data-mes],[data-meta],[data-lemb],[data-car],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-gsem")) return verSemana(t);
   if(t.hasAttribute("data-exame")) return acaoExame(t.getAttribute("data-exame"));
   if(t.hasAttribute("data-mes")) return acaoMes(t.getAttribute("data-mes"));
   if(t.hasAttribute("data-meta")) return acaoMeta(t.getAttribute("data-meta"));
+  if(t.hasAttribute("data-car")) return acaoCardio(t);
   if(t.hasAttribute("data-lemb")) return acaoLembrete(t);
   if(t.hasAttribute("data-medac")) return acaoMedidas(t);
   if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); state.medD = null; state.medEx = false; return renderHist(); }
@@ -5447,6 +5537,7 @@ document.addEventListener("click", function(ev){
     if(confirm('Apagar TODO o histórico de "'+state.perfil+'"?\n'+(naConta(state.perfil) ? 'Some também da conta e dos outros aparelhos. ' : 'Os outros nomes não são afetados. ')+'Isso não pode ser desfeito.')){
       var pre = perfilKey(), foram = [];
       LS.keys().forEach(function(k){ if(k && k.indexOf(pre)===0){ LS.del(k); foram.push("s:"+k.slice(pre.length)); } });
+      LS.del(cardioKey()); foram.push("cardio");
       apagouDaConta(state.perfil, foram);
       alert("Histórico apagado."); renderCopia();
     }

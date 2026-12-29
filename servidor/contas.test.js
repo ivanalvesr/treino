@@ -57,6 +57,15 @@ test("troca de nome e de telefone", async (t) => {
   assert.equal((await c.pedir("entrar", { telefone: "31912344321", senha: SENHA })).status, 200);
   assert.equal((await c.pedir("entrar", { telefone: TEL, senha: SENHA })).status, 401);
 });
+test("cardio entra na conta sem o aceite de saúde, mesmo com anos de registro", async (t) => {
+  const c = await casa(t), a = await c.criar(), m = {};
+  for (let i = 0; i < 1500; i++) m["r" + i] = { d: "2026-12-01", tipo: "caminhada", min: 15, esf: "leve", t: 1 };
+  const v = JSON.stringify({ t: 1, m }), sinc = (mudou, rev = 0) => c.pedir("sincronizar", { conta: a.conta.id, rev, mudou }, { cookie: a.cookie });
+  assert.ok(v.length > 40000);
+  const r = await sinc([{ k: "cardio", v, r: 0 }]); assert.equal(r.status, 200); assert.equal(r.aceitos.cardio, 1);
+  assert.equal((await sinc([])).itens[0].v, v);
+  assert.equal((await sinc([{ k: "cardios", v, r: 0 }])).status, 400);
+});
 test("telefone repetido não cria outra conta nem gasta o convite", async (t) => {
   const c = await casa(t); await c.criar(); const convite = criarConvite(c.db, "x");
   assert.equal((await c.criar(TEL, { convite })).status, 409);

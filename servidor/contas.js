@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url";
 
 const DIA = 86400000, SESSAO = 90 * DIA, CONVITE = 30 * DIA;
 /* só isto entra na conta. Dado de saúde (SAUDE) só com o aceite, guardado na tabela saude; IA nunca */
-const CHAVE = /^(s:\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]{1,12}|prog|dias|exs|nota|desc|adap)$/;
+const CHAVE = /^(s:\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]{1,12}|prog|dias|exs|nota|desc|adap|cardio)$/;
 const SAUDE = /^(anam|med|sup)$/, SO_SAUDE = "chave IN ('anam','med','sup')";
 const MAX_SAUDE = 200000, MAX_VALOR = 40000, MAX_CHAVES = 6000, PAGINA = 300, MAX_ENVIO = 1000000;
 const JANELA = 15 * 60000, MAX_TEL = 5, MAX_IP = 30;
@@ -235,7 +235,7 @@ export function criarContas(db, cfg) {
       for (const m of mudou) {
         if (!m || typeof m.k !== "string" || !(CHAVE.test(m.k) || SAUDE.test(m.k)) || !bom(m.r)) throw new Recusa(400, "Este dado não é guardado na conta.");
         if (m.v === null) continue;
-        let ok = typeof m.v === "string" && m.v.length <= (SAUDE.test(m.k) ? MAX_SAUDE : MAX_VALOR);
+        let ok = typeof m.v === "string" && m.v.length <= (SAUDE.test(m.k) || m.k === "cardio" ? MAX_SAUDE : MAX_VALOR);
         if (ok && m.k === "prog") ok = /^[\w-]{1,30}$/.test(m.v);
         else if (ok) try { const o = JSON.parse(m.v); ok = !!o && typeof o === "object" && !Array.isArray(o); } catch { ok = false; }
         if (!ok) throw new Recusa(400, "Pedido inválido.");

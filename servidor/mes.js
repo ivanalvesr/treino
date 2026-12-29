@@ -25,6 +25,8 @@ export const PedidoMes = z.strictObject({
   /* etapa de peso em andamento; "ritmo" em kg por semana, negativo quando perde */
   meta: z.strictObject({ de: z.number().min(25).max(300), para: z.number().min(25).max(300), agora: z.number().min(25).max(300), falta: z.number().min(0).max(100),
     semanas: z.number().int().min(0).max(200), ritmo: z.number().min(-20).max(20).nullable(), situacao: z.enum(["comecando", "ok", "lento", "parado", "subindo", "rapido", "troca", "concluida"]) }).nullable().optional(),
+  /* anotado no período; "meta" é a da semana, em minutos, conta do app */
+  cardio: z.strictObject({ registros: z.number().int().min(0).max(2000), minutos: z.number().int().min(0).max(99999), meta: z.number().int().min(0).max(300).nullable() }).optional(),
 });
 
 export const RespostaMes = z.object({
@@ -49,6 +51,7 @@ Como ler
 - Compare "sessoes" com "sessoesPrevistas". Poucos treinos registrados podem ser falta de anotação: não acuse.
 - "exercicios" traz a variação da força estimada no período, em %.
 - "cintura" é medida com fita. Com "pequena" verdadeiro, trate como estável. Cintura menor com peso parado é bom sinal; cintura maior com peso parado pede atenção. Sem "antes", é só o ponto de partida.
+- "cardio" é o que foi anotado no app no período. Zero registro costuma ser quem não faz cardio, ou não anotou: não critique nem diga que a pessoa parou.
 - Use o objetivo que a pessoa marcou na anamnese. Se ele não combina com o exame, diga isso com cuidado.
 
 Ligações
@@ -65,6 +68,7 @@ Meta
 Focos
 - No máximo 3, cada um com uma ação que a pessoa consiga fazer e perceber se cumpriu.
 - Não sugira mais séries, exercício novo, carga em kg nem suplemento: isso é outra parte do app.
+- "cardio" é no máximo um foco, e só se ajudar no objetivo. Para quem não registrou nada, algo pequeno e leve, como caminhar de 10 a 15 minutos algumas vezes na semana. Não peça mais que "metaPorSemanaMin".
 - Em "comida", fale só de hábitos (regularidade, proteína nas refeições, menos álcool, ajuda de nutricionista). Nada de calorias, gramas, dieta ou jejum.
 - Se havia "focosAnteriores", leve em conta e repita só se ainda for o mais importante.
 
@@ -101,6 +105,8 @@ export function prepararMes(p) {
     ...(mudancas?.length ? { exameAnterior: ant.d, mudancas } : {}),
     examesMaisAntigos: p.exames.slice(0, -2).map((e) => ({ data: e.d, valores: nomear(e.v) })),
     treinos: { ...t, sessoesPrevistas: Math.max(1, Math.round((t.dias / 7) * previstosSemana)), previstosSemana },
+    ...(p.cardio ? { cardio: { registros: p.cardio.registros, minutosNoPeriodo: p.cardio.minutos, minutosPorSemana: Math.round(p.cardio.minutos / Math.max(1, t.dias / 7)),
+      ...(p.cardio.meta && !p.semLiberacao ? { metaPorSemanaMin: p.cardio.meta } : {}) } } : {}),
     proteinaPorDia: p.proteina, focosAnteriores: p.focosAnteriores,
     ...(c ? { cintura: { agoraCm: c.agora, ...(dc === null ? {} : { antesCm: c.antes, diferencaCm: dc, diasEntreAsMedidas: c.dias, pequena: Math.abs(dc) <= RUIDO_CINTURA }) } } : {}),
     ...(m ? { meta: { pesoNoInicioKg: m.de, pesoDaEtapaKg: m.para, pesoAgoraKg: m.agora, faltaKg: m.falta, semanasDesdeOInicio: m.semanas,
