@@ -147,6 +147,9 @@ main{padding:12px 10px 0}
 .medt thead th{border-top:0;font-size:14px;color:var(--fg2)}
 #meddia{padding-right:12px;text-align:left}
 .medaviso{margin:10px 0 0;font-size:15px;color:var(--fg)}
+.mestxt{margin:10px 0 14px;font-size:16px;line-height:1.5}
+.mesli{margin:6px 0 14px;padding-left:18px;font-size:15px;line-height:1.45}
+.mesli li{margin-top:6px}
 .medaviso:empty,.ini .erro:empty{display:none}
 .medl{display:flex;align-items:center;gap:8px;min-height:56px;margin:0 2px;padding:6px 0 6px 10px;border-top:1px solid var(--line);font-size:15px;line-height:1.4;color:var(--fg2)}
 .medl span{flex:1;min-width:0}
@@ -3576,13 +3579,15 @@ function suplementosIA(){
   if(s.usa.indexOf("pre") >= 0 && !o.semCaf) itens.push({ item:"pre", quantidade:"no máximo "+o.cafMax+" mg de cafeína por vez", diasFeitos14:null });
   return itens.length ? { proteinaMeta:o.meta, proteinaComida:o.contou ? o.comida : null, itens:itens } : null;
 }
+/* respostas para a IA, sem o nome dos remédios */
+function anamneseIA(r){
+  var q = {}; Object.keys(r).forEach(function(k){ if(k !== "remediotxt") q[k] = r[k]; });
+  return perguntasDe(r).map(function(p){ return { p:p[1], r:respostaTxt(p, q).slice(0,400) }; }).filter(function(x){ return x.r; });
+}
 function pedidoIA(){
   var r = respostas() || {}, sessoes = allSess().filter(temDado);
   return { hoje:state.date, semLiberacao:avisosDe(r).some(function(a){ return a.nivel === "alto"; }), suplementos:suplementosIA(),
-    anamnese:perguntasDe(r).map(function(p){
-      var q = {}; Object.keys(r).forEach(function(k){ if(k !== "remediotxt") q[k] = r[k]; });
-      return { p:p[1], r:respostaTxt(p, q).slice(0,400) };
-    }).filter(function(x){ return x.r; }),
+    anamnese:anamneseIA(r),
     treinos:WORKOUTS.map(function(w){ return { id:w.id, dia:tituloTreino(w).slice(0,40), exercicios:w.ex.map(function(x){
       var hist = sessoes.filter(function(s){ return s.e[x[1]]; }).slice(0,6).map(function(s){
         return { d:s.d, s:s.e[x[1]].filter(function(e){ return e && (e.l || e.r); }).map(function(e){ return (e.l || "-")+"x"+(e.r || "-"); }).join(" ").slice(0,120) };
@@ -4127,7 +4132,7 @@ function renderMedidas(aviso){
   }
   var exame = MEDIDAS.filter(function(c){ return c[5]; }), fita = MEDIDAS.filter(function(c){ return !c[5]; }), ge = exame.map(graf).join("");
   var html = '<div class="sechead"><h1>Evolução</h1><div class="sub">'+plural(dias.length,"registro","registros")+'</div></div>'+abaHist()+
-    cartaoExame()+'<section class="ini"><h2>Novo registro</h2><div class="rot">Preencha só o que você tem.</div>'+
+    cartaoExame()+cartaoMes()+'<section class="ini"><h2>Novo registro</h2><div class="rot">Preencha só o que você tem.</div>'+
     '<label class="campo">Data<span class="fld"><input type="date" id="meddia" value="'+dia+'" max="'+state.date+'"></span></label>'+
     '<div class="med3">'+fita.map(campo).join("")+'</div>'+
     '<details class="medex"'+(state.medEx || exame.some(function(c){ return reg[c[0]]; }) ? " open" : "")+'><summary>Bioimpedância</summary>'+
@@ -4232,9 +4237,88 @@ function mostrarExame(){
   var av = document.getElementById("medaviso");
   av.textContent = "Confira com o papel e toque em Salvar."+(temData ? "" : " Não achei a data do exame: escolha acima.")+
     (tinha ? " Já há registro nesta data: salvar troca os valores." : "")+(faltou.length ? " Não li: "+faltou.join(", ")+"." : "");
-  window.scrollTo(0, viewEl.querySelectorAll(".ini")[1].getBoundingClientRect().top + window.scrollY - 60);
+  window.scrollTo(0, document.getElementById("meddia").closest(".ini").getBoundingClientRect().top + window.scrollY - 60);
 }
 document.addEventListener("change", function(ev){ if(ev.target.id === "arqexame" && ev.target.files[0]) lerArquivoExame(ev.target.files[0]); });
+/* Análise do mês: o app conta, a IA explica. Vai sem o nome da pessoa e sem o dos remédios.
+   Em tw1:med: mesok = aceite, mes = { d:data do exame, t, res }; só a última fica guardada. */
+var AREA_MES = { treino:"Treino", cardio:"Cardio", comida:"Alimentação", descanso:"Descanso", rotina:"Rotina" };
+function idsExame(){ return MEDIDAS.filter(function(c){ return c[5]; }).map(function(c){ return c[0]; }); }
+function examesDe(v){ var ids = idsExame(); return diasMed(v).filter(function(d){ return ids.some(function(id){ return v.m[d][id]; }); }); }
+function pedidoMes(){
+  var v = lerMed(), r = respostas() || {}, ids = ["peso"].concat(idsExame()), ds = examesDe(v).slice(-6), ate = ds[ds.length-1];
+  /* do exame anterior até este; com um exame só (ou dois muito próximos), os últimos 30 dias */
+  var de = ds.length > 1 && diasEntre(ds[ds.length-2], ate) >= 14 ? ds[ds.length-2] : somarDias(ate, -30);
+  var ss = allSess().filter(function(s){ return temDado(s) && s.d > de && s.d <= ate; }).reverse(), series = 0, ex = {};
+  ss.forEach(function(s){ Object.keys(s.e).forEach(function(n){
+    s.e[n].forEach(function(k){ if(k && k.c) series++; });
+    var b = melhorSerie(s.e[n]); if(!b) return;
+    if(!ex[n]) ex[n] = { a:b, z:b, n:1 }; else if(ex[n].a.c === b.c){ ex[n].z = b; ex[n].n++; }
+  }); });
+  var o = calcSup(lerSup()), ant = v.mes && v.mes.d < ate ? v.mes.res.focos : [];
+  return { semLiberacao:avisosDe(r).some(function(a){ return a.nivel === "alto"; }), anamnese:anamneseIA(r),
+    exames:ds.map(function(d){ var x = {}; ids.forEach(function(id){ if(v.m[d][id]) x[id] = v.m[d][id]; }); return { d:d, v:x }; }),
+    treinos:{ dias:Math.min(400, diasEntre(de, ate)), previstosSemana:diasDeTreino().length, sessoes:Math.min(400, ss.length), series:series,
+      exercicios:Object.keys(ex).filter(function(n){ return ex[n].n > 1; }).slice(0,60).map(function(n){
+        return { nome:n.slice(0,80), grupo:grupoDe(n).slice(0,30), de:Math.max(-100, Math.min(1000, Math.round((ex[n].z.v/ex[n].a.v - 1)*100))) }; }) },
+    proteina:o && !o.parar ? { meta:o.meta, comida:o.contou ? o.comida : null } : null,
+    focosAnteriores:ant.map(function(f){ return f.titulo.slice(0,80); }).slice(0,3) };
+}
+function cartaoMes(){
+  if(!MES_ON) return "";
+  var v = lerMed(), ds = examesDe(v), ate = ds[ds.length-1], m = v.mes, r = respostas();
+  if(!ate) return "";
+  var h = '<section class="ini" id="cmes" aria-live="polite"><h2>Análise do mês</h2>', erro = '<div class="erro" role="alert">'+esc(state.mesErro || "")+'</div>';
+  if(state.mes === "lendo") return h+'<div class="rot">Cruzando o exame com os treinos e a anamnese. Pode levar cerca de um minuto.</div></section>';
+  if(state.mes === "pedir") return h+
+    '<div class="rot" style="line-height:1.5">Para analisar, o app envia ao servidor do Treino e à Anthropic, empresa que faz a IA: os números dos seus últimos exames, suas respostas da anamnese, a meta de proteína e um resumo dos treinos. A Anthropic pode guardar esses dados por 30 dias ou mais.<br><br>'+
+    '<b>Não vão:</b> seu nome e o nome dos seus remédios. O que você escreveu em lesão e observações vai como está.<br><br>A IA pode errar e não substitui médico, nutricionista nem profissional de educação física.</div>'+
+    (LS.get(PREFIX+"iacod") ? '' : '<label class="campo">Código de acesso<span class="fld"><input type="text" id="mescod" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="80"></span></label>')+
+    erro+'<div class="acoes"><button class="btn" data-mes="nao">Agora não</button><button class="btn cheio" data-mes="concordar">Concordo, analisar</button></div></section>';
+  if(!m || m.d !== ate) return h+'<div class="rot">Cruza o exame de '+brDate(ate)+' com seus treinos e a anamnese, e sugere até 3 focos.'+(ds.length < 2 ? ' Com um exame só, ela mostra o ponto de partida.' : '')+
+    (r ? '' : ' <b>Responda a anamnese antes:</b> sem ela, a análise fica bem mais fraca.')+'</div>'+erro+
+    '<div class="acoes">'+(r ? '' : '<button class="btn" data-go="ANAM">Responder</button>')+'<button class="btn cheio" data-mes="analisar">Analisar</button></div></section>';
+  return h+'<div class="rot">Exame de '+brDate(ate, true)+'</div><p class="mestxt">'+esc(m.res.resumo)+'</p>'+
+    (m.res.ligacoes.length ? '<div class="rot">O que pode explicar</div><ul class="mesli">'+m.res.ligacoes.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("")+'</ul>' : '')+
+    (m.res.focos.length ? '<div class="rot">Focos até o próximo exame</div>'+m.res.focos.map(function(f, i){ return '<div class="subir"><b>'+(i+1)+'. '+esc(f.titulo)+'</b>'+esc(f.texto)+'</div>'; }).join("") : '')+
+    htmlAvisos(avisosMes(v.m[ate], r))+erro+
+    '<div class="acoes"><button class="btn" data-mes="apagar">Apagar</button><button class="btn" data-mes="analisar">Analisar de novo</button></div>'+
+    '<p class="anota">Texto de uma IA, que pode errar. Bioimpedância é estimativa.</p></section>';
+}
+/* o que é de saúde sai do app, não da IA. 10 é o início da faixa alta nos aparelhos que usam nível */
+function avisosMes(x, r){
+  var a = avisosDe(r || {}).filter(function(k){ return k.nivel === "alto"; });
+  if(x.visceral >= 10) a.push({ nivel:"medio", tit:"Leve o exame ao médico", txt:"A gordura visceral está no nível "+fmtKg(x.visceral)+". A partir de 10, vale uma avaliação de saúde." });
+  return a;
+}
+function acaoMes(a){
+  var v = lerMed();
+  state.mesErro = "";
+  if(a === "concordar"){
+    var c = document.getElementById("mescod");
+    if(c){
+      if(!/^[\x21-\x7e]{12,}$/.test(c.value.trim())){ document.querySelector("#cmes .erro").textContent = "Digite o código de acesso que você recebeu."; return; }
+      LS.set(PREFIX+"iacod", c.value.trim());
+    }
+    v.mesok = true; LS.set(medKey(), JSON.stringify(v));
+  }
+  if(a === "apagar"){ delete v.mes; LS.set(medKey(), JSON.stringify(v)); }
+  if(a === "nao" || a === "apagar"){ state.mes = null; return redesenharMedidas(); }
+  if(!v.mesok || !LS.get(PREFIX+"iacod")){ state.mes = "pedir"; return redesenharMedidas(); }
+  var dono = state.perfil, p = pedidoMes(), d = p.exames[p.exames.length-1].d, ctl = new AbortController(), relogio = setTimeout(function(){ ctl.abort(); }, 150000);
+  function fim(erro){ clearTimeout(relogio); state.mes = null; if(state.perfil === dono){ state.mesErro = erro || ""; redesenharMedidas(); } }
+  state.mes = "lendo"; redesenharMedidas();
+  fetch(IA_URL+"/mes", { method:"POST", signal:ctl.signal, headers:{ "content-type":"application/json", authorization:"Bearer "+LS.get(PREFIX+"iacod") }, body:JSON.stringify(p) })
+    .then(function(x){ return x.json().then(function(j){
+      if(x.status === 401) LS.del(PREFIX+"iacod");
+      if(x.status !== 200) return fim(j.erro || "Não deu certo. Tente de novo.");
+      if(perfis().indexOf(dono) < 0) return fim();                    /* o perfil foi apagado enquanto isso */
+      var w = lerObj(medKey(dono)); w.mes = { d:d, t:Date.now(), res:j };
+      LS.set(medKey(dono), JSON.stringify(w));
+      fim();
+    }); })
+    .catch(function(){ fim("Sem resposta do servidor da IA. Confira a internet e tente de novo."); });
+}
 /* troca de data: mostra o que há naquele dia e mantém o que foi digitado e ainda não salvo */
 function diaMedOk(d){ return /^20\d\d-\d\d-\d\d$/.test(d) && d <= state.date; }
 function mudarDiaMed(el){
@@ -4423,7 +4507,7 @@ function conferirConta(){
 }
 /* no endereço oficial a IA só aparece quando o serviço dela responde; a leitura do
    exame, só quando o servidor tem a chave da OpenAI */
-var EXAME_ON = false;
+var EXAME_ON = false, MES_ON = false;
 function ligarIA(){
   var u = location.origin === MUDANCA.para ? "/api/ia" : IA_URL;
   if(!u) return;
@@ -4431,7 +4515,7 @@ function ligarIA(){
     if(!x.ok) return;
     IA_URL = u;
     if(state.view === "INICIO") renderInicio();
-    return x.json().then(function(j){ EXAME_ON = !!j.exame; redesenharMedidas(); });
+    return x.json().then(function(j){ EXAME_ON = !!j.exame; MES_ON = !!j.mes; redesenharMedidas(); });
   }).catch(function(){});
 }
 var conta = { modo:"", dados:null, rec:"", nome:"" };
@@ -4906,11 +4990,12 @@ function go(id){
 
 /* ---------------------- eventos ---------------------- */
 document.addEventListener("click", function(ev){
-  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-gsem],[data-exame],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
+  var t = ev.target.closest("[data-prog]:not([data-conta]),[data-gsem],[data-exame],[data-mes],[data-medac],[data-adap],[data-sup],[data-nota],[data-como],[data-prox],[data-copia],[data-dia],#salvardias,[data-ia],[data-abrir],[data-exs],[data-pm],[data-go],[data-trocar],[data-anam],[data-op],[data-chk],[data-illu],[data-h],[data-perfil],[data-delperfil],[data-hab],[data-bib],#reset,#wipe,#exportar,#importar");
   if(!t) return;
 
   if(t.hasAttribute("data-gsem")) return verSemana(t);
   if(t.hasAttribute("data-exame")) return acaoExame(t.getAttribute("data-exame"));
+  if(t.hasAttribute("data-mes")) return acaoMes(t.getAttribute("data-mes"));
   if(t.hasAttribute("data-medac")) return acaoMedidas(t);
   if(t.hasAttribute("data-hab")){ state.histAba = t.getAttribute("data-hab"); state.medD = null; state.medEx = false; return renderHist(); }
 
