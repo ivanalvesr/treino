@@ -412,7 +412,7 @@ button.pill::after{content:"";position:absolute;inset:-10px -4px}      /* área 
 }
 #menu svg{width:22px;height:22px;flex:none}
 #menu span{max-height:18px;overflow:hidden;transition:max-height .22s,opacity .16s}
-#menu,#menu button{transition:max-width .22s,min-height .22s,background-color .16s}
+#menu,#menu button{transition:max-width .22s,min-height .22s,color .16s}
 /* rolando para baixo ficam só os ícones; o nome continua lá para o leitor de tela */
 body.compacto #menu{max-width:312px}
 @media (max-width:359px){#menu button{font-size:11px}}
@@ -420,7 +420,11 @@ body.compacto #menu button{min-height:44px;gap:0}
 body.compacto #menu span{max-height:0;opacity:0}
 body.compacto #timerbar{bottom:calc(76px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){#menu,#menu button,#menu span,#timerbar{transition:none}}
-#menu button[aria-current="page"]{background:var(--sel);color:var(--sobre-sel)}
+#menu button{position:relative}
+#menu button[aria-current="page"]{color:var(--sobre-sel)}
+/* fundo do item escolhido: desliza como mola até o novo (moverPilula). --l e --r são as bordas, contadas em
+   itens; por isso acompanha sozinho o menu que encolhe */
+#pilula{--um:calc((100% - 8px)/5);position:absolute;top:6px;bottom:6px;left:calc(6px + var(--l)*var(--um));width:calc((var(--r) - var(--l))*var(--um) - 4px);border-radius:20px;background:var(--sel)}
 /* sem perfil não há para onde ir; com o teclado aberto o menu cobriria os campos */
 body.semperfil #menu,body.digitando #menu,body.digitando #timerbar{display:none}
 
@@ -1404,6 +1408,7 @@ button.pend::after,.pend summary::after{content:"";flex:none;width:9px;height:9p
 </div>
 
 <nav id="menu" aria-label="Menu principal">
+  <i id="pilula" hidden></i>
   <button data-go="INICIO"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Início</span></button>
   <button data-go="TREINO"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/></svg><span>Treino</span></button>
   <button data-go="BIB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 19.5a1.5 1.5 0 0 0 2 1.5h12v-3"/></svg><span>Exercícios</span></button>
@@ -3414,7 +3419,33 @@ function renderTabs(){
     if(id === state.view || (id === "TREINO" && emTreino) || (id === "PERFIL" && (DENTRO[state.view] || state.view === "CONTA"))) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
+  moverPilula();
   ajustarTopo(); guardarTela(); agendarHist();
+}
+/* pílula do menu: mola com pouco amortecimento (passa um pouco do ponto e volta), que estica com a velocidade e
+   se achata na ponta do menu em vez de sair dele */
+var pil = { x:null, v:0, alvo:0, t:0, q:null };
+function moverPilula(){
+  var el = document.getElementById("pilula"), itens = Array.prototype.slice.call(document.querySelectorAll("#menu button"));
+  var i = itens.findIndex(function(b){ return b.hasAttribute("aria-current"); });
+  el.hidden = i < 0;
+  if(i < 0){ pil.x = null; return; }
+  pil.alvo = i;
+  if(pil.x === null || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches){ pil.x = i; pil.v = 0; }
+  if(pil.q) return;
+  pil.t = 0; quadroPilula(performance.now());
+}
+function quadroPilula(agora){
+  var W = 19, Z = .55, dt = pil.t ? Math.min(.032, Math.max(0, agora - pil.t)/1000) : 0, el = document.getElementById("pilula");
+  pil.t = agora; pil.q = null;
+  if(pil.x === null) return;
+  for(var n=0;n<4;n++){ pil.v += (W*W*(pil.alvo - pil.x) - 2*Z*W*pil.v)*dt/4; pil.x += pil.v*dt/4; }
+  var fim = Math.abs(pil.alvo - pil.x) < .002 && Math.abs(pil.v) < .02;
+  if(fim){ pil.x = pil.alvo; pil.v = 0; }
+  var estica = Math.min(.5, Math.abs(pil.v)*.03);
+  el.style.setProperty("--l", Math.min(4.2, Math.max(0, pil.x - estica/2)).toFixed(4));
+  el.style.setProperty("--r", Math.max(.8, Math.min(5, pil.x + 1 + estica/2)).toFixed(4));
+  if(!fim) pil.q = requestAnimationFrame(quadroPilula);
 }
 /* a tela aberta, para atualizar a página não voltar ao Início. Fica na sessão do navegador: quem fecha o
    app e abre de novo, ou volta em outro dia, começa pelo Início */
