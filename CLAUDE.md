@@ -12,6 +12,7 @@ commit e confere. O endereço antigo, **https://ivanalvesr.github.io/treino/** (
 |---|---|
 | `index.html` | **O app inteiro.** HTML + CSS + JS + ilustrações SVG, sem framework e sem dependência externa. |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | PWA: instalável no Android e funciona offline. |
+| `fundo-dia.webp`, `fundo-noite.webp` | Fotos de fundo do Início. Ficam no cache do `sw.js` e na lista do `publicar.sh`. |
 | `teste-ilustracoes.html` | Folha de contato das ilustrações (gerada, não editar à mão). |
 | `servidor/` | Contas e IA. Não faz parte do app publicado. O repositório é **público**: `.env`, bancos e chaves ficam fora do git. |
 | `ex3d/` | Imagens 3D dos exercícios (geradas, não editar à mão). Vão para o app. |
@@ -90,6 +91,7 @@ Nas imagens 3D o músculo é laranja fixo; cada opção gira a matiz por CSS (`s
 **Início e troca de treino**: a troca vale só para o dia (`tw1:troca:<nome>`) e
 não mexe no programa. A ordem de escolha do treino do dia está em
 `treinoDeHoje()`. Treino em andamento abre direto nele, não no Início.
+O Início não tem "Trocar treino" (pedido do usuário): outro treino se escolhe nas abas da tela Treino. Só o dia de descanso oferece a lista ("Treinar mesmo assim").
 Aba de dia já treinado na semana abre com as marcações dele (`sessPassada()`): editar corrige aquele dia, e "Treinar de novo hoje" começa outra anotação.
 Atualizar a página fica na tela em que a pessoa estava (`guardarTela()`, `reabrirTela()`, em sessionStorage); fechar e abrir o app, ou outro dia, começa do zero.
 
@@ -100,12 +102,29 @@ anamnese, suplementos, conta, cores, cópia (`renderCopia()`) e troca de pessoa 
 Recurso novo entra em um desses lugares, não em dois. Tela aberta pelo Perfil entra em `DENTRO` e usa `topoDe()`, que
 põe o link de voltar para onde a pessoa estava.
 
-**Layout do Início** (refeito a pedido do usuário, que queria algo mais moderno e profissional): a semana no alto, solta no fundo,
-sem cartão; um destaque só, o treino de hoje, em azul-escuro nos dois temas (`.ini.hoje` redefine as cores por dentro), com os
-músculos um por linha e o desenho animado do próximo exercício; o aviso de saúde de nível alto; e "Para hoje", uma lista só com
-suplementos, UMA sugestão por vez (cópia, anamnese, adaptação ou lembrete) e cardio. Os dois números fecham a tela, sem cartão.
-Não voltar a empilhar cartões iguais. Semanas anteriores ficam no calendário da Evolução e os dias de treino, no Perfil. O gráfico
-de séries (`graficoSemanas()`) e "Hora de subir a carga" (`cartaoSubir()`) ficam em Evolução.
+**Layout do Início** (pedido do usuário): a tela responde só "o que faço hoje". Uma foto (`#foto`) fica fixa atrás de tudo, com zoom quase
+imperceptível, parado para quem pede menos movimento. À direita do homem (`.ceu`): os músculos do dia, um por linha, e o número de séries,
+o maior texto da tela; o texto não pode cobrir o homem, e um degradê só nesse canto (de dia, azul-céu transparente, para a foto aparecer; branco e laranja foram testados e recusados) garante a leitura. Embaixo, um cartão de
+vidro (`.folha`, `backdrop-filter`): botão do treino, "Lembretes de hoje" (suplementos e UMA sugestão por vez: cópia, anamnese, adaptação,
+peso ou exame) e a lista simples (`.resto`): semana, cardio, progressão e semanas seguidas. O aviso de saúde de nível alto vem antes dos
+lembretes. O topo fica transparente até rolar (`rolou`). `--ceu` é a altura da foto antes do cartão. Ícones de traço 1.6, sem fundo colorido.
+Semanas anteriores ficam no calendário da Evolução e os dias de treino, no Perfil. O gráfico de séries (`graficoSemanas()`) e "Hora de subir
+a carga" (`cartaoSubir()`) ficam em Evolução.
+
+**Dia e noite no Início** (`aplicarHora()`, `html[data-hora]`): segue o sol, não o tema; por isso o botão de tema some ali. De dia, foto clara,
+texto escuro e vidro claro, com a cor escolhida no Perfil nos botões. Depois do pôr do sol, foto da noite, texto branco, vidro escuro e uma cor
+só, o laranja das luzes da foto (`#f98e08`), no lugar da cor escolhida; só o aviso de saúde continua vermelho. O sol é calculado (`solDe()`) pela
+cidade do fuso do celular (`CIDADE`), sem pedir localização. A troca leva 2 s: a foto da noite aparece por cima e as cores passam aos poucos
+porque estão registradas com `@property`; cor nova do vidro entra nessa lista. Teste escondido: três toques na data (`#ensaio`); não é gravado.
+
+**Vidro**: no Início vale para cartão, botões, cronômetro e topo, que seguem a hora. O menu é de vidro e igual em todas as telas, também no Início
+(pedido do usuário): segue o tema e a cor do Perfil, não a hora; no Início, com o tema oposto à hora, fica mais fechado para não mudar de cor. `--vidro` é o quanto cobre o que está atrás. Mexeu nele, nas fotos ou em `--sel`, medir o contraste (mínimo 4,5) no pior ponto:
+cartão rolado por cima do braço e do rosto, de dia e de noite, e menu por cima do bloco de destaque da Evolução nas quatro cores e nos dois temas.
+
+**Espaços e letras, em todas as telas** (pedido do usuário): grade de 8, em que espaço, altura e altura de linha são múltiplos de 8, e margem
+lateral de 24, com topo e menu. Os itens de uma lista têm a altura do mais alto (`igualarLinhas()`, `--linha`). Para a borda não somar na conta,
+cartão usa `outline` e separador usa `box-shadow`; caixa com borda usa espaço interno 7 ou 15. Só quatro tamanhos de letra (72, 28, 16 e 13,
+com linhas de 72, 32, 24 e 16) e três pesos (700, 600 e 400); a unidade fica menor e mais clara que o número (`medida()`).
 
 **Layout da Evolução** (mesmo estilo do Início, a pedido do usuário): um bloco azul por aba (`.ini.azul`) e o resto em listas
 (`.ini.dia`) de linhas que abrem (`dobra()`; o que está aberto fica em `state.abre`, porque a tela se redesenha sozinha). Progresso =
@@ -116,7 +135,7 @@ exame e pedir a análise são linhas de "Registrar"; a análise pronta vira cart
 são listas (`linha()` em `renderPerfil()`), cada linha com a situação atual. Trocou os quadrantes. Pendência fica em amarelo (`falta`).
 
 **Calendário** (`cartaoMesTreinos()`, Evolução, Treinos): um mês por vez (`state.calM`), com a lista só daquele mês. Tocar em um dia
-treinado deixa só ele, já aberto, logo abaixo (`state.calD`); tocar de novo volta ao mês. Nada disso é gravado. Dia só de cardio fica azul claro e não entra na conta de treinos. A semana do Início continua lá.
+treinado deixa só ele, já aberto, logo abaixo (`state.calD`); tocar de novo volta ao mês. Nada disso é gravado. Dia só de cardio fica azul claro e não entra na conta de treinos. No Início a semana é uma linha.
 
 **Voltar do celular** (`niveis()`, `fecharNivel()`): desfaz um passo por vez e só sai do app no Início. Das telas do menu volta ao Início, não à
 tela anterior. Tela nova que entra em `DENTRO` já funciona; o que abre por dentro de uma tela (painel, dia, pergunta) entra em `niveis()`.
@@ -160,7 +179,7 @@ de pergunta ou opção desconecta a resposta. São dados de saúde: não entram 
 cópia automática e não saem do aparelho, salvo no arquivo que a pessoa exporta e na conta, com o aceite.
 Programa e séries não mudam pela anamnese; ela só avisa e segura a dica de subir.
 
-**Tela de treino**: um exercício aberto por vez, os outros em uma linha; a série
+**Tela de treino**: ao entrar, todos fechados (pedido do usuário); com alguma série feita, abre onde a pessoa parou. Um exercício aberto por vez, os outros em uma linha; a série
 da vez tem − / + e botão largo; ao completar, fecha e abre o próximo (pedido do
 usuário). Sem reps, o card fechado mostra "anotar reps". O botão "Próximo"
 aparece em exercício completo reaberto. Pensada para uma
